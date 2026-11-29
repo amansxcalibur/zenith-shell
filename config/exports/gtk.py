@@ -1,0 +1,124 @@
+from pathlib import Path
+
+from config.exports.palette import (
+    DATA_DIR,
+    TEMPLATE_DIR,
+    VAR_REFERENCE,
+    get_rgba,
+    get_palette,
+    format_rgba,
+    write_if_changed,
+)
+
+GTK_DIR = DATA_DIR / "gtk"
+
+# same as the shell's --glass-window
+GLASS_ALPHA = 0.8
+# --glass-pane
+GLASS_PANE_ALPHA = 0.3
+# 1px was too small, GTK asked for no blur
+BACKDROP_BLUR = "window { backdrop-filter: blur(10px); }"
+
+# libadwaita variable -> our palette key
+LIBADWAITA_COLORS = {
+    "accent-bg-color": "primary",
+    "accent-fg-color": "on-primary",
+    "destructive-bg-color": "error",
+    "destructive-fg-color": "on-error",
+    "window-bg-color": "surface",
+    "window-fg-color": "on-surface",
+    "view-bg-color": "surface",
+    "view-fg-color": "on-surface",
+    "headerbar-bg-color": "surface-container",
+    "headerbar-fg-color": "on-surface",
+    "headerbar-backdrop-color": "surface",
+    "sidebar-bg-color": "surface-container-low",
+    "sidebar-fg-color": "on-surface",
+    "sidebar-backdrop-color": "surface-container-low",
+    "secondary-sidebar-bg-color": "surface-container-low",
+    "secondary-sidebar-fg-color": "on-surface",
+    "card-bg-color": "surface-container",
+    "card-fg-color": "on-surface",
+    "thumbnail-bg-color": "surface-container-high",
+    "thumbnail-fg-color": "on-surface",
+    "dialog-bg-color": "surface-container-high",
+    "dialog-fg-color": "on-surface",
+    "popover-bg-color": "surface-container-high",
+    "popover-fg-color": "on-surface",
+}
+
+
+def get_export_path(version: int) -> Path:
+    return GTK_DIR / f"gtk{version}.css"
+
+
+def get_glass_colors(palette: dict[str, str]) -> dict[str, str]:
+    tint = get_rgba(palette.get("glass-tint", ""))
+    shine = get_rgba(palette.get("glass-shine", ""))
+    if tint is None or shine is None:
+        return {}
+    pane_alpha = shine[3] * GLASS_PANE_ALPHA
+    # libadwaita draws the sidebar next to the view, not over it, so the pane is pre-mixed
+    sidebar_rgb = [
+        t * (1 - pane_alpha) + s * pane_alpha for t, s in zip(tint[:3], shine[:3])
+    ]
+    window = format_rgba(*tint[:3], GLASS_ALPHA)
+    pane = format_rgba(*shine[:3], pane_alpha)
+    sidebar = format_rgba(*sidebar_rgb, GLASS_ALPHA)
+    return {
+        "window-bg-color": window,
+        "view-bg-color": window,
+        "headerbar-bg-color": "transparent",
+        "headerbar-backdrop-color": "transparent",
+        "sidebar-bg-color": sidebar,
+        "sidebar-backdrop-color": sidebar,
+        "secondary-sidebar-bg-color": sidebar,
+        "card-bg-color": pane,
+        "thumbnail-bg-color": pane,
+    }
+
+
+def get_libadwaita_block(palette: dict[str, str], indent: str, is_glass: bool) -> str:
+    colors = {
+        name: palette[key] for name, key in LIBADWAITA_COLORS.items() if key in palette
+    }
+    if is_glass:
+        colors.update(get_glass_colors(palette))
+    return "\n".join(f"{indent}--{name}: {value};" for name, value in colors.items())
+
+
+def render_gtk4(
+    dark: dict[str, str], light: dict[str, str], is_glass: bool = False
+) -> str:
+    # media queries follow color-scheme live, unlike the rest of this file
+    text = (
+        f":root {{\n{get_libadwaita_block(light, '  ', is_glass)}\n}}\n\n"
+        "@media (prefers-color-scheme: dark) {\n"
+        f"  :root {{\n{get_libadwaita_block(dark, '    ', is_glass)}\n  }}\n}}\n"
+    )
+    # gtk 4.24 only gets compositor blur where it asks for it
+    return f"{text}\n{BACKDROP_BLUR}\n" if is_glass else text
+
+
+def render_gtk3_file_chooser(palette: dict[str, str], is_dark: bool) -> str:
+    palette = {
+        **palette,
+        "well": palette.get("shadow" if is_dark else "surface-semi-bright", ""),
+    }
+    template = (TEMPLATE_DIR / "gtk3.css").read_text()
+    missing = [m for m in VAR_REFERENCE.findall(template) if not palette.get(m)]
+    if missing:
+        return ""
+    return VAR_REFERENCE.sub(lambda m: palette[m.group(1)], template)
+
+
+# true when the GTK3 file changed
+def write_gtk_themes(
+    dark_css: str, light_css: str, is_dark: bool, is_glass: bool = False
+) -> bool:
+    dark, light = get_palette(dark_css), get_palette(light_css)
+    write_if_changed(get_export_path(4), render_gtk4(dark, light, is_glass))
+    return write_if_changed(
+        get_export_path(3),
+        render_gtk3_file_chooser(dark if is_dark else light, is_dark),
+    )

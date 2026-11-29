@@ -4,32 +4,29 @@
   --foreground: {{colors.on_background.dark.hex}};
   --cursor: {{colors.on_background.dark.hex}};
 
-  /* M3 Surface Tones */
   --surface-dim: {{colors.surface_dim.dark.hex}};
   --surface-dull: {{colors.surface.dark.hex | lighten: -2.5}};
   --surface: {{colors.surface.dark.hex}};
   --surface-bright: {{colors.surface_bright.dark.hex}};
   --surface-semi-bright: {{colors.surface_bright.dark.hex | lighten: -9.0}};
 
-  /* M3 Surface Containers */
   --surface-container-lowest: {{colors.surface_container_lowest.dark.hex}};
   --surface-container-low: {{colors.surface_container_low.dark.hex}};
   --surface-container: {{colors.surface_container.dark.hex}};
   --surface-container-high: {{colors.surface_container_high.dark.hex}};
   --surface-container-highest: {{colors.surface_container_highest.dark.hex}};
 
-  /* Variants & Outlines */
   --surface-variant: {{colors.surface_variant.dark.hex}};
   --on-surface: {{colors.on_surface.dark.hex}};
-  /* glass mode */
-  --glass-shine: alpha(var(--on-surface), 0.2);
-  --glass-tint: var(--surface);
-  --glass-well: alpha(var(--shadow), 0.3);
   --on-surface-variant: {{colors.on_surface_variant.dark.hex}};
   --outline: {{colors.outline.dark.hex}};
   --outline-variant: {{colors.outline_variant.dark.hex}};
 
-  /* Primary */
+  /* glass mode */
+  --glass-shine: alpha(var(--on-surface), 0.2);
+  --glass-tint: var(--surface);
+  --glass-well: alpha(var(--shadow), 0.3);
+
   --primary: {{colors.primary.dark.hex}};
   --on-primary: {{colors.on_primary.dark.hex}};
   --primary-container: {{colors.primary_container.dark.hex}};
@@ -39,7 +36,6 @@
   --on-primary-fixed: {{colors.on_primary_fixed.dark.hex}};
   --on-primary-fixed-variant: {{colors.on_primary_fixed_variant.dark.hex}};
 
-  /* Secondary */
   --secondary: {{colors.secondary.dark.hex}};
   --on-secondary: {{colors.on_secondary.dark.hex}};
   --secondary-container: {{colors.secondary_container.dark.hex}};
@@ -49,7 +45,6 @@
   --on-secondary-fixed: {{colors.on_secondary_fixed.dark.hex}};
   --on-secondary-fixed-variant: {{colors.on_secondary_fixed_variant.dark.hex}};
 
-  /* Tertiary */
   --tertiary: {{colors.tertiary.dark.hex}};
   --on-tertiary: {{colors.on_tertiary.dark.hex}};
   --tertiary-container: {{colors.tertiary_container.dark.hex}};
@@ -59,19 +54,16 @@
   --on-tertiary-fixed: {{colors.on_tertiary_fixed.dark.hex}};
   --on-tertiary-fixed-variant: {{colors.on_tertiary_fixed_variant.dark.hex}};
 
-  /* Error */
   --error: {{colors.error.dark.hex}};
   --error-dim: {{colors.error.dark.hex | lighten: -10.0}};
   --on-error: {{colors.on_error.dark.hex}};
   --error-container: {{colors.error_container.dark.hex}};
   --on-error-container: {{colors.on_error_container.dark.hex}};
 
-  /* Inverse */
   --inverse-surface: {{colors.inverse_surface.dark.hex}};
   --inverse-on-surface: {{colors.inverse_on_surface.dark.hex}};
   --inverse-primary: {{colors.inverse_primary.dark.hex}};
 
-  /* Effects */
   --shadow: {{colors.shadow.dark.hex}};
   --scrim: {{colors.scrim.dark.hex}};
 

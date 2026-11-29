@@ -4,32 +4,29 @@
   --foreground: #e6e2dd;
   --cursor: #e6e2dd;
 
-  /* M3 Surface Tones */
   --surface-dim: #141311;
   --surface-dull: #0d0c0b;
   --surface: #141311;
   --surface-bright: #3b3936;
   --surface-semi-bright: #232220;
 
-  /* M3 Surface Containers */
   --surface-container-lowest: #0f0e0c;
   --surface-container-low: #1d1b19;
   --surface-container: #211f1d;
   --surface-container-high: #2b2a27;
   --surface-container-highest: #363532;
 
-  /* Variants & Outlines */
   --surface-variant: #484643;
   --on-surface: #e6e2dd;
-  /* glass mode */
-  --glass-shine: alpha(var(--on-surface), 0.2);
-  --glass-tint: var(--surface);
-  --glass-well: alpha(var(--shadow), 0.3);
   --on-surface-variant: #cac6c1;
   --outline: #93908c;
   --outline-variant: #484643;
 
-  /* Primary */
+  /* glass mode */
+  --glass-shine: alpha(var(--on-surface), 0.2);
+  --glass-tint: var(--surface);
+  --glass-well: alpha(var(--shadow), 0.3);
+
   --primary: #cfc6ab;
   --on-primary: #35301d;
   --primary-container: #4c4732;
@@ -39,7 +36,6 @@
   --on-primary-fixed: #1f1c0a;
   --on-primary-fixed-variant: #4c4732;
 
-  /* Secondary */
   --secondary: #cdc6b4;
   --on-secondary: #343024;
   --secondary-container: #4b4739;
@@ -49,7 +45,6 @@
   --on-secondary-fixed: #1e1c10;
   --on-secondary-fixed-variant: #4b4739;
 
-  /* Tertiary */
   --tertiary: #d1c6a2;
   --on-tertiary: #363016;
   --tertiary-container: #4d472b;
@@ -59,19 +54,16 @@
   --on-tertiary-fixed: #201b04;
   --on-tertiary-fixed-variant: #4d472b;
 
-  /* Error */
   --error: #ffb4ab;
   --error-dim: #ff8678;
   --on-error: #690005;
   --error-container: #93000a;
   --on-error-container: #ffdad6;
 
-  /* Inverse */
   --inverse-surface: #e6e2dd;
   --inverse-on-surface: #32302d;
   --inverse-primary: #645e48;
 
-  /* Effects */
   --shadow: #000000;
   --scrim: #000000;
 

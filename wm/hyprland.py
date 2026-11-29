@@ -52,6 +52,7 @@ class HyprlandWM(WindowManager):
     keybind_hint = "Enter them like $mod+Shift+n :)"
     can_round_corners = True
     can_blur = True
+    can_blur_on_request = True
 
     def __init__(self):
         self.config_dir = Path.home() / ".config/hypr"

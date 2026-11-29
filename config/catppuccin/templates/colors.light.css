@@ -4,7 +4,6 @@
   --foreground: ${text};
   --cursor: ${rosewater};
 
-  /* M3 Surface Tones */
   --surface-dim: ${mantle};
   --surface-dull: ${mantle};
   --surface: ${base};
@@ -12,25 +11,23 @@
   --true-surface-bright: mix(${base}, #ffffff, 0.6);
   --surface-semi-bright: ${surface0};
 
-  /* M3 Surface Containers */
   --surface-container-lowest: mix(${base}, #ffffff, 0.6);
   --surface-container-low: ${base};
   --surface-container: ${mantle};
   --surface-container-high: ${crust};
   --surface-container-highest: ${surface0};
 
-  /* Variants & Outlines */
   --surface-variant: ${surface0};
   --on-surface: ${text};
-  /* glass mode */
-  --glass-shine: var(--true-surface-bright);
-  --glass-tint: var(--surface-dim);
-  --glass-well: alpha(var(--shadow), 0.45);
   --on-surface-variant: ${subtext1};
   --outline: ${overlay1};
   --outline-variant: ${surface1};
 
-  /* Primary */
+  /* glass mode */
+  --glass-shine: var(--true-surface-bright);
+  --glass-tint: var(--surface-dim);
+  --glass-well: alpha(var(--shadow), 0.45);
+
   --primary: ${accent};
   --on-primary: ${base};
   --primary-container: mix(${accent}, ${base}, 0.75);
@@ -40,7 +37,6 @@
   --on-primary-fixed: ${base};
   --on-primary-fixed-variant: mix(${accent}, ${text}, 0.4);
 
-  /* Secondary */
   --secondary: ${lavender};
   --on-secondary: ${base};
   --secondary-container: mix(${lavender}, ${base}, 0.75);
@@ -50,7 +46,6 @@
   --on-secondary-fixed: ${base};
   --on-secondary-fixed-variant: mix(${lavender}, ${text}, 0.4);
 
-  /* Tertiary */
   --tertiary: ${teal};
   --on-tertiary: ${base};
   --tertiary-container: mix(${teal}, ${base}, 0.75);
@@ -60,19 +55,16 @@
   --on-tertiary-fixed: ${base};
   --on-tertiary-fixed-variant: mix(${teal}, ${text}, 0.4);
 
-  /* Error */
   --error: ${red};
   --error-dim: shade(${red}, 0.9);
   --on-error: ${base};
   --error-container: mix(${red}, ${base}, 0.8);
   --on-error-container: ${text};
 
-  /* Inverse */
   --inverse-surface: ${text};
   --inverse-on-surface: ${base};
   --inverse-primary: mix(${accent}, #ffffff, 0.4);
 
-  /* Effects */
   --shadow: ${crust};
   --scrim: #000000;
 

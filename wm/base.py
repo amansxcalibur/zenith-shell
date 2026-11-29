@@ -7,6 +7,7 @@ class WindowManager(ABC):
     keybind_hint: str = ""  # for settings UI
     can_round_corners = False
     can_blur = False  # for glass mode
+    can_blur_on_request = False  # ext-background-effect, how GTK4 asks
 
     def bootstrap(self, runtime: bool = False, can_edit_user_wm_config: bool = False):
         # install/sync only, after that their config is theirs

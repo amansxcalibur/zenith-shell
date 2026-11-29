@@ -135,6 +135,16 @@ Create a folder in `~/.config/zenith-shell/themes/` and add your colors as `ligh
 
 Start from the [example theme](examples/theme). Once it's done, restart the shell and it'll be in the wallpaper selector under `custom`.
 
+### Theming other apps
+
+Zenith writes its colors for other apps to `~/.local/share/zenith-shell/data/`, one folder per app. Pick the ones you want and import them yourself, replacing `<you>` with your username:
+
+| File | Add to the top of | Line |
+| --- | --- | --- |
+| `gtk/gtk3.css` | `~/.config/gtk-3.0/gtk.css` | `@import url("file:///home/<you>/.local/share/zenith-shell/data/gtk/gtk3.css");` |
+| `gtk/gtk4.css` | `~/.config/gtk-4.0/gtk.css` | `@import url("file:///home/<you>/.local/share/zenith-shell/data/gtk/gtk4.css");` |
+| `foot/foot.ini` | `~/.config/foot/foot.ini` | `include=~/.local/share/zenith-shell/data/foot/foot.ini` |
+
 ### Updating
 
 ```bash

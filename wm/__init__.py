@@ -24,5 +24,9 @@ def glass_mode() -> bool:
     return bool(config.get("theme.glass")) and IS_WAYLAND and get_wm().can_blur
 
 
+def can_blur_gtk_apps() -> bool:
+    return glass_mode() and get_wm().can_blur_on_request
+
+
 def wm_corner_radius() -> int | None:
     return get_wm().get_corner_radius()
