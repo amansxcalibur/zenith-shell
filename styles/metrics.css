@@ -109,11 +109,6 @@
   }
 }
 
-#metric-graph-container {
-  border: 2px solid var(--surface-bright);
-  border-radius: 10px;
-}
-
 .metrics-graph {
   color: var(--outline);
 }
@@ -150,13 +145,6 @@
 }
 .light .metrics-storage-circle.active {
   background-color: var(--primary);
-}
-
-.metrics-desc-box {
-  background-color: var(--shadow);
-  border-radius: 20px;
-  padding: 0 12px;
-  min-height: 44px;
 }
 
 .metrics-sub-text {
@@ -210,10 +198,6 @@
   color: var(--on-error-container);
 }
 
-.metrics-cpu-name {
-  font-size: 12px;
-}
-
 .metrics-alert-icon {
   color: var(--red-dim);
 }
@@ -265,12 +249,6 @@
 }
 .light .metrics-sort.active .metrics-alert-icon {
   color: var(--surface);
-}
-
-#metrics-process-panel {
-  background-color: var(--shadow);
-  border-radius: 20px;
-  padding: 10px;
 }
 
 .metrics-sort {
@@ -367,11 +345,6 @@
 }
 #bat-tank-corner.low .on-fill {
   color: var(--on-error);
-}
-
-#metric-graph-card {
-  background-color: var(--shadow);
-  border-radius: 20px;
 }
 
 #metrics-cpu-dial {

@@ -68,14 +68,12 @@
 .glass #dashboard,
 .glass #wallpaper-selector,
 .glass #power-menu,
-.glass #metrics-process-panel,
 .glass #control-small,
 .glass .action-icon,
 .glass .action-menu-label,
 .glass #active-window,
 .glass #user-label,
 .glass .metrics-storage-circle,
-.glass .metrics-desc-box,
 .glass #notification-box,
 .glass #notification-widget,
 .glass #notif-group-header {
@@ -133,7 +131,6 @@
   box-shadow: inset 0 1px 0 0 var(--glass-highlight);
 }
 
-.glass #metric-graph-card,
 .glass .tile.on .tile-clipper,
 .glass .tile.off .tile-clipper,
 .glass .tile.simple.off .tile-clipper,

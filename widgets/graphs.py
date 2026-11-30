@@ -70,14 +70,12 @@ class AnimatedBarGraph(TickingArea):
     def __init__(
         self,
         history_seconds: int = DEFAULT_HISTORY,
-        top_inset: int = 0,  # px of headroom full bars stop short of
         size: tuple[int, int] = (350, 250),
     ):
         super().__init__()
         self.set_size_request(*size)
         self.get_style_context().add_class("metrics-graph")
 
-        self.top_inset = top_inset
         self._history_seconds = history_seconds
         self.data: deque[tuple] = deque()  # (timestamp, value, ...)
 
@@ -97,16 +95,16 @@ class AnimatedBarGraph(TickingArea):
         self._history_seconds = max(5, seconds)
         self.queue_draw()
 
-    def _bar_geometry(self, width: int) -> tuple[float, float, float]:
+    def _get_bar_geometry(self, width: int) -> tuple[float, float, float]:
         """(pixels per second, spacing right of a bar, bar width); fits any width."""
         pps = width / self._history_seconds
         bar_width = min(24.0, max(1.5, pps * 0.32))
         return pps, max(1.0, pps - bar_width), bar_width
 
-    def _visible_bars(self, width: int):
+    def _iter_visible_bars(self, width: int):
         """Yield (item, x, growth) for on-screen bars, newest first."""
         now = time.monotonic()
-        pps, spacing, bar_width = self._bar_geometry(width)
+        pps, spacing, bar_width = self._get_bar_geometry(width)
         for item in reversed(self.data):
             age = now - item[0]
             x = width - age * pps - spacing
@@ -118,16 +116,15 @@ class AnimatedBarGraph(TickingArea):
     def _on_draw(self, widget, cr) -> bool:
         width = self.get_allocated_width()
         height = self.get_allocated_height()
-        _, _, bar_width = self._bar_geometry(width)
-        usable = height - self.top_inset
+        _, _, bar_width = self._get_bar_geometry(width)
 
         Gdk.cairo_set_source_rgba(cr, theme_color(self, "primary"))
-        for index, (item, x, growth) in enumerate(self._visible_bars(width)):
+        for index, (item, x, growth) in enumerate(self._iter_visible_bars(width)):
             if index == 1:  # past the newest, back to the plain color
                 Gdk.cairo_set_source_rgba(
                     cr, self.get_style_context().get_color(self.get_state_flags())
                 )
-            bar_height = item[1] / 100.0 * usable * growth
+            bar_height = item[1] / 100.0 * height * growth
             self._draw_bar(cr, x, height - bar_height, bar_width, bar_height)
         return False
 
@@ -146,10 +143,10 @@ class AnimatedBarGraph(TickingArea):
         cr.fill()
 
     def _on_query_tooltip(self, widget, x, y, keyboard, tooltip) -> bool:
-        if not self.data or y < self.top_inset:
+        if not self.data:
             return False
         width = self.get_allocated_width()
-        pps, spacing, _ = self._bar_geometry(width)
+        pps, spacing, _ = self._get_bar_geometry(width)
         age = (width - spacing - x) / pps
         now = time.monotonic()
         item = min(self.data, key=lambda i: abs(now - i[0] - age))
@@ -179,8 +176,8 @@ class MirroredBarGraph(AnimatedBarGraph):
     def _on_draw(self, widget, cr) -> bool:
         width = self.get_allocated_width()
         height = self.get_allocated_height()
-        _, _, bar_width = self._bar_geometry(width)
-        bars = list(self._visible_bars(width))
+        _, _, bar_width = self._get_bar_geometry(width)
+        bars = list(self._iter_visible_bars(width))
 
         top_peak = max(max((item[1] for item, _, _ in bars), default=0), self.MIN_PEAK)
         bottom_peak = max(
@@ -188,7 +185,7 @@ class MirroredBarGraph(AnimatedBarGraph):
         )
         self.peak = max(top_peak, bottom_peak)
 
-        usable = height - self.top_inset - 2 * self.BASELINE_GAP
+        usable = height - 2 * self.BASELINE_GAP
         split = top_peak / (top_peak + bottom_peak)
         split = max(self.MIN_SPLIT, min(1 - self.MIN_SPLIT, split))
         px_per_unit = min(split * usable / top_peak, (1 - split) * usable / bottom_peak)
@@ -201,7 +198,7 @@ class MirroredBarGraph(AnimatedBarGraph):
 
         top_space = self._split * usable
         bottom_space = usable - top_space
-        baseline = self.top_inset + self.BASELINE_GAP + top_space
+        baseline = self.BASELINE_GAP + top_space
 
         Gdk.cairo_set_source_rgba(cr, theme_color(self, "surface-bright"))
         cr.rectangle(0, baseline - 0.5, width, 1)
@@ -515,30 +512,6 @@ class SegmentedBar(Gtk.DrawingArea):
                 rounded_rect(cr, x, 0, max(1.0, w - self.GAP), height, 4)
                 cr.fill()
             x += w
-        return False
-
-
-class FillBar(Gtk.DrawingArea):
-    """Rounded backdrop filled to a fraction, for text rows that read as bars."""
-
-    def __init__(self):
-        super().__init__()
-        self.set_hexpand(True)
-        self._fraction = 0.0
-        self.connect("draw", self._on_draw)
-        self.show_all()
-
-    def set_fraction(self, fraction: float) -> None:
-        self._fraction = max(0.0, min(1.0, fraction))
-        self.queue_draw()
-
-    def _on_draw(self, widget, cr) -> bool:
-        height = self.get_allocated_height()
-        w = self._fraction * self.get_allocated_width()
-        if w >= 2:
-            Gdk.cairo_set_source_rgba(cr, theme_color(self, "surface-bright"))
-            rounded_rect(cr, 0, 0, w, height, height / 2)
-            cr.fill()
         return False
 
 
