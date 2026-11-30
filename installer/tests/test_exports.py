@@ -105,6 +105,14 @@ class GtkExportTests(TempExportDirs):
         self.assertIn("filechooser", text)
         self.assertNotIn("var(", text)
 
+    def test_gtk3_glass_is_premixed_and_opaque(self):
+        palette = get_palette(DARK.read_text())
+        solid = render_gtk3_file_chooser(palette, True)
+        glass = render_gtk3_file_chooser(palette, True, is_glass=True)
+        self.assertNotEqual(solid, glass)
+        self.assertNotIn("var(", glass)
+        self.assertNotRegex(glass, r"rgba\([^)]*, 0(\.\d+)?\)")
+
     def test_gtk3_is_empty_when_colors_are_missing(self):
         self.assertEqual(render_gtk3_file_chooser({"primary": "#ffffff"}, True), "")
 

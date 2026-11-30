@@ -100,11 +100,41 @@ def render_gtk4(
     return f"{text}\n{BACKDROP_BLUR}\n" if is_glass else text
 
 
-def render_gtk3_file_chooser(palette: dict[str, str], is_dark: bool) -> str:
+def get_glass_over_tint(palette: dict[str, str], key: str, alpha: float) -> str:
+    tint, top = get_rgba(palette.get("glass-tint", "")), get_rgba(palette.get(key, ""))
+    if tint is None or top is None:
+        return ""
+    a = top[3] * alpha
+    return format_rgba(*(t * (1 - a) + c * a for t, c in zip(tint[:3], top[:3])), 1)
+
+
+# no blur here, it'd make every GTK3 dialog see-through, so glass is pre-mixed over the tint
+def get_gtk3_glass_colors(palette: dict[str, str]) -> dict[str, str]:
+    colors = {
+        "surface": palette.get("glass-tint", ""),
+        "well": get_glass_over_tint(palette, "glass-well", 1),
+        "pane": get_glass_over_tint(palette, "glass-shine", GLASS_PANE_ALPHA),
+    }
+    return colors if all(colors.values()) else {}
+
+
+def render_gtk3_file_chooser(
+    palette: dict[str, str], is_dark: bool, is_glass: bool = False
+) -> str:
+    # same picks as the shell's .settings-btn
+    bright, on_bright = (
+        ("surface-bright", "on-surface") if is_dark else ("primary", "on-primary")
+    )
     palette = {
         **palette,
         "well": palette.get("shadow" if is_dark else "surface-semi-bright", ""),
+        "button": palette.get("surface-semi-bright", ""),
+        "button-bright": palette.get(bright, ""),
+        "on-button-bright": palette.get(on_bright, ""),
+        "pane": palette.get("surface", ""),
     }
+    if is_glass:
+        palette.update(get_gtk3_glass_colors(palette))
     template = (TEMPLATE_DIR / "gtk3.css").read_text()
     missing = [m for m in VAR_REFERENCE.findall(template) if not palette.get(m)]
     if missing:
@@ -114,11 +144,15 @@ def render_gtk3_file_chooser(palette: dict[str, str], is_dark: bool) -> str:
 
 # true when the GTK3 file changed
 def write_gtk_themes(
-    dark_css: str, light_css: str, is_dark: bool, is_glass: bool = False
+    dark_css: str,
+    light_css: str,
+    is_dark: bool,
+    is_glass: bool = False,
+    can_blur: bool = False,
 ) -> bool:
     dark, light = get_palette(dark_css), get_palette(light_css)
-    write_if_changed(get_export_path(4), render_gtk4(dark, light, is_glass))
+    write_if_changed(get_export_path(4), render_gtk4(dark, light, can_blur))
     return write_if_changed(
         get_export_path(3),
-        render_gtk3_file_chooser(dark if is_dark else light, is_dark),
+        render_gtk3_file_chooser(dark if is_dark else light, is_dark, is_glass),
     )

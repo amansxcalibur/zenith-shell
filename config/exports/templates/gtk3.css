@@ -1,3 +1,55 @@
+/* gtk-theme often names one that isn't installed, so don't lean on Adwaita for anything */
+dialog:not(.file-chooser-dialog) headerbar {
+  background-color: var(--surface);
+  background-image: none;
+  color: var(--on-surface);
+  border: none;
+  box-shadow: none;
+  padding: 6px 8px 0 8px;
+}
+
+dialog:not(.file-chooser-dialog) headerbar .title {
+  color: var(--on-surface);
+}
+
+dialog:not(.file-chooser-dialog) headerbar button,
+dialog:not(.file-chooser-dialog) filechooser button {
+  background-color: var(--button);
+  background-image: none;
+  color: var(--on-surface);
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+
+dialog:not(.file-chooser-dialog) headerbar button {
+  border-radius: 15px;
+  padding: 6px 14px;
+}
+
+dialog:not(.file-chooser-dialog) headerbar button.suggested-action {
+  background-color: var(--button-bright);
+  color: var(--on-button-bright);
+}
+
+dialog:not(.file-chooser-dialog) headerbar button:hover,
+dialog:not(.file-chooser-dialog) filechooser button:hover,
+dialog:not(.file-chooser-dialog) filechooser button:checked {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+dialog:not(.file-chooser-dialog) headerbar button:disabled {
+  background-color: var(--button);
+  color: alpha(var(--on-surface), 0.4);
+}
+
+dialog:not(.file-chooser-dialog) headerbar button label,
+dialog:not(.file-chooser-dialog) headerbar button image {
+  color: inherit;
+}
+
 dialog:not(.file-chooser-dialog) filechooser {
   background-color: var(--surface);
   color: var(--on-surface);
@@ -11,13 +63,14 @@ dialog:not(.file-chooser-dialog) filechooser>box {
 }
 
 dialog:not(.file-chooser-dialog) filechooser paned>box {
-  background-color: var(--surface);
+  background-color: var(--pane);
   border-radius: 20px;
 }
 
 dialog:not(.file-chooser-dialog) filechooser paned>separator {
   background-color: transparent;
   background-image: none;
+  min-width: 0;
 }
 
 dialog:not(.file-chooser-dialog) filechooser .sidebar,
@@ -25,10 +78,13 @@ dialog:not(.file-chooser-dialog) filechooser .sidebar list,
 dialog:not(.file-chooser-dialog) filechooser stack.view,
 dialog:not(.file-chooser-dialog) filechooser placesview list,
 dialog:not(.file-chooser-dialog) filechooser actionbar,
+dialog:not(.file-chooser-dialog) filechooser actionbar>revealer>box,
 dialog:not(.file-chooser-dialog) filechooser scrolledwindow,
 dialog:not(.file-chooser-dialog) filechooser viewport {
   background-color: transparent;
+  background-image: none;
   border: none;
+  box-shadow: none;
 }
 
 dialog:not(.file-chooser-dialog) filechooser .sidebar {
@@ -37,27 +93,32 @@ dialog:not(.file-chooser-dialog) filechooser .sidebar {
 
 dialog:not(.file-chooser-dialog) filechooser .sidebar list separator {
   background-color: var(--outline-variant);
+  margin: 6px 0;
 }
 
 dialog:not(.file-chooser-dialog) filechooser .sidebar-row {
   border-radius: 10px;
   padding: 8px;
+  min-height: 0;
   color: var(--on-surface);
+  background-color: transparent;
 }
 
 dialog:not(.file-chooser-dialog) filechooser .sidebar-row label {
   margin-left: 8px;
+  color: var(--on-surface);
 }
 
-dialog:not(.file-chooser-dialog) filechooser .sidebar-row:hover,
-dialog:not(.file-chooser-dialog) filechooser .sidebar-row:selected {
+dialog:not(.file-chooser-dialog) filechooser .sidebar-row image {
+  color: var(--on-surface);
+}
+
+dialog:not(.file-chooser-dialog) filechooser .sidebar-row:hover {
   background-color: var(--primary);
 }
 
 dialog:not(.file-chooser-dialog) filechooser .sidebar-row:hover label,
-dialog:not(.file-chooser-dialog) filechooser .sidebar-row:hover image,
-dialog:not(.file-chooser-dialog) filechooser .sidebar-row:selected label,
-dialog:not(.file-chooser-dialog) filechooser .sidebar-row:selected image {
+dialog:not(.file-chooser-dialog) filechooser .sidebar-row:hover image {
   color: var(--on-primary);
 }
 
@@ -66,14 +127,43 @@ dialog:not(.file-chooser-dialog) filechooser #pathbarbox {
   margin: 10px;
   border-radius: 15px;
   border: none;
+  box-shadow: none;
 }
 
+dialog:not(.file-chooser-dialog) filechooser .path-bar button {
+  background-color: transparent;
+  padding: 4px 10px;
+}
+
+dialog:not(.file-chooser-dialog) filechooser .path-bar>.toggle {
+  background-color: var(--button);
+  border-radius: 4px;
+  padding: 0 6px;
+  margin: 0 2px;
+}
+
+/* in save dialogs the name entry sits in the headerbar */
+dialog:not(.file-chooser-dialog) headerbar entry,
 dialog:not(.file-chooser-dialog) filechooser entry {
-  background-color: var(--surface-container-high);
+  background-color: var(--pane);
+  background-image: none;
   color: var(--on-surface);
-  border-color: var(--outline-variant);
+  caret-color: var(--on-surface);
+  border: none;
+  box-shadow: none;
+  outline: none;
   border-radius: 20px;
   padding: 4px 10px;
+}
+
+dialog:not(.file-chooser-dialog) headerbar entry selection,
+dialog:not(.file-chooser-dialog) filechooser entry selection {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+dialog:not(.file-chooser-dialog) filechooser paned>box>box>stack {
+  padding: 10px;
 }
 
 dialog:not(.file-chooser-dialog) filechooser treeview.view {
@@ -83,9 +173,16 @@ dialog:not(.file-chooser-dialog) filechooser treeview.view {
 
 dialog:not(.file-chooser-dialog) filechooser treeview.view header button {
   background-color: transparent;
-  background-image: none;
-  color: var(--on-surface-variant);
-  border-color: var(--outline-variant);
+  color: var(--on-surface);
+  font-weight: normal;
+  border: none;
+  border-radius: 0;
+  padding: 0 6px;
+}
+
+dialog:not(.file-chooser-dialog) filechooser treeview.view header button:hover {
+  background-color: transparent;
+  color: var(--primary);
 }
 
 dialog:not(.file-chooser-dialog) filechooser treeview.view:hover,
@@ -94,25 +191,24 @@ dialog:not(.file-chooser-dialog) filechooser treeview.view:selected {
   color: var(--on-primary);
 }
 
-dialog:not(.file-chooser-dialog) filechooser button {
-  background-color: var(--surface-container-high);
-  background-image: none;
-  color: var(--on-surface);
-  border-color: var(--outline-variant);
-  box-shadow: none;
-  text-shadow: none;
-}
-
-dialog:not(.file-chooser-dialog) filechooser button:hover {
-  background-color: var(--surface-bright);
-}
-
-dialog:not(.file-chooser-dialog) filechooser button:checked {
-  background-color: var(--primary);
-  color: var(--on-primary);
+dialog:not(.file-chooser-dialog) filechooser combobox button {
+  border-radius: 14px;
+  padding: 4px 8px;
 }
 
 dialog:not(.file-chooser-dialog) filechooser checkbutton,
 dialog:not(.file-chooser-dialog) filechooser label {
   color: var(--on-surface);
+}
+
+dialog:not(.file-chooser-dialog) filechooser check {
+  background-color: var(--button);
+  background-image: none;
+  border: 1px solid var(--outline-variant);
+  border-radius: 4px;
+  color: var(--on-primary);
+}
+
+dialog:not(.file-chooser-dialog) filechooser check:checked {
+  background-color: var(--primary);
 }

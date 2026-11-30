@@ -18,7 +18,7 @@ from config.exports.foot import write_foot_theme
 from config.exports.gtk import get_export_path, write_gtk_themes
 from config.info import CACHE_DIR, CONFIG_DIR, ROOT_DIR, THEMES_DIR
 
-from wm import can_blur_gtk_apps
+from wm import can_blur_gtk_apps, glass_mode
 
 from gi.repository import Gio, GLib  # type: ignore
 
@@ -376,7 +376,7 @@ class ThemeService(Service):
         is_dark = mode == ThemeMode.DARK
         try:
             is_gtk3_changed = write_gtk_themes(
-                dark_css, light_css, is_dark, can_blur_gtk_apps()
+                dark_css, light_css, is_dark, glass_mode(), can_blur_gtk_apps()
             )
             set_color_scheme(mode)
             if is_gtk3_changed and is_gtk3_export_imported():
