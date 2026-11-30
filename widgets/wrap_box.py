@@ -15,29 +15,31 @@ class WrapBox(Gtk.Container):
         super().__init__()
         self._children = []
         self._spacing = spacing
-        self.set_has_window(False)  # We draw directly on the parent window
+        self.set_has_window(False)  # draw directly on the parent window
 
     def do_add(self, widget):
         self._children.append(widget)
         widget.set_parent(self)
-        self.queue_resize()  # Trigger recalculation
+        self.queue_resize()  # trigger recalculation
 
     def do_remove(self, widget):
-        if widget in self._children:
+        if widget in getattr(self, "_children", ()):
             self._children.remove(widget)
             widget.unparent()
             self.queue_resize()
 
     def do_forall(self, include_internals, callback, *args):
-        for child in self._children:
+        # pygobject can wipe our __dict__ mid-destroy, and raising here makes gtk
+        # spin forever, so read _children defensively please
+        for child in tuple(getattr(self, "_children", ())):
             callback(child, *args)
 
     def do_get_request_mode(self):
-        # Tells GTK "My height depends on how wide you make me"
+        # tells GTK "My height depends on how wide you make me"
         return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
 
     def do_get_preferred_width(self):
-        # Calculate minimum width (widest single child) and natural width (all in one row)
+        # calculate minimum width (widest single child) and natural width (all in one row)
         min_w = 0
         nat_w = 0
         for child in self._children:
@@ -47,7 +49,7 @@ class WrapBox(Gtk.Container):
             min_w = max(min_w, c_min)
             nat_w += c_nat + self._spacing
 
-        # Remove trailing spacing
+        # remove trailing spacing
         if nat_w > 0:
             nat_w -= self._spacing
         return (min_w, nat_w)

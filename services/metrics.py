@@ -2,10 +2,12 @@ import os
 import re
 import time
 import psutil
-from typing import NamedTuple
 from loguru import logger
+from typing import NamedTuple
 
 from fabric.core.service import Service, Signal
+
+from config.config import config
 
 from gi.repository import GLib  # type: ignore
 
@@ -13,6 +15,15 @@ HWMON_DIR = "/sys/class/hwmon"
 CPU_TEMP_SENSORS = ("coretemp", "k10temp")  # Intel, AMD; in order of preference
 # their traffic is already counted on a physical interface
 VIRTUAL_NIC_PREFIXES = ("lo", "docker", "br-", "veth", "virbr", "vnet", "tun", "tap")
+
+
+def is_battery_low(percent: float, is_charging: bool | None) -> bool:
+    limit = config.get("system.LOW_BATTERY_PERCENT")
+    return not is_charging and round(percent) <= limit
+
+
+def has_battery() -> bool:
+    return psutil.sensors_battery() is not None
 
 
 class IoRates(NamedTuple):

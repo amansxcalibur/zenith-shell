@@ -5,9 +5,9 @@ from fabric.widgets.overlay import Overlay
 
 import icons
 
-from services.metrics import MetricsProvider
 from services.animator import Animator, CubicBezierCurves
 from services.power_profiles import power_profiles_service
+from services.metrics import MetricsProvider, is_battery_low
 
 from widgets.clipping_box import ClippingBox
 from widgets.variable_font_label import Font, VariableFontLabel, VariableIconLabel
@@ -82,7 +82,6 @@ def _format_hours(hours: float) -> str:
 
 
 class BatteryPopup(Box):
-    LOW_THRESHOLD = 15  # percent, same rule as the dock's battery icon
     FILL_DURATION = 0.5  # seconds
     REFRESH_SECONDS = 5  # time estimates, while the popup is open
 
@@ -98,7 +97,10 @@ class BatteryPopup(Box):
         self._fill.set_size_request(-1, 0)
 
         self._status = VariableFontLabel(
-            text="", font_family=Font.GOOGLE_SANS_FLEX, name="bat-tank-status", h_align="end"
+            text="",
+            font_family=Font.GOOGLE_SANS_FLEX,
+            name="bat-tank-status",
+            h_align="end",
         )
         self._bolt = VariableIconLabel(
             name="bat-tank-bolt",
@@ -168,7 +170,7 @@ class BatteryPopup(Box):
         self._animator.play()
 
     def _is_low(self) -> bool:
-        return round(self._target) <= self.LOW_THRESHOLD and not self._charging
+        return is_battery_low(self._target, self._charging)
 
     def _update_status(self) -> bool:
         # psutil only knows "plugged in"; sysfs also knows plugged-in-but-

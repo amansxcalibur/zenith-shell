@@ -168,13 +168,16 @@ class HyprlandWM(WindowManager):
                 )
             lines.append("")
 
-        color = get_theme_color() if borders.get("matugen") else None
-        if color:
-            lines += [
-                "-- theme",
-                f'hl.config({{ general = {{ col = {{ active_border = "{color}" }} }} }})',
-                "",
-            ]
+            color = get_theme_color() if borders.get("matugen") else None
+            if color:
+                lines += [
+                    "-- theme",
+                    (
+                        "hl.config({ general = { col = { "
+                        f'active_border = "{color}" }} }} }})'
+                    ),
+                    "",
+                ]
 
         return lines
 

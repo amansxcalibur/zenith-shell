@@ -1,476 +1,246 @@
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
-from fabric.widgets.button import Button
 from fabric.widgets.eventbox import EventBox
 
-from widgets.wrap_box import WrapBox
-from widgets.variable_font_label import VariableIconLabel
-
-import icons
-from utils.cursor import add_hover_cursor
 from utils.helpers import bind_group_toggle
-from utils.lock import get_available_external_locker
-from ..state import state
-from ..base import BaseWidget, SectionBuilderMixin, LayoutBuilder
 
-from wm import get_wm
+from wm import get_wm, glass_mode
+
+from ..state import state
+from ..base import BaseWidget, LayoutBuilder
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
-WM = get_wm().label
+PREVIEW_SIZE = (288, 180)  # 16:10, like a screen
+UNMANAGED_GAP = 4
 
 
-class I3Tab(BaseWidget, SectionBuilderMixin):
-    def __init__(self, **kwargs):
-        self.binding_groups = {}
-        BaseWidget.__init__(self, **kwargs)
-
+class I3Tab(BaseWidget):
     def _build_ui(self):
         self.container = Box(orientation="v", spacing=25)
+        corners = self._create_screen_corners_section()
+        corners.set_hexpand(True)
+        self.container.add(Box(spacing=24, children=[self._create_preview(), corners]))
+        self.container.add(self._create_windows_section())
+        self._refresh_preview()
 
-        lockscreen_options = [
-            {
-                "selected": False,
-                "icon": icons.material.explosion.symbol(),
-                "text": "zenith-lockscreen (WIP)",
-                "value": "zenith",
-            },
+    def _create_preview(self) -> Box:
+        self.preview_windows = [
+            self._create_preview_window(is_active=True),
+            self._create_preview_window(is_active=False),
+            self._create_preview_window(is_active=False),
         ]
-        if locker := get_available_external_locker():
-            lockscreen_options.append(
-                {
-                    "selected": False,
-                    "icon": icons.material.editors_choice.symbol(),
-                    "text": locker,
-                    "value": locker,
-                }
-            )
-
-        lockscreen_selected = state.get(["system", "LOCKSCREEN"])
-
-        for item in lockscreen_options:
-            item["selected"] = item["value"] == lockscreen_selected
-
-        self.container.add(
-            LayoutBuilder.section(
-                "Lockscreen",
-                self._create_position_selector("Lockscreen", lockscreen_options),
-            )
+        self.preview_stack = Box(
+            orientation="v",
+            h_expand=True,
+            v_expand=True,
+            children=self.preview_windows[1:],
         )
-
-        # corners settings
-        self.corner_demo = Box(
-            name="i3-settings-demo-window",
-            style_classes="corner-demo",
+        self.preview = Box(
+            name="wm-preview",
+            size=PREVIEW_SIZE,
+            children=[self.preview_windows[0], self.preview_stack],
         )
-        corners_enabled_switch = self._create_switch(
-            state_path=[
-                "screen_corners",
-                "enabled",
-            ]
-        )
-        corner_radius_control = self._create_i3_controls(
-            "Corner Radius",
-            0,
-            50,
-            self._on_corner_radius_changed,
-            state.get(["screen_corners", "props", "radius"]),
-        )
-        bind_group_toggle(corners_enabled_switch, [corner_radius_control])
-        self.container.add(
-            Box(
-                h_expand=True,
-                spacing=30,
-                children=[
-                    LayoutBuilder.section(
-                        "Screen Corner",
-                        [
-                            Box(
-                                spacing=30,
-                                children=[
-                                    Box(
-                                        orientation="v",
-                                        h_expand=True,
-                                        spacing=10,
-                                        children=[
-                                            Box(
-                                                h_expand=True,
-                                                children=[
-                                                    Label(
-                                                        label="Enable",
-                                                        style_classes="section-subheading",
-                                                        h_align="start",
-                                                        h_expand=True,
-                                                    ),
-                                                    corners_enabled_switch,
-                                                ],
-                                            ),
-                                            corner_radius_control,
-                                        ],
-                                    ),
-                                ],
-                            ),
-                        ],
-                    )
-                    .build()
-                    .set_hexpand(True)
-                    .unwrap(),
-                    self.corner_demo,
-                ],
-            )
-        )
+        return self.preview
 
-        self.demo_container = Box(name="module-drop-box", size=(-1, 400), spacing=10)
-
-        self.demo_window_left = self._create_demo_window(is_active=True)
-        self.demo_window_right_top = self._create_demo_window(is_active=False)
-        self.demo_window_right_bottom = self._create_demo_window(is_active=False)
-
-        self.demo_inner_stack = Box(
-            spacing=10, h_expand=True, v_expand=True, orientation="v"
-        )
-        self.demo_inner_stack.children = [
-            self.demo_window_right_top,
-            self.demo_window_right_bottom,
-        ]
-
-        self.demo_container.children = [self.demo_window_left, self.demo_inner_stack]
-        self._demo_padding = state.get(["i3", "gaps", "props", "outer"])
-        self._demo_radius = state.get(["screen_corners", "props", "radius"])
-        self._update_demo_container_style()
-
-        self.all_windows_list = [
-            self.demo_window_left,
-            self.demo_window_right_top,
-            self.demo_window_right_bottom,
-        ]
-        self._win_border = state.get(["i3", "borders", "props", "border_width"])
-        self._win_radius = state.get(["i3", "borders", "props", "corner_radius"])
-        for event_box in self.all_windows_list:
-            self._style_demo_window(event_box.get_children()[0])
-
-        # border settings
-        borders_enabled_switch = self._create_switch(
-            state_path=["i3", "borders", "enabled"]
-        )
-        border_theme_row = Box(
-            children=[
-                Label(
-                    label="Theme sync",
-                    h_expand=True,
-                    h_align="start",
-                ),
-                self._create_switch(state_path=["i3", "borders", "matugen"]),
-            ]
-        )
-        border_smart_row = Box(
-            children=[
-                Label(
-                    label="Smart Borders",
-                    h_expand=True,
-                    h_align="start",
-                ),
-                self._create_switch(
-                    state_path=["i3", "borders", "props", "smart_borders"]
-                ),
-            ]
-        )
-        border_width_control = self._create_i3_controls(
-            "Border Width",
-            0,
-            10,
-            self._on_border_width_changed,
-            state.get(["i3", "borders", "props", "border_width"]),
-        )
-        border_radius_control = (
-            self._create_i3_controls(
-                "Corner Radius",
-                0,
-                50,
-                self._on_border_radius_changed,
-                state.get(["i3", "borders", "props", "corner_radius"]),
-            )
-            if get_wm().can_round_corners
-            else None
-        )
-
-        bind_group_toggle(
-            borders_enabled_switch,
-            [
-                w
-                for w in [
-                    border_width_control,
-                    border_theme_row,
-                    border_smart_row,
-                    border_radius_control,
-                ]
-                if w is not None
-            ],
-        )
-
-        # gaps settings
-        gaps_enabled_switch = self._create_switch(state_path=["i3", "gaps", "enabled"])
-        inner_gap_control = self._create_i3_controls(
-            "Inner",
-            0,
-            50,
-            self._on_inner_gap_changed,
-            state.get(["i3", "gaps", "props", "inner"]),
-        )
-        outer_gap_control = self._create_i3_controls(
-            "Outer",
-            0,
-            50,
-            self._on_outer_gap_changed,
-            state.get(["i3", "gaps", "props", "outer"]),
-        )
-
-        bind_group_toggle(gaps_enabled_switch, [inner_gap_control, outer_gap_control])
-
-        self.container.add(
-            LayoutBuilder.section(
-                WM,
-                [
-                    Box(
-                        spacing=30,
-                        children=[
-                            Box(
-                                orientation="v",
-                                h_expand=True,
-                                spacing=10,
-                                children=[
-                                    Box(
-                                        orientation="v",
-                                        children=[
-                                            Box(
-                                                h_expand=True,
-                                                children=[
-                                                    Label(
-                                                        label="Borders",
-                                                        style_classes="section-subheading",
-                                                        h_align="start",
-                                                        h_expand=True,
-                                                    ),
-                                                    borders_enabled_switch,
-                                                ],
-                                            ),
-                                            border_width_control,
-                                            *(
-                                                [border_radius_control]
-                                                if border_radius_control
-                                                else []
-                                            ),
-                                        ],
-                                    ),
-                                    border_theme_row,
-                                    border_smart_row,
-                                ],
-                            ),
-                            Box(
-                                orientation="v",
-                                h_expand=True,
-                                children=[
-                                    Box(
-                                        children=[
-                                            Label(
-                                                label="Gaps",
-                                                style_classes="section-subheading",
-                                                h_align="start",
-                                                h_expand=True,
-                                            ),
-                                            gaps_enabled_switch,
-                                        ]
-                                    ),
-                                    inner_gap_control,
-                                    outer_gap_control,
-                                ],
-                            ),
-                        ],
-                    ),
-                    Label(
-                        label="Demo",
-                        style_classes="section-subheading",
-                        h_align="start",
-                    ),
-                    self.demo_container,
-                ],
-            )
-        )
-
-    def _create_i3_controls(
-        self,
-        label: str,
-        min_val: float,
-        max_val: float,
-        callback: callable = None,  # noqa: RUF013
-        initial_val=30,
-    ):
-        return LayoutBuilder.pixel_slider(
-            label, min_val, max_val, callback, initial_val
-        )
-
-    def _create_position_selector(self, group_id: str, positions: list):
-        section_box = Box(
-            style_classes="settings-section-container", orientation="v", spacing=6
-        )
-        # section_box.add(
-        #     Label(
-        #         label="Warning: zenith-lockscreen is still a WIP",
-        #         style_classes="section-subheading",
-        #         h_align="start",
-        #     )
-        # )
-
-        container = WrapBox(spacing=4)
-
-        for index, position in enumerate(positions):
-            btn = self._create_position_button(group_id, position)
-            if index == 0:
-                btn.add_style_class("first")
-            if index == len(positions) - 1:
-                btn.add_style_class("last")
-            container.add(btn)
-
-        section_box.add(container)
-        return section_box
-
-    def _create_position_button(self, group_id: str, position: dict):
-        btn = Button(
-            name="settings-button-group-btn",
-            style_classes=[] + (["active"] if position["selected"] else []),
-            on_clicked=lambda b: self._on_position_clicked(group_id, b),
-            child=Box(
-                spacing=10,
-                h_align="start",
-                children=[
-                    VariableIconLabel(icon_text=position["icon"], font_size=17),
-                    Label(label=position["text"]),
-                ],
-            ),
-        )
-
-        btn._group_id = group_id
-        btn._position_data = position
-
-        btn._value = position["value"]
-
-        return add_hover_cursor(btn)
-
-    def _on_position_clicked(self, group_id: str, button: Button):
-        parent = button.get_parent()
-        clicked_box = button
-
-        for btn in parent.get_children():
-            if getattr(btn, "_group_id", None) == group_id:
-                btn.remove_style_class("active")
-                btn._position_data["selected"] = False
-
-        clicked_box.add_style_class("active")
-        button._position_data["selected"] = True
-
-        self.on_position_changed(group_id, button)
-
-    def on_position_changed(self, group_id: str, button: Button):
-        val = button._value
-
-        if group_id == "Lockscreen":
-            state.update(["system", "LOCKSCREEN"], val)
-
-    def _on_inner_gap_changed(self, scale):
-        val = int(scale.get_value())
-        self.demo_container.set_spacing(val)
-        self.demo_inner_stack.set_spacing(val)
-        state.update(["i3", "gaps", "props", "inner"], val)
-
-    def _on_outer_gap_changed(self, scale):
-        val = int(scale.get_value())
-        self._demo_padding = val
-        self._update_demo_container_style()
-        state.update(["i3", "gaps", "props", "outer"], val)
-
-    def _on_border_width_changed(self, scale):
-        val = int(scale.get_value())
-        self._win_border = val
-        for event_box in self.all_windows_list:
-            self._style_demo_window(event_box.get_children()[0])
-        state.update(["i3", "borders", "props", "border_width"], val)
-
-    def _on_border_radius_changed(self, scale):
-        val = int(scale.get_value())
-        self._win_radius = val
-        for event_box in self.all_windows_list:
-            self._style_demo_window(event_box.get_children()[0])
-        state.update(["i3", "borders", "props", "corner_radius"], val)
-
-    def _style_demo_window(self, window):
-        # set_style replaces the whole style string, so border and radius
-        # must always be applied together.
-        rules = []
-        if self._win_border is not None:
-            color = (
-                "var(--primary)"
-                if "active" in window.get_style_context().list_classes()
-                else "var(--surface-bright)"
-            )
-            rules.append(f"border: {self._win_border}px solid {color};")
-        if self._win_radius is not None:
-            rules.append(f"border-radius: {self._win_radius}px;")
-        window.set_style(" ".join(rules))
-
-    def _update_demo_container_style(self):
-        # set_style replaces the whole style string, so padding (outer gap)
-        # and radius (screen corners) must be applied together.
-        rules = []
-        if self._demo_padding is not None:
-            rules.append(f"padding: {self._demo_padding}px;")
-        if self._demo_radius is not None:
-            rules.append(f"border-radius: {self._demo_radius}px;")
-        self.demo_container.set_style(" ".join(rules))
-
-    def _on_corner_radius_changed(self, scale):
-        val = int(scale.get_value())
-        self.corner_demo.set_style(f"border-radius: {val}px")
-        self._demo_radius = val
-        self._update_demo_container_style()
-        state.update(["screen_corners", "props", "radius"], val)
-
-    def _create_demo_window(self, is_active=False):
+    def _create_preview_window(self, is_active: bool) -> EventBox:
         window = Box(
             name="i3-settings-demo-window",
             style_classes=["active"] if is_active else [],
             h_expand=True,
             v_expand=True,
         )
-
-        event_box = EventBox(
-            child=window,
-            h_expand=True,
-            v_expand=True,
-        )
-
-        event_box.connect(
-            "enter-notify-event", lambda *_: self._set_window_active(window)
-        )
-        event_box.connect(
-            "leave-notify-event", lambda *_: self._set_window_active(window, False)
-        )
-
+        event_box = EventBox(child=window, h_expand=True, v_expand=True)
+        event_box.connect("enter-notify-event", lambda *_: self._focus(window))
+        event_box.connect("leave-notify-event", lambda *_: self._focus(window, False))
         return event_box
 
-    def _set_window_active(self, target_window, active: bool = True):
-        if active:
-            target_window.add_style_class("active")
+    def _create_windows_section(self):
+        # each column lines up its own sliders, not the other column's
+        border_labels = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
+        gap_labels = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
+
+        borders_switch = self._create_switch(["i3", "borders", "enabled"])
+        border_controls = [
+            self._create_slider(
+                "Border width",
+                0,
+                10,
+                ["i3", "borders", "props", "border_width"],
+                label_group=border_labels,
+            )
+        ]
+        if get_wm().can_round_corners:
+            border_controls.append(
+                self._create_slider(
+                    "Corner radius",
+                    0,
+                    50,
+                    ["i3", "borders", "props", "corner_radius"],
+                    label_group=border_labels,
+                )
+            )
+        border_controls += [
+            self._create_option_row(
+                "Use theme colors",
+                ["i3", "borders", "matugen"],
+                "Focused border uses your theme",
+            ),
+            self._create_option_row(
+                "Smart borders",
+                ["i3", "borders", "props", "smart_borders"],
+                "No border when a window is alone",
+            ),
+        ]
+        bind_group_toggle(borders_switch, border_controls)
+
+        gaps_switch = self._create_switch(["i3", "gaps", "enabled"])
+        gap_controls = [
+            self._create_slider(
+                "Inner", 0, 50, ["i3", "gaps", "props", "inner"], label_group=gap_labels
+            ),
+            self._create_slider(
+                "Outer", 0, 50, ["i3", "gaps", "props", "outer"], label_group=gap_labels
+            ),
+        ]
+        bind_group_toggle(gaps_switch, gap_controls)
+
+        columns = Box(
+            spacing=30,
+            children=[
+                self._create_group(
+                    "Borders",
+                    borders_switch,
+                    border_controls,
+                    "Let Zenith manage window borders",
+                ),
+                self._create_group(
+                    "Gaps",
+                    gaps_switch,
+                    gap_controls,
+                    "Let Zenith manage window gaps",
+                ),
+            ],
+        )
+        columns.set_homogeneous(True)
+        return LayoutBuilder.section("Windows", columns)
+
+    def _create_screen_corners_section(self) -> Box:
+        corners_switch = self._create_switch(["screen_corners", "enabled"])
+        radius_slider = self._create_slider(
+            "Radius", 0, 50, ["screen_corners", "props", "radius"], label_width=60
+        )
+        bind_group_toggle(corners_switch, [radius_slider])
+        return Box(
+            orientation="v",
+            spacing=10,
+            v_align="start",
+            children=[
+                LayoutBuilder.section_with_switch("Screen corners", corners_switch),
+                radius_slider,
+            ],
+        )
+
+    def _create_group(
+        self, title: str, switch: Gtk.Switch, controls: list, description: str
+    ) -> Box:
+        heading = Box(
+            orientation="v",
+            spacing=2,
+            h_expand=True,
+            children=[
+                Label(label=title, style_classes="section-subheading", h_align="start"),
+                LayoutBuilder.hint(description),
+            ],
+        )
+        return Box(
+            orientation="v",
+            spacing=10,
+            v_align="start",
+            children=[Box(spacing=10, children=[heading, switch]), *controls],
+        )
+
+    def _create_option_row(
+        self, label: str, state_path: list, description: str | None = None
+    ) -> Box:
+        text = Box(
+            orientation="v",
+            spacing=2,
+            h_expand=True,
+            children=[Label(label=label, h_align="start")],
+        )
+        if description:
+            text.add(LayoutBuilder.hint(description))
+        return Box(spacing=10, children=[text, self._create_switch(state_path)])
+
+    def _create_slider(
+        self,
+        label: str,
+        min_val: int,
+        max_val: int,
+        state_path: list,
+        **slider_kwargs,
+    ):
+        def on_changed(scale):
+            state.update(state_path, int(scale.get_value()))
+            self._refresh_preview()
+
+        return LayoutBuilder.value_slider(
+            label,
+            min_val,
+            max_val,
+            on_changed,
+            state.get(state_path),
+            **slider_kwargs,
+        )
+
+    def _create_switch(self, state_path: list) -> Gtk.Switch:
+        return LayoutBuilder.switch(state_path, self._refresh_preview)
+
+    def _focus(self, window, is_focused: bool = True):
+        if is_focused:
+            window.add_style_class("active")
         else:
-            target_window.remove_style_class("active")
-        self._style_demo_window(target_window)
+            window.remove_style_class("active")
+        self._style_preview_window(window)
 
-    def _on_toggle(self, switch, pspec, path):
-        state.update(path, switch.get_active())
+    def _refresh_preview(self):
+        if state.get(["i3", "gaps", "enabled"]):
+            inner = state.get(["i3", "gaps", "props", "inner"])
+            outer = state.get(["i3", "gaps", "props", "outer"])
+        else:
+            inner = outer = UNMANAGED_GAP
+        has_corners = bool(state.get(["screen_corners", "enabled"]))
+        screen_radius = state.get(["screen_corners", "props", "radius"])
 
-    def _create_switch(self, state_path):
-        switch = Gtk.Switch(active=state.get(state_path), name="matugen-switcher")
-        switch.connect("notify::active", self._on_toggle, state_path)
-        return switch
+        self.preview.set_spacing(inner)
+        self.preview_stack.set_spacing(inner)
+        # set_style replaces the whole string, so padding and radius go together
+        self.preview.set_style(
+            f"padding: {outer}px;"
+            f"border-radius: {screen_radius if has_corners else 0}px;"
+        )
+        for event_box in self.preview_windows:
+            self._style_preview_window(event_box.get_child())
+
+    def _style_preview_window(self, window):
+        if not state.get(["i3", "borders", "enabled"]):
+            # the user's own config decides, so draw a placeholder
+            window.set_style("border: 1px dashed var(--outline); border-radius: 0;")
+            return
+
+        width = state.get(["i3", "borders", "props", "border_width"])
+        radius = state.get(["i3", "borders", "props", "corner_radius"])
+        if not get_wm().can_round_corners:
+            radius = 0
+
+        if "active" not in window.get_style_context().list_classes():
+            color = "var(--glass-edge)" if glass_mode() else "var(--surface-bright)"
+        elif state.get(["i3", "borders", "matugen"]):
+            color = "var(--primary)"
+        else:
+            color = "var(--outline)"
+        window.set_style(f"border: {width}px solid {color}; border-radius: {radius}px;")

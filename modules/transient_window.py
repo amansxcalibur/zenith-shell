@@ -11,8 +11,8 @@ from config.info import IS_WAYLAND
 
 from modules.controls import ControlsManager
 
-from services.metrics import MetricsProvider
 from services.update_check import UpdateChecker
+from services.metrics import MetricsProvider, is_battery_low
 
 from utils.colors import bind_theme
 from utils.helpers import keep_window, get_absolute_wayland_widget_position
@@ -114,8 +114,6 @@ class Banner(Revealer):
 
 
 class LowBatteryBanner(Banner):
-    LOW_BATTERY_THRESHOLD = 15
-
     def __init__(self):
         super().__init__("Zenith Battery", icons.material.blur)
         self.dismissed = False
@@ -123,8 +121,8 @@ class LowBatteryBanner(Banner):
 
     def check_low_bat(self, _source, battery_percent: float, is_charging: bool):
         percent = round(battery_percent)
-        if not is_charging and percent <= self.LOW_BATTERY_THRESHOLD:
-            if not self.dismissed:
+        if is_battery_low(battery_percent, is_charging):
+            if not self.dismissed and config.get("system.LOW_BATTERY_WARNING"):
                 self.announce(f"Low Battery fam ({percent}%)")
         else:
             self.dismissed = False

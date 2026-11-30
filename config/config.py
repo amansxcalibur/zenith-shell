@@ -33,6 +33,8 @@ DEFAULTS = {
         "UPDATE_CHECK": True,
         "VERTICAL": False,
         "LOCKSCREEN": "i3lock",
+        "LOW_BATTERY_WARNING": True,
+        "LOW_BATTERY_PERCENT": 15,
         "BRIGHTNESS_DEV": "auto",
         "IGNORED_PLAYERS": ["playerctld", "kdeconnect", "plasma-browser-integration"],
     },

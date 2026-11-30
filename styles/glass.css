@@ -503,7 +503,8 @@
 
 .glass #settings-header,
 .glass #settings-tab,
-.glass #module-drop-box {
+.glass #module-drop-box,
+.glass #wm-preview {
   background-color: transparent;
 }
 
@@ -512,7 +513,7 @@
 }
 
 .glass #module-drop-box,
-.glass #i3-settings-demo-window {
+.glass #wm-preview {
   border-color: var(--glass-edge);
 }
 
@@ -525,14 +526,14 @@
 .glass #settings-stack-container,
 .glass .settings-btn,
 .glass .settings-item,
+.glass .surface-card,
 .glass .module-pill,
 .glass #shapes-box,
 .glass #version-pill,
 .glass #about-version,
 .glass #about-link,
 .glass #config-path-box,
-.glass #i3-settings-demo-window.corner-demo,
-.glass #i3-settings-demo-window.active {
+.glass #i3-settings-demo-window {
   background-color: var(--glass-pane);
 }
 
@@ -541,6 +542,9 @@
 .glass .settings-height-strut,
 .glass .settings-option-btn.checked,
 .glass #version-pill.checked,
+.glass .surface-card:hover,
+.glass .surface-card.checked,
+.glass #i3-settings-demo-window.active,
 .glass #config-path-copy {
   background-color: var(--glass-pane-raised);
 }

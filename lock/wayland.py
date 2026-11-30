@@ -23,7 +23,7 @@ gi.require_version("GtkSessionLock", "0.1")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GtkSessionLock  # type: ignore
 
-APP_NAME = "zenith-lockscreen-wayland"
+APP_NAME = "zenith-lock-wayland"
 
 
 class LockSurface(Window):

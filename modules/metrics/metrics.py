@@ -5,7 +5,9 @@ from fabric.widgets.eventbox import EventBox
 from fabric.widgets.revealer import Revealer
 
 import icons
-from services.metrics import MetricsProvider
+
+from services.metrics import MetricsProvider, is_battery_low
+
 from widgets.popup_window import SharedPopupWindow
 from widgets.variable_font_label import VariableIconLabel
 from widgets.gapped_circular_progress_bar import GappedCircularProgressBar
@@ -191,7 +193,7 @@ class Battery(Button):
         rounded_pct = round(percent)
         self.bat_level.set_label(self._format_percentage(rounded_pct))
 
-        is_low = rounded_pct <= 15 and not is_charging
+        is_low = is_battery_low(percent, is_charging)
         is_full = rounded_pct == 100
 
         if is_charging and not is_full:

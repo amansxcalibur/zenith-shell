@@ -8,10 +8,12 @@ from fabric.widgets.label import Label
 from fabric.widgets.scale import Scale
 from fabric.widgets.eventbox import EventBox
 
-from widgets.animated_scale import AnimatedScale
-from widgets.slider_gap import cut_slider_gap
 from widgets.clipping_box import ClippingBox
+from widgets.slider_gap import cut_slider_gap
+from widgets.animated_scale import AnimatedScale
 from widgets.variable_font_label import VariableFontLabel
+
+from .state import state
 
 import gi
 
@@ -25,8 +27,7 @@ class BaseWidget(ABC):
         self._build_ui()
 
     @abstractmethod
-    def _build_ui(self):
-        ...
+    def _build_ui(self): ...
 
     def get_widget(self):
         return self.container
@@ -119,6 +120,33 @@ class LayoutBuilder:
         return event_box
 
     @staticmethod
+    def section_with_switch(heading: str, switch: Gtk.Switch) -> Box:
+        title = LayoutBuilder.section(heading, [])
+        title.set_hexpand(True)
+        return Box(children=[title, switch])
+
+    @staticmethod
+    def switch(state_path: list, on_change: Callable | None = None) -> Gtk.Switch:
+        switch = Gtk.Switch(active=bool(state.get(state_path)), name="matugen-switcher")
+        switch.set_valign(Gtk.Align.START)
+
+        def on_toggled(*_):
+            state.update(state_path, switch.get_active())
+            if on_change is not None:
+                on_change()
+
+        switch.connect("notify::active", on_toggled)
+        return switch
+
+    @staticmethod
+    def hint(text: str = "") -> Label:
+        label = Label(
+            label=text, style_classes="module-hint", h_align="fill", line_wrap="word"
+        )
+        label.set_xalign(0)  # fabric's Label drops the xalign kwarg
+        return label
+
+    @staticmethod
     def labeled_slider(
         parent: Box,
         label: str,
@@ -166,16 +194,26 @@ class LayoutBuilder:
         return scale
 
     @staticmethod
-    def pixel_slider(
+    def value_slider(
         label: str,
         min_val: float,
         max_val: float,
         callback: Callable | None = None,
         initial_val: float = 30,
+        label_width: int = 100,
+        unit: str = "px",
+        label_group: Gtk.SizeGroup | None = None,
     ) -> Box:
         value_label = Label(
-            label=f"{int(initial_val)}px", style_classes="slider-value-label"
+            label=f"{int(initial_val)}{unit}", style_classes="slider-value-label"
         )
+        value_label.set_xalign(1)
+        name_label = Label(label=label, h_align="start")
+        if label_group:
+            label_group.add_widget(name_label)
+        else:
+            name_label.set_size_request(label_width, -1)  # fabric drops width_request
+        name_label.set_xalign(0)
 
         scale = AnimatedScale(
             name="slider-mui",
@@ -191,7 +229,7 @@ class LayoutBuilder:
 
         def on_value_changed(s):
             val = int(s.get_value())
-            value_label.set_label(f"{val}px")
+            value_label.set_label(f"{val}{unit}")
             if callback is not None and scale.get_mapped():
                 callback(s)
 
@@ -203,7 +241,7 @@ class LayoutBuilder:
             h_expand=True,
             spacing=10,
             children=[
-                Label(label=label, width_request=80, h_align="start"),
+                name_label,
                 scale,
                 value_label,
             ],

@@ -147,6 +147,28 @@
   border-radius: 20px;
 }
 
+.surface-card {
+  all: unset;
+  padding: 10px;
+  /* concentric with the preview: its 16px radius + padding + border */
+  border-radius: 28px;
+  border: 2px solid transparent;
+  background-color: var(--surface-semi-bright);
+}
+
+.surface-card:hover,
+.surface-card.checked {
+  background-color: var(--surface-bright);
+}
+
+.surface-card.checked {
+  border-color: var(--primary);
+}
+
+.surface-card:disabled {
+  opacity: 0.4;
+}
+
 .settings-item {
   background-color: var(--surface-semi-bright);
   border-radius: 5px;
@@ -221,6 +243,10 @@
   to {
     box-shadow: 0 0 0 7px alpha(var(--on-primary), 0);
   }
+}
+
+.slider-value-label {
+  min-width: 36px;
 }
 
 .section-heading {
@@ -433,18 +459,11 @@
   color: var(--surface-semi-bright);
 }
 
-#i3-settings-demo-window {
-  border: 3px solid var(--surface-bright);
-  border-radius: 21px;
-}
-#i3-settings-demo-window.corner-demo {
-  margin: 10px 0;
-  min-width: 100px;
-  min-height: 100px;
-  background-color: var(--surface-semi-bright);
+#wm-preview {
+  background-color: var(--surface);
+  border: 2px solid var(--surface-bright);
 }
 #i3-settings-demo-window.active {
-  border: 3px solid var(--primary);
   background-color: var(--surface-semi-bright);
 }
 

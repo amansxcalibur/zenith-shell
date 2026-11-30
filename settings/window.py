@@ -22,6 +22,8 @@ from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 from utils.helpers import format_accel_to_keybind
 
+from widgets.max_width_box import MaxWidthBox
+from widgets.fading_scrolled_window import FadingScrolledWindow
 from widgets.glass_well import cut_page_out_of_well, fit_wm_corners
 from widgets.variable_font_label import VariableIconLabel, VariableFontLabel
 from widgets.shapes.expressive.morphing_shapes import AnimateShapeMorph
@@ -38,6 +40,8 @@ from .tabs import (
     PillDockTab,
     ShapesTab,
     I3Tab,
+    ThemeTab,
+    SystemTab,
     AboutTab,
     zenith_version,
 )
@@ -53,6 +57,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gtk, GLib  # type: ignore
 
+PAGE_WIDTH = 600
 
 class SquareFrame(Gtk.AspectFrame):
     """An aspect frame that asks to be as tall as it is wide."""
@@ -142,26 +147,24 @@ class SettingsWindow(Window):
                     "Appearance",
                 ),
                 TabConfig(
+                    "theme",
+                    "Theme",
+                    icons.material.contrast.symbol(),
+                    lambda: ThemeTab().get_widget(),
+                    "Appearance",
+                ),
+                TabConfig(
                     "i3wm",
                     get_wm().label,
                     icons.material.bento.symbol(),
                     lambda: I3Tab().get_widget(),
                     "Appearance",
                 ),
-            ],
-            "Typography": [
                 TabConfig(
-                    "icon_variations",
-                    "Icon Variations",
-                    icons.material.brightness_material.symbol(),
-                    lambda: IconVariationsTab().get_widget(),
-                    "Appearance",
-                ),
-                TabConfig(
-                    "font_variations",
-                    "Font Variations",
-                    icons.material.font.symbol(),
-                    lambda: FontVariationsTab().get_widget(),
+                    "system",
+                    "System",
+                    icons.material.settings.symbol(),
+                    lambda: SystemTab().get_widget(),
                     "Appearance",
                 ),
             ],
@@ -178,6 +181,22 @@ class SettingsWindow(Window):
                     "Launcher",
                     icons.material.apps.symbol(),
                     lambda: LauncherTab().get_widget(),
+                    "Appearance",
+                ),
+            ],
+            "Typography": [
+                TabConfig(
+                    "icon_variations",
+                    "Icon Variations",
+                    icons.material.brightness_material.symbol(),
+                    lambda: IconVariationsTab().get_widget(),
+                    "Appearance",
+                ),
+                TabConfig(
+                    "font_variations",
+                    "Font Variations",
+                    icons.material.font.symbol(),
+                    lambda: FontVariationsTab().get_widget(),
                     "Appearance",
                 ),
             ],
@@ -234,11 +253,10 @@ class SettingsWindow(Window):
         content_box.add(menu_box)
 
         self.scrollable_window = ScrolledWindow(
-            child=self.stack,
+            child=MaxWidthBox(PAGE_WIDTH, h_align="center", children=self.stack),
             h_expand=True,
-            h_align="center",
-            min_content_size=(600, 650),
-            max_content_size=(600, 650),
+            min_content_size=(-1, 685),
+            max_content_size=(-1, 685),
         )
         self.scrolled_window_container = Box(
             name="settings-stack-container",
@@ -319,16 +337,22 @@ class SettingsWindow(Window):
         self.buttons[about_id] = version_pill  # marked checked while open
         self.stack.add_titled(AboutTab().get_widget(), about_id, "About")
 
-        return Box(
-            orientation="v",
-            children=[switch_box, Box(v_expand=True), version_pill, aspect],
+        # the tab list scrolls instead of growing the window
+        tab_list = FadingScrolledWindow(
+            child=switch_box,
+            fade=56,
+            v_expand=True,
+            propagate_height=False,
+            h_scrollbar_policy="never",
         )
+        return Box(orientation="v", children=[tab_list, version_pill, aspect])
 
     def _create_tab_switcher(self) -> Box:
         switch_box = Box(name="stack-switcher", orientation="v", spacing=2)
         self.stack = Stack(name="settings-stack")
         self.stack.set_interpolate_size(True)
         self.stack.set_homogeneous(False)
+        self.stack.set_size_request(PAGE_WIDTH, -1)  # narrow tabs don't shrink
 
         for section_name, tabs in self.tabs.items():
             switch_box.pack_start(

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from loguru import logger
 
-APP_NAME = "zenith-lockscreen"
+APP_NAME = "zenith-lock"
 
 EXIT_UNLOCKED = 0
 EXIT_CRASHED = 1  # or anything else unknown, the locker gets respawned

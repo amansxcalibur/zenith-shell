@@ -7,13 +7,8 @@ from fabric.widgets.button import Button
 from fabric.widgets.eventbox import EventBox
 from fabric.widgets.revealer import Revealer
 
-from widgets.clipping_box import ClippingBox
-from widgets.wrap_box import WrapBox
-from widgets.variable_font_label import VariableIconLabel
-
 import icons
-from utils.cursor import add_hover_cursor
-from ..state import state
+
 from modules.core.bottom.dock.placement import (
     COMPACT_MODULE_SIDE_PADDING,
     COMPACT_PADDING,
@@ -27,6 +22,14 @@ from modules.core.bottom.dock.surface import (
     trace_inner_edge,
     trace_silhouette,
 )
+
+from utils.cursor import add_hover_cursor
+
+from widgets.wrap_box import WrapBox
+from widgets.clipping_box import ClippingBox
+from widgets.variable_font_label import VariableIconLabel
+
+from ..state import state
 from ..base import BaseWidget, SectionBuilderMixin, LayoutBuilder
 
 import gi
@@ -318,15 +321,6 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         border_switch.set_valign(Gtk.Align.CENTER)
         border_switch.connect("notify::active", self._on_border_toggled)
 
-        glass_switch = Gtk.Switch(
-            name="matugen-switcher", active=bool(state.get(["theme", "glass"]))
-        )
-        glass_switch.set_valign(Gtk.Align.CENTER)
-        glass_switch.connect(
-            "notify::active",
-            lambda switch, _: state.update(["theme", "glass"], switch.get_active()),
-        )
-
         section_box = Box(
             style_classes="settings-section-container", orientation="v", spacing=6
         )
@@ -354,26 +348,13 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                         border_switch,
                     ],
                 ),
-                Box(
-                    spacing=10,
-                    tooltip_text="Translucent, blurred dock, pills and popups. "
-                    "Needs SwayFX.",
-                    children=[
-                        Label(
-                            label="Glass",
-                            width_request=80,
-                            h_expand=True,
-                            h_align="start",
-                        ),
-                        glass_switch,
-                    ],
-                ),
-                LayoutBuilder.pixel_slider(
+                LayoutBuilder.value_slider(
                     "Spacing",
                     2,
                     12,
                     self._on_padding_changed,
                     state.get(["bar", "PADDING"]),
+                    label_width=80,
                 ),
             ],
         )
