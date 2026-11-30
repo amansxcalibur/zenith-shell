@@ -314,6 +314,17 @@ class WallpaperSelector(Box):
             child=vp,
             h_scrollbar_policy="never",
         )
+        # automatic keeps the scrollbar's width even while it's hidden
+        self.scrolled_window.get_vadjustment().connect(
+            "changed", self._fit_scrollbar
+        )
+        self._fit_scrollbar(self.scrolled_window.get_vadjustment())
+
+    def _fit_scrollbar(self, adjustment: Gtk.Adjustment):
+        can_scroll = adjustment.get_upper() > adjustment.get_page_size()
+        policy = Gtk.PolicyType.AUTOMATIC if can_scroll else Gtk.PolicyType.EXTERNAL
+        if self.scrolled_window.get_policy()[1] != policy:
+            self.scrolled_window.set_policy(Gtk.PolicyType.NEVER, policy)
 
     def _build_header(self):
         self.search_entry = Entry(
