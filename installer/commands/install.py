@@ -99,6 +99,8 @@ def show_plan(plan, backend, configure: list[str]) -> None:
     if plan.missing_pkgs:
         # panel() wraps long lists
         lines.append(f"{DIM}{' ' * 13}{' '.join(plan.missing_pkgs)}{NC}")
+    for pkg, rival in plan.skipped.items():
+        lines.append(f"Skipped    : {pkg} ({rival} is installed)")
     if plan.tools:
         lines.append(f"Build      : {', '.join(t.name for t in plan.tools)}")
     if configure:

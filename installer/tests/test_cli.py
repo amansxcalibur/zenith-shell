@@ -18,6 +18,7 @@ from config.wm_conflicts import (
     parse_i3_output,
     parse_sway_output,
 )
+from installer.backends.base import Backend
 from installer.cli import build_parser, normalize_argv
 from installer.commands.steps import LAUNCHER
 from installer.paths import COMPLETIONS, SHELL_PROCESS
@@ -252,6 +253,30 @@ class WmConflictTests(unittest.TestCase):
                     f"include {root}/ours.conf\n"
                 )
                 self.assertEqual(find_wm_conflicts(wm, main), [])
+
+
+class FakeBackend(Backend):
+    PACKAGES = {"core": ["git", "power-profiles-daemon"]}  # noqa: RUF012
+
+    def __init__(self, installed: set[str]):
+        self.installed = installed
+
+    def missing_pkgs(self, pkgs):
+        return [p for p in pkgs if p not in self.installed]
+
+
+class RivalTests(unittest.TestCase):
+    def test_power_profiles_daemon_is_planned_without_rivals(self):
+        plan = FakeBackend(set()).plan(["i3"])
+        self.assertIn("power-profiles-daemon", plan.missing_pkgs)
+        self.assertEqual(plan.skipped, {})
+
+    def test_power_profiles_daemon_is_skipped_next_to_tlp_or_tuned(self):
+        for rival in ("tlp", "tuned"):
+            with self.subTest(rival=rival):
+                plan = FakeBackend({rival}).plan(["i3"])
+                self.assertNotIn("power-profiles-daemon", plan.pkgs)
+                self.assertEqual(plan.skipped, {"power-profiles-daemon": rival})
 
 
 if __name__ == "__main__":

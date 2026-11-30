@@ -43,6 +43,7 @@ class Plan:
     pkgs: list[str]
     missing_pkgs: list[str]
     tools: list[Tool] = field(default_factory=list)  # only the missing ones
+    skipped: dict[str, str] = field(default_factory=dict)  # package -> installed rival
 
     @property
     def needs_work(self) -> bool:
@@ -56,6 +57,10 @@ class Backend:
     PACKAGES: dict[str, list[str]] = {}  # noqa: RUF012
     TOOLS: list[Tool] = []  # noqa: RUF012
     VENV_SYSTEM_SITE = False
+    # left out when a rival is installed, they fight over the same knobs
+    RIVALS: dict[str, tuple[str, ...]] = {  # noqa: RUF012
+        "power-profiles-daemon": ("tlp", "tuned"),
+    }
 
     # provided by the distro backends
     def missing_pkgs(self, pkgs: list[str]) -> list[str]:
@@ -92,8 +97,15 @@ class Backend:
             for pkg in self.PACKAGES.get(feature, []):
                 if pkg not in pkgs:
                     pkgs.append(pkg)
+        skipped = {
+            pkg: rival
+            for pkg in pkgs
+            for rival in self.RIVALS.get(pkg, ())
+            if not self.missing_pkgs([rival])
+        }
+        pkgs = [p for p in pkgs if p not in skipped]
         tools = [t for t in self.TOOLS if t.feature in features and not t.installed()]
-        return Plan(list(wms), features, pkgs, self.missing_pkgs(pkgs), tools)
+        return Plan(list(wms), features, pkgs, self.missing_pkgs(pkgs), tools, skipped)
 
     def install_tools(self, plan: Plan) -> None:
         for tool in plan.tools:

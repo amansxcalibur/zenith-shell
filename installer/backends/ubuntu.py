@@ -55,6 +55,7 @@ class UbuntuBackend(Backend):
             "gir1.2-nm-1.0",
             "gir1.2-rsvg-2.0",
             "pulseaudio-utils",  # pactl, for volume control
+            "power-profiles-daemon",
             "bash-completion",
             "brightnessctl",
             "libnotify-bin",

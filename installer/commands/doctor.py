@@ -26,13 +26,15 @@ def cmd_doctor(args, backend) -> int:
 
     lines = []
     for feature in plan.features:
-        pkgs = backend.PACKAGES.get(feature, [])
+        pkgs = [p for p in backend.PACKAGES.get(feature, []) if p not in plan.skipped]
         missing = [p for p in pkgs if p in plan.missing_pkgs]
         lines.append(
             f"{mark(not missing)} {feature:<8} {len(pkgs) - len(missing)}/{len(pkgs)} packages"
         )
         if missing:
             lines.append(f"    {DIM}missing: {' '.join(missing)}{NC}")
+    for pkg, rival in plan.skipped.items():
+        lines.append(f"    {DIM}skipped: {pkg} ({rival} is installed){NC}")
     for tool in backend.TOOLS:
         if tool.feature in plan.features:
             lines.append(f"{mark(tool not in plan.tools)} tool: {tool.name}")

@@ -43,6 +43,7 @@ class ArchBackend(Backend):
             "libnm",
             "librsvg",
             "libpulse",  # pactl, for volume control
+            "power-profiles-daemon",
             "bash-completion",
             "matugen-bin",
             "fabric-cli-git",

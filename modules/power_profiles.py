@@ -16,6 +16,9 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
+# the profiles come from its D-Bus API, so without it there's nothing to pick
+UNAVAILABLE_TEXT = "power-profiles-daemon isn't running"
+
 
 class PowerProfilesSelector(EventBox):
     ICON_MAP: ClassVar[dict[str, str]] = {
@@ -52,7 +55,9 @@ class PowerProfilesSelector(EventBox):
         self.profile_label = VariableFontLabel(
             name="profile-label",
             h_align="center",
-            text=self.service.active_profile,
+            text=self.service.active_profile
+            if self._profile_buttons
+            else UNAVAILABLE_TEXT,
             ROND=100,
             wght=500,
         )
@@ -96,11 +101,15 @@ class PowerProfilesSelector(EventBox):
                 spacing=4,
                 children=[
                     self.profile_label,
-                    Box(
-                        name="power-profiles-container",
-                        children=Box(
-                            children=[profiles_overlay],
-                        ),
+                    *(
+                        [
+                            Box(
+                                name="power-profiles-container",
+                                children=Box(children=[profiles_overlay]),
+                            )
+                        ]
+                        if self._profile_buttons
+                        else []
                     ),
                 ],
             ),
