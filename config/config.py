@@ -30,6 +30,7 @@ DEFAULTS = {
     },
     "system": {
         "SILENT": False,
+        "NOTIFICATION_SECONDS": 5,
         "UPDATE_CHECK": True,
         "VERTICAL": False,
         "LOCKSCREEN": "i3lock",

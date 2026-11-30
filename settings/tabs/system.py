@@ -35,6 +35,7 @@ class SystemTab(BaseWidget):
         self.container.add(self._create_brightness_section())
         if has_battery():
             self.container.add(self._create_low_battery_section())
+        self.container.add(self._create_notifications_section())
 
     def _create_lock_screen_section(self):
         options = [("zenith", "zenith-lock", icons.material.explosion)]
@@ -58,6 +59,24 @@ class SystemTab(BaseWidget):
         if not found:
             body.append(LayoutBuilder.hint("No backlight found on this machine."))
         return LayoutBuilder.section("Brightness device", body)
+
+    def _create_notifications_section(self):
+        seconds_path = ["system", "NOTIFICATION_SECONDS"]
+        duration = LayoutBuilder.value_slider(
+            "Duration",
+            2,
+            30,
+            lambda scale: state.update(seconds_path, int(scale.get_value())),
+            state.get(seconds_path),
+            unit="s",
+        )
+        return LayoutBuilder.section(
+            "Notifications",
+            [
+                duration,
+                LayoutBuilder.hint("Apps that ask for their own duration keep it."),
+            ],
+        )
 
     def _create_low_battery_section(self):
         warning_switch = LayoutBuilder.switch(["system", "LOW_BATTERY_WARNING"])

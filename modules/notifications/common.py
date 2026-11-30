@@ -193,7 +193,6 @@ class NotificationConfig:
     LINE_LIMIT = 3
     EXPANDED_LINE_LIMIT = 20
     IMAGE_SIZE = 48
-    TIMEOUT = 5 * 1000  # 5 seconds
     MIN_TIMEOUT = 1000
     TRANSITION_DURATION = 250
     REVEALER_TRANSITION_TYPE = "slide-down"

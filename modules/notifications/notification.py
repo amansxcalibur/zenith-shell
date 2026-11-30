@@ -353,7 +353,7 @@ class ActiveNotificationWidget(EventBox):
         if is_sticky:
             return None
         if requested < 0:
-            return NotificationConfig.TIMEOUT
+            return config.get("system.NOTIFICATION_SECONDS") * 1000
         return max(requested, NotificationConfig.MIN_TIMEOUT)
 
     def _add_image_fallback(self, content_box):
