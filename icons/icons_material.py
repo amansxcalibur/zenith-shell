@@ -85,6 +85,7 @@ sync_saved_locally: MaterialIcon = _M("\uf820")
 open_in_full: MaterialIcon = _M("\uf1ce")
 close_fullscreen: MaterialIcon = _M("\uf1cf")
 drag_indicator: MaterialIcon = _M("\ue945")
+keyboard: MaterialIcon = _M("\ue312")
 
 # Files
 folder_open: MaterialIcon = _M("\ue2c8")

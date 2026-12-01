@@ -8,10 +8,18 @@ from config.info import ROOT_DIR
 from config.bindings import (
     KeyBinding,
     apply_keybinding_overrides,
-    I3_KEYBINDINGS,
+    WM_KEYBINDINGS,
 )
 
 from utils.colors import get_css_variable
+
+from wm.keys import get_mod_choice
+
+
+def get_shell_mod(value=None) -> str:
+    if value is None:
+        value = config.get("bindings.mod")
+    return get_mod_choice(value)
 
 
 def write_atomic(path: Path, text: str):
@@ -23,12 +31,12 @@ def write_atomic(path: Path, text: str):
 
 def get_configured_keybindings() -> list[KeyBinding]:
     try:
-        i3_config_node: ConfigNode = config.get_node("bindings.i3")
-        overrides = i3_config_node.get_all()
+        wm_config_node: ConfigNode = config.get_node("bindings.wm")
+        overrides = wm_config_node.get_all()
     except AttributeError:
         logger.error("Failed to load wm keybind overrides")
         overrides = {}
-    return apply_keybinding_overrides(I3_KEYBINDINGS, overrides)
+    return apply_keybinding_overrides(WM_KEYBINDINGS, overrides)
 
 
 def get_theme_color() -> str | None:

@@ -59,6 +59,7 @@ from gi.repository import Gdk, Gtk, GLib  # type: ignore
 
 PAGE_WIDTH = 600
 
+
 class SquareFrame(Gtk.AspectFrame):
     """An aspect frame that asks to be as tall as it is wide."""
 
@@ -524,7 +525,7 @@ class SettingsWindow(Window):
 
     def _describe_conflict(self, group: list[KeyBinding]) -> str:
         scope = group[0].scope
-        if scope == "i3":
+        if scope == "wm":
             scope_label = get_wm().label
         else:
             scope_label = scope.capitalize()

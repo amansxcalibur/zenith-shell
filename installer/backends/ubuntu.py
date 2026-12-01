@@ -59,6 +59,7 @@ class UbuntuBackend(Backend):
             "bash-completion",
             "brightnessctl",
             "libnotify-bin",
+            "libxkbcommon0",  # checks the typed keybinds
         ],
         "x11": ["feh", "picom"],
         "wayland": [

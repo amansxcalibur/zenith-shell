@@ -2,6 +2,7 @@ import re
 import colorsys
 from pathlib import Path
 from loguru import logger
+from typing import ClassVar
 
 from config import namespaces
 from config.bindings import KeyBinding
@@ -40,8 +41,15 @@ def ensure_vibrancy(hex_color: str, min_brightness=0.8, min_saturation=0.5) -> s
     return f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
 
 
-def _adapt_system_config(text: str, our_keys: set[str]) -> str:
+def get_chord(keys: str, variables: dict[str, str]) -> frozenset[str]:
+    parts = (variables.get(p, p) for p in keys.split("+"))
+    return frozenset(p.lower().replace("control", "ctrl") for p in parts)
+
+
+def _adapt_system_config(text: str, our_keys: list[str]) -> str:
     """Drop what would fight the shell: the default bar, and bindings we also define."""
+    variables = dict(re.findall(r"^\s*set\s+(\$\S+)\s+(\S+)", text, re.MULTILINE))
+    our_chords = {get_chord(keys, {}) for keys in our_keys}
     lines = []
     bar_depth = 0
     for line in text.splitlines():
@@ -50,7 +58,7 @@ def _adapt_system_config(text: str, our_keys: set[str]) -> str:
             bar_depth += stripped.count("{") - stripped.count("}")
             continue
         binding = re.match(r"bindsym\s+(?:--\S+\s+)*(\S+)", stripped)
-        if binding and binding.group(1) in our_keys:
+        if binding and get_chord(binding.group(1), variables) in our_chords:
             line = f"# replaced by {SHELL_NAME}: {line}"
         lines.append(line)
     return "\n".join(lines) + "\n"
@@ -60,10 +68,12 @@ class I3WM(WindowManager):
     name = "i3"
     label = "i3"
     exec_flags = "--no-startup-id"
-
-    @property
-    def keybind_hint(self) -> str:
-        return f"Enter them using valid {self.name}wm config syntax :)"
+    modifier_names: ClassVar = {
+        "Super": "Mod4",
+        "Alt": "Mod1",
+        "Ctrl": "Ctrl",
+        "Shift": "Shift",
+    }
 
     def __init__(self):
         self.config_dir = Path.home() / f".config/{self.name}"
@@ -93,7 +103,9 @@ class I3WM(WindowManager):
         )
         system_config = Path(f"/etc/{self.name}/config")
         if system_config.is_file():
-            our_keys = {b.key for b in get_configured_keybindings()}
+            our_keys = [
+                self.translate_keys(b.key) for b in get_configured_keybindings()
+            ]
             self.config_path.write_text(
                 _adapt_system_config(system_config.read_text(), our_keys)
             )
@@ -138,13 +150,6 @@ class I3WM(WindowManager):
             write_atomic(self.autostart_conf, "\n".join(lines) + "\n")
         except Exception as e:
             logger.error("Failed to write {} autostart: {}", self.name, e)
-
-    def _main_config_defines_mod(self) -> bool:
-        try:
-            text = self.config_path.read_text(errors="ignore")
-        except OSError:
-            return False
-        return re.search(r"^\s*set\s+\$mod\s", text, re.MULTILINE) is not None
 
     def reload(self):
         try:
@@ -192,20 +197,11 @@ class I3WM(WindowManager):
         except Exception as e:
             logger.error("Failed to write {} theme: {}", self.name, e)
 
-    def build_keybinds_text(
-        self, bindings: list[KeyBinding], define_mod: bool = False
-    ) -> str:
-        lines = [
-            *GENERATED_HEADER,
-            "",
-        ]
-
-        if define_mod:
-            # i3 ignores a modifier it doesn't know, so `$mod+d` would bind the plain d key
-            lines += ["# your config does not set $mod", "set $mod Mod4", ""]
-
+    def build_keybinds_text(self, bindings: list[KeyBinding]) -> str:
+        lines = [*GENERATED_HEADER, ""]
         for b in bindings:
-            lines.append(f"bindsym {b.key} {self._get_exec_line(b.command)}")
+            keys = self.translate_keys(b.key)
+            lines.append(f"bindsym {keys} {self._get_exec_line(b.command)}")
 
         return "\n".join(lines) + "\n"
 
@@ -214,10 +210,7 @@ class I3WM(WindowManager):
         self._ensure_paths()
 
         try:
-            text = self.build_keybinds_text(
-                get_configured_keybindings(),
-                define_mod=not self._main_config_defines_mod(),
-            )
+            text = self.build_keybinds_text(get_configured_keybindings())
             write_atomic(self.keybinds_conf, text)
             logger.info("Wrote {} keybindings to {}", self.name, self.keybinds_conf)
 

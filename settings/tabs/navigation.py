@@ -10,6 +10,7 @@ from fabric.widgets.eventbox import EventBox
 from fabric.core.service import Service, Signal
 
 from widgets.variable_font_label import VariableIconLabel
+from utils.cursor import add_hover_cursor
 from utils.helpers import format_accel_to_keybind
 
 import icons
@@ -22,6 +23,7 @@ from config.bindings import (
 from config.config import config
 
 from wm import get_wm
+from wm.keys import MOD_CHOICES, ChordError, get_mod_choice, get_xkb, parse_chord
 
 import gi
 
@@ -38,12 +40,26 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         self.entries = {}
         self._rows = {}
         self._overrides = state.get(["bindings", "custom"]) or {}
+        self._invalid = {}
         wm = get_wm()
+
+        self._can_check_keys = get_xkb() is not None
+        if not self._can_check_keys:
+            self.container.add(
+                Label(
+                    markup="<span weight='bold' foreground='#e01b24'>Keybinds are locked:</span> "
+                    "libxkbcommon wasn't found, so typed keys can't be checked. "
+                    "Install it and reopen Settings.",
+                    line_wrap="word",
+                    h_align="start",
+                )
+            )
 
         self.container.add(
             Label(
                 markup="<span weight='bold' foreground='#3584e4'>Note:</span> "
-                f"<span alpha='70%'>{wm.label} Bindings are not validated. {wm.keybind_hint}</span>",
+                "<span alpha='70%'>Type them like Mod+Shift+n. "
+                "Modifiers: Mod, Super, Alt, Ctrl, Shift</span>",
                 line_wrap="word",
                 h_align="start",
             )
@@ -52,11 +68,14 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         self.container.add(
             LayoutBuilder.section(
                 f"{wm.label} Bindings",
-                self.build_section(
-                    None,
-                    config.get_all_scoped_bindings("i3"),
-                    self._create_entry_binding_row,
-                ),
+                [
+                    self.build_section(None, [None], self._create_mod_row),
+                    self.build_section(
+                        None,
+                        config.get_all_scoped_bindings("wm"),
+                        self._create_entry_binding_row,
+                    ),
+                ],
             )
         )
 
@@ -100,11 +119,62 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
 
         self.check_wm_conflicts()
 
+    def _create_mod_row(self, _):
+        current = get_mod_choice(state.get(["bindings", "mod"]))
+        buttons = Box(spacing=4)
+        for index, mod in enumerate(MOD_CHOICES):
+            btn = Button(
+                name="settings-button-group-btn",
+                child=Box(children=Label(label=mod)),
+                on_clicked=lambda b, m=mod: self._on_mod_clicked(m, buttons, b),
+            )
+            if index == 0:
+                btn.add_style_class("first")
+            if index == len(MOD_CHOICES) - 1:
+                btn.add_style_class("last")
+            if mod == current:
+                btn.add_style_class("active")
+            buttons.add(add_hover_cursor(btn))
+
+        return Box(
+            style_classes="settings-item",
+            spacing=10,
+            children=[
+                VariableIconLabel(
+                    icon_text=icons.material.keyboard.symbol(),
+                    font_size=17,
+                    h_expand=False,
+                ),
+                Box(
+                    orientation="v",
+                    h_expand=True,
+                    v_align="center",
+                    children=[
+                        Label(label="Modifier", h_align="start"),
+                        Label(
+                            label="What Mod means in the bindings below",
+                            style_classes="module-hint",
+                            h_align="start",
+                        ),
+                    ],
+                ),
+                buttons,
+            ],
+        )
+
+    def _on_mod_clicked(self, mod, buttons, clicked):
+        for btn in buttons.get_children():
+            btn.remove_style_class("active")
+        clicked.add_style_class("active")
+        state.update(["bindings", "mod"], mod)
+        self._refresh_conflicts()
+
     def _create_entry_binding_row(self, binding):
         entry = Entry(
             name="settings-entry", style_classes=["roboto-flex"], h_expand=True
         )
         entry.set_text(self._get_binding_key(binding))
+        entry.set_sensitive(self._can_check_keys)
         entry.set_width_chars(0)
         entry.set_can_focus(True)
         self.entries[binding.action] = entry
@@ -190,9 +260,9 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         wm = get_wm().name
         found = get_wm().find_conflicts()
         self._wm_conflicts = {}
-        for binding in build_resolved_binding_instances(
-            state.get(["bindings"]) or {}
-        )["i3"].values():
+        for binding in build_resolved_binding_instances(state.get(["bindings"]) or {})[
+            "wm"
+        ].values():
             for conflict in found:
                 others = [c for c in conflict.commands if binding.command not in c]
                 if len(others) < len(conflict.commands):
@@ -216,7 +286,9 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
                 titles = [other.title for other in group if other is not binding]
                 hints[binding.action] = f"Also used by {', '.join(titles)}"
 
-        current = build_resolved_binding_instances(bindings)["i3"]
+        hints.update(self._invalid)
+
+        current = build_resolved_binding_instances(bindings)["wm"]
         for action, (key, hint) in self._wm_conflicts.items():
             # A changed key can't be judged until it is saved and checked again
             if current[action].key == key:
@@ -251,9 +323,22 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
     def _get_binding_key(self, binding):
         return self._overrides.get(binding.action, binding.key)
 
+    def _get_staged_key(self, binding):
+        return state.get(["bindings", "wm", binding.action]) or binding.key
+
     def _on_entry_binding_changed(self, binding, widget: Entry):
-        self._on_binding_changed(binding, widget.get_text().strip())
         self._update_entry_width(widget)
+        text = widget.get_text().strip()
+        if not text:
+            return
+        try:
+            chord = parse_chord(text)
+        except ChordError as e:
+            self._invalid[binding.action] = str(e)
+            self._refresh_conflicts()
+            return
+        self._invalid.pop(binding.action, None)
+        self._on_binding_changed(binding, str(chord))
 
     def _on_binding_changed(self, binding, value: str):
         if not value:
@@ -271,6 +356,10 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
             widget.set_text(binding.key)
             self._update_entry_width(widget)
             self._clear_binding_override(binding)
+        else:
+            staged = self._get_staged_key(binding)
+            if text != staged:
+                widget.set_text(staged)
 
     def _set_binding_override(self, binding, value: str):
         self._overrides[binding.action] = value
@@ -282,8 +371,8 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
 
     def _stage_binding(self, binding, value: str):
         action = binding.action
-        if binding.scope == "i3":
-            state.update(["bindings", "i3", action], value)
+        if binding.scope == "wm":
+            state.update(["bindings", "wm", action], value)
         else:
             state.update(["bindings", "modules", binding.scope, action], value)
         self._refresh_conflicts()
@@ -294,8 +383,16 @@ class LauncherTab(BaseWidget, SectionBuilderMixin):
         self.container = Box(orientation="v", spacing=25)
 
         modules = [
-            {"module": "Dashboard", "text": ":d", "icon": icons.material.dashboard.symbol()},
-            {"module": "Wallpaper", "text": ":w", "icon": icons.material.wallpaper.symbol()},
+            {
+                "module": "Dashboard",
+                "text": ":d",
+                "icon": icons.material.dashboard.symbol(),
+            },
+            {
+                "module": "Wallpaper",
+                "text": ":w",
+                "icon": icons.material.wallpaper.symbol(),
+            },
             {"module": "Player", "text": ":u", "icon": icons.material.disc.symbol()},
             {"module": "Power", "text": ":p", "icon": icons.material.power.symbol()},
             {

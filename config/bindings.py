@@ -1,8 +1,11 @@
+from loguru import logger
 from dataclasses import dataclass, replace
 from collections.abc import Iterable, Mapping
 
 from .info import SHELL_NAME
 import icons
+
+from wm.keys import ChordError, get_mod_choice, parse_chord
 
 
 class KeybindingValidationError(Exception):
@@ -19,61 +22,61 @@ class KeyBinding:
     icon: str = "\ue11f"
 
 
-I3_KEYBINDINGS = [
+WM_KEYBINDINGS = [
     KeyBinding(
         action="pill.open",
-        key="$mod+d",
+        key="Mod+d",
         command=f'fabric-cli exec {SHELL_NAME} "pill.open()"',
         title="Open Pill",
-        scope="i3",
+        scope="wm",
         icon=icons.material.pill.symbol(),
     ),
     KeyBinding(
         action="pill.toggle_power_menu",
-        key="$mod+p",
+        key="Mod+p",
         command=f'fabric-cli exec {SHELL_NAME} "pill.toggle_power_menu()"',
         title="Toggle Power Menu",
-        scope="i3",
+        scope="wm",
         icon=icons.material.power.symbol(),
     ),
     KeyBinding(
         action="pill.cycle_modes",
-        key="$mod+Shift+m",
+        key="Mod+Shift+m",
         command=f'fabric-cli exec {SHELL_NAME} "pill.cycle_modes()"',
         title="Cycle Pill Modes",
-        scope="i3",
+        scope="wm",
         icon=icons.material.pill.symbol(),
     ),
     KeyBinding(
         action="notifications.toggle",
-        key="$mod+n",
+        key="Mod+n",
         command=f'fabric-cli exec {SHELL_NAME} "top_pill.toggle_notification()"',
         title="Toggle Notifications",
-        scope="i3",
+        scope="wm",
         icon=icons.material.notifications.symbol(),
     ),
     KeyBinding(
         action="top_bar.toggle_detach",
-        key="$mod+Shift+n",
+        key="Mod+Shift+n",
         command=f'fabric-cli exec {SHELL_NAME} "top_bar.toggle_detach()"',
         title="Toggle Controls Mode",
-        scope="i3",
+        scope="wm",
         icon=icons.material.arrows_up_down_circle.symbol(),
     ),
     KeyBinding(
         action="dock.toggle",
-        key="$mod+Escape",
+        key="Mod+Escape",
         command=f'fabric-cli exec {SHELL_NAME} "dockBar.toggle_visibility()"',
         title="Toggle Dock Visibility",
-        scope="i3",
+        scope="wm",
         icon=icons.material.dock_bottom.symbol(),
     ),
     KeyBinding(
         action="pill.toggle_player",
-        key="$mod+u",
+        key="Mod+u",
         command=f'fabric-cli exec {SHELL_NAME} "pill.toggle_player()"',
         title="Toggle Player",
-        scope="i3",
+        scope="wm",
         icon=icons.material.disc.symbol(),
     ),
 ]
@@ -314,7 +317,7 @@ NOTIFICATIONS_KEYBINDINGS = [
 
 
 KEYBINDING_GROUPS: dict[str, list[KeyBinding]] = {
-    "i3": I3_KEYBINDINGS,
+    "wm": WM_KEYBINDINGS,
     "player": PLAYER_KEYBINDINGS,
     "wifi": WIFI_KEYBINDINGS,
     "wallpaper": WALLPAPER_KEYBINDINGS,
@@ -355,18 +358,34 @@ def hydrate_binding_config(bindings: dict) -> dict:
             parent[name] = {}
         return parent[name]
 
-    i3_dict = table(bindings, "i3")
+    if "wm" not in bindings and isinstance(bindings.get("i3"), dict):
+        bindings["wm"] = bindings.pop("i3")
+    wm_dict = table(bindings, "wm")
     modules_dict = table(bindings, "modules")
 
     for binding in get_all_keybindings_default():
-        if binding.scope == "i3":
-            scope_dict = i3_dict
+        if binding.scope == "wm":
+            scope_dict = wm_dict
         elif binding.scope is not None:
             scope_dict = table(modules_dict, binding.scope)
         else:
             continue
         if not isinstance(scope_dict.get(binding.action), str):
             scope_dict[binding.action] = binding.key
+        elif binding.scope == "wm":
+            try:
+                scope_dict[binding.action] = str(
+                    parse_chord(scope_dict[binding.action])
+                )
+            except ChordError as e:
+                logger.warning(
+                    "Reset {} to {}, {!r} isn't usable: {}",
+                    binding.action,
+                    binding.key,
+                    scope_dict[binding.action],
+                    e,
+                )
+                scope_dict[binding.action] = binding.key
 
     return bindings
 
@@ -374,12 +393,12 @@ def hydrate_binding_config(bindings: dict) -> dict:
 def build_resolved_binding_instances(
     bindings_data: dict,
 ) -> dict[str, dict[str, KeyBinding]]:
-    i3_overrides = bindings_data.get("i3", {})
+    wm_overrides = bindings_data.get("wm", {})
     modules_overrides = bindings_data.get("modules", {})
 
     resolved = {}
     for scope, base_bindings in KEYBINDING_GROUPS.items():
-        overrides = i3_overrides if scope == "i3" else modules_overrides.get(scope, {})
+        overrides = wm_overrides if scope == "wm" else modules_overrides.get(scope, {})
         resolved[scope] = {
             b.action: replace(b, key=overrides.get(b.action, b.key))
             for b in base_bindings
@@ -388,20 +407,24 @@ def build_resolved_binding_instances(
     return resolved  # dict[scope, dict[action, KeyBinding]]
 
 
-def _conflict_key(binding: KeyBinding) -> str | tuple:
-    # i3/sway treat modifier order as irrelevant, so $mod+Shift+n == Shift+$mod+n
-    if binding.scope == "i3":
-        *modifiers, key = (part.strip() for part in binding.key.split("+"))
-        return (*sorted(modifiers), key)
+def _conflict_key(binding: KeyBinding, mod: str) -> str | tuple:
+    # Mod+Shift+n == shift+super+N when Mod is Super
+    if binding.scope == "wm":
+        try:
+            chord = parse_chord(binding.key).with_mod(mod)
+        except ChordError:
+            return binding.key
+        return (*sorted(chord.modifiers), chord.key)
     return binding.key
 
 
 def find_keybinding_conflicts(bindings_data: dict) -> list[list[KeyBinding]]:
     conflicts: list[list[KeyBinding]] = []
+    mod = get_mod_choice(bindings_data.get("mod"))
     for scoped in build_resolved_binding_instances(bindings_data).values():
         by_key: dict[str | tuple, list[KeyBinding]] = {}
         for binding in scoped.values():
-            by_key.setdefault(_conflict_key(binding), []).append(binding)
+            by_key.setdefault(_conflict_key(binding, mod), []).append(binding)
         conflicts.extend(group for group in by_key.values() if len(group) > 1)
     return conflicts
 

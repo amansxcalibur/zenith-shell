@@ -1,10 +1,14 @@
 from abc import ABC, abstractmethod
+from typing import ClassVar
+
+from wm.keys import Chord, parse_chord
 
 
 class WindowManager(ABC):
     name: str  # key in wm.detect.BACKENDS
     label: str = ""  # display name
-    keybind_hint: str = ""  # for settings UI
+    modifier_names: ClassVar[dict[str, str]] = {}  # ours -> the WM's spelling
+    chord_separator = "+"
     can_round_corners = False
     can_blur = False  # for glass mode
     can_blur_on_request = False  # ext-background-effect, how GTK4 asks
@@ -54,6 +58,15 @@ class WindowManager(ABC):
 
     def get_pointer_position(self, event) -> tuple[float, float]:
         return event.x_root, event.y_root
+
+    def format_chord(self, chord: Chord) -> str:
+        names = [self.modifier_names[m] for m in chord.modifiers]
+        return self.chord_separator.join([*names, chord.key])
+
+    def translate_keys(self, keys: str, mod: str | None = None) -> str:
+        from wm.common import get_shell_mod
+
+        return self.format_chord(parse_chord(keys).with_mod(get_shell_mod(mod)))
 
     def find_conflicts(self, config_path=None) -> list:
         return []

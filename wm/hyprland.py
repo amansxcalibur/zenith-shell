@@ -5,12 +5,12 @@ import shutil
 import subprocess
 from pathlib import Path
 from loguru import logger
+from typing import ClassVar
 
 from fabric.hyprland.service import Hyprland
 
 from config import namespaces
 from config.config import config
-from config.bindings import KeyBinding
 from config.wm_conflicts import find_wm_conflicts
 from config.info import CONFIG_FILE, ROOT_DIR, SHELL_NAME
 
@@ -19,14 +19,10 @@ from wm.detect import has_autostart
 from wm.common import get_configured_keybindings, get_theme_color, write_atomic
 
 SYSTEM_CONFIG = Path("/usr/share/hypr/hyprland.lua")
-DEFAULT_MOD = "SUPER"
+SYSTEM_MOD = "SUPER"  # the stock config's mainMod
 # require or pcall(require, ...)
 REQUIRE_ACTIVE = re.compile(
     rf"""^(?!\s*--).*\brequire\b\W*["']{SHELL_NAME}["']""", re.MULTILINE
-)
-MOD_VARIABLE = re.compile(
-    r"""^\s*(?:local\s+)?(?:main_?)?mod(?:_?key|ifier)?\s*=\s*["']([^"']+)["']""",
-    re.IGNORECASE | re.MULTILINE,
 )
 
 
@@ -34,13 +30,13 @@ def get_chord(keys: str) -> set[str]:
     return set(keys.lower().replace(" ", "").split("+"))
 
 
-def adapt_system_config(text: str, bindings: list[KeyBinding]) -> str:
+def adapt_system_config(text: str, our_keys: list[str]) -> str:
     """Drop the default binds that would fire along with ours."""
-    our_chords = [get_chord(b.key.replace("$mod", DEFAULT_MOD)) for b in bindings]
+    our_chords = [get_chord(keys) for keys in our_keys]
     lines = []
     for line in text.splitlines():
         bind = re.match(r'hl\.bind\(mainMod \.\. " \+ ([^"]+)"', line)
-        if bind and get_chord(f"{DEFAULT_MOD}+{bind.group(1)}") in our_chords:
+        if bind and get_chord(f"{SYSTEM_MOD}+{bind.group(1)}") in our_chords:
             line = f"-- replaced by {SHELL_NAME}: {line}"
         lines.append(line)
     return "\n".join(lines) + "\n"
@@ -49,7 +45,13 @@ def adapt_system_config(text: str, bindings: list[KeyBinding]) -> str:
 class HyprlandWM(WindowManager):
     name = "hyprland"
     label = "Hyprland"
-    keybind_hint = "Enter them like $mod+Shift+n :)"
+    modifier_names: ClassVar = {
+        "Super": "SUPER",
+        "Alt": "ALT",
+        "Ctrl": "CTRL",
+        "Shift": "SHIFT",
+    }
+    chord_separator = " + "
     can_round_corners = True
     can_blur = True
     can_blur_on_request = True
@@ -70,9 +72,10 @@ class HyprlandWM(WindowManager):
         self.config_dir.mkdir(parents=True, exist_ok=True)
         text = ""
         if SYSTEM_CONFIG.is_file():
-            text = adapt_system_config(
-                SYSTEM_CONFIG.read_text(), get_configured_keybindings()
-            )
+            our_keys = [
+                self.translate_keys(b.key) for b in get_configured_keybindings()
+            ]
+            text = adapt_system_config(SYSTEM_CONFIG.read_text(), our_keys)
         self.config_path.write_text(text)
         return True
 
@@ -109,16 +112,7 @@ class HyprlandWM(WindowManager):
                 "\n".join(line for _, line in hooks),
             )
 
-    def get_mod(self) -> str:
-        try:
-            text = self.config_path.read_text(errors="ignore")
-        except OSError:
-            return DEFAULT_MOD
-        match = MOD_VARIABLE.search(text)
-        return match.group(1) if match else DEFAULT_MOD
-
     def build_keybind_lines(self) -> list[str]:
-        mod = self.get_mod()
         lines = [
             "-- keybinds",
             "local function bind(keys, command)",
@@ -127,7 +121,7 @@ class HyprlandWM(WindowManager):
             "end",
         ]
         for b in get_configured_keybindings():
-            keys = json.dumps(b.key.replace("$mod", mod))
+            keys = json.dumps(self.translate_keys(b.key))
             command = json.dumps(b.command, ensure_ascii=False)
             lines.append(f"bind({keys}, {command})")
         return [*lines, ""]

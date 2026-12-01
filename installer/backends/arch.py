@@ -39,6 +39,7 @@ class ArchBackend(Backend):
             "brightnessctl",
             "playerctl",
             "libnotify",
+            "libxkbcommon",  # checks the typed keybinds
             # imported at startup: the shell crashes without these typelibs
             "libnm",
             "librsvg",

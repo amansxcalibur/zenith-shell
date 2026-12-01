@@ -69,7 +69,7 @@ DEFAULTS = {
     "network": {"wifi": {"enabled": True}},
     "bluetooth": {"enabled": False},
     "top_pill": {"POSITION": {"x": "center", "y": "top"}},
-    "bindings": {"i3": {}, "modules": {}},
+    "bindings": {"mod": "Super", "wm": {}, "modules": {}},
 }
 
 # Keys under `paths` that are directories to be auto-created by _ensure_directories.
