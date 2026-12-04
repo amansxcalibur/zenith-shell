@@ -58,6 +58,37 @@ def keep_window(window) -> bool:
     return True
 
 
+def raise_layer_windows(windows) -> None:
+    # a layer switch lands on top; one window at a time, each switch needs its own commit
+    from gi.repository import GtkLayerShell  # type: ignore
+
+    pending = [w for w in windows if w is not None and w.get_mapped()]
+    if not pending:
+        return
+    window, rest = pending[0], pending[1:]
+    layer = GtkLayerShell.get_layer(window)
+
+    def restore():
+        GtkLayerShell.set_layer(window, layer)
+        run_after_next_frame(window, lambda: raise_layer_windows(rest))
+
+    GtkLayerShell.set_layer(window, GtkLayerShell.Layer.OVERLAY)
+    run_after_next_frame(window, restore)
+
+
+def run_after_next_frame(widget, callback: Callable[[], None]) -> None:
+    clock = widget.get_frame_clock()
+    if clock is None:
+        return
+
+    def on_paint(*_):
+        clock.disconnect(handler_id)
+        callback()
+
+    handler_id = clock.connect("after-paint", on_paint)
+    widget.queue_draw()
+
+
 def toggle_class(widget, remove, add):
     widget.remove_style_class(remove)
     widget.add_style_class(add)

@@ -25,7 +25,11 @@ from modules.transient_window import TransientWindow
 from services.update_check import UpdateChecker
 from services.theme import ThemeMode, ThemeService
 
-from utils.helpers import sync_settings_theme
+from utils.helpers import (
+    sync_settings_theme,
+    raise_layer_windows,
+    run_after_next_frame,
+)
 
 from wm import get_wm
 
@@ -135,6 +139,14 @@ if __name__ == "__main__":
     corners = None
     if config.get("screen_corners.enabled"):
         corners = Corners(config.get("screen_corners.props.radius"))
+
+    if IS_WAYLAND:
+        # the dock shares the top layer, so each time it maps it lands over these
+        def keep_dock_underneath(*_):
+            run_after_next_frame(dockBar, lambda: raise_layer_windows([pill, corners]))
+
+        dockBar.connect("map", keep_dock_underneath)
+        keep_dock_underneath()
 
     app_kwargs = {
         "pill": pill,

@@ -87,8 +87,20 @@ class ShellWindowManager:
         return bottom + self.DOCK_GAP if bottom else 0
 
     def _on_dock_insets_changed(self, *args):
+        self._sync_pill_slot_size_group()
         self.pill.enable_absolute_positioning()
         self._snap_pill()
+
+    def _sync_pill_slot_size_group(self):
+        # a hidden dock stays mapped; keep the pill from relayouting it
+        slot = self.dockBar.pill_dock
+        if slot is None:
+            return
+        is_grouped = slot in self.pill_size_group.get_widgets()
+        if self.dockBar.is_shown and not is_grouped:
+            self.pill_size_group.add_widget(slot)
+        elif not self.dockBar.is_shown and is_grouped:
+            self.pill_size_group.remove_widget(slot)
 
     def _on_pill_resized(self, widget, allocation):
         # currently dragging, don't snap

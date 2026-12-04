@@ -138,6 +138,7 @@ class AnimatedHole:
         self._from = replace(self.current)
         self._to = replace(self.current)
         self._on_change = on_change
+        self._tick_widget = tick_widget
         self._animator = Animator(
             bezier_curve=HOLE_CURVE,
             duration=HOLE_DURATION,
@@ -157,6 +158,10 @@ class AnimatedHole:
 
     def animate_to(self, **values: float) -> None:
         if all(getattr(self._to, key) == value for key, value in values.items()):
+            return
+        # a hidden dock stays realized, so its tick callbacks would still run
+        if not self._tick_widget.get_mapped():
+            self.jump_to(**values)
             return
 
         self._from = replace(self.current)

@@ -68,7 +68,8 @@ class DockBar(Window):
 
         if IS_WAYLAND:
             super().__init__(
-                layer="bottom",
+                # on bottom, every redraw invalidates Hyprland's whole-screen blur cache
+                layer="top",
                 title=self.WIN_ROLE,
                 anchor=self.placement.layer_anchor,
                 exclusivity="auto",
@@ -99,6 +100,7 @@ class DockBar(Window):
         self.connect("delete-event", lambda *_: keep_window(self))
 
         self.is_open = False
+        self.is_shown = True
         self._pill_is_docked = True
         self._last_insets: DockInsets | None = None
 
@@ -109,7 +111,6 @@ class DockBar(Window):
             self.connect("configure-event", self._on_side_dock_configured)
 
         self._last_insets = self.insets
-        self.connect("notify::visible", lambda *_: self._check_insets())
         self.surface.connect("size-allocate", self._on_surface_allocated)
 
         self.add_keybinding("Escape", lambda *_: self.close())
@@ -289,7 +290,7 @@ class DockBar(Window):
     @property
     def insets(self) -> DockInsets:
         """Room the dock currently takes from each side of the screen."""
-        thickness = self.surface.thickness if self.get_visible() else 0
+        thickness = self.surface.thickness if self.is_shown else 0
         match self.placement.edge:
             case DockEdge.LEFT:
                 return DockInsets(left=thickness)
@@ -389,6 +390,13 @@ class DockBar(Window):
             self.pill_hole.animate_to(depth=0, flare=0)
 
     def toggle_visibility(self):
-        visible = not self.is_visible()
-        self.set_visible(visible)
-        self._pill_ref._dock_is_visible = visible
+        self.is_shown = not self.is_shown
+        if IS_WAYLAND:
+            # unmapping lets Hyprland draw it over fullscreen, hiding the child freezes it at 0px
+            self.surface.set_child_visible(self.is_shown)
+            self.exclusivity = "auto" if self.is_shown else "none"
+            self.pass_through = not self.is_shown
+        else:
+            self.set_visible(self.is_shown)
+        self._pill_ref._dock_is_visible = self.is_shown
+        self._check_insets()

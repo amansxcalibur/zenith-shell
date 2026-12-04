@@ -2,8 +2,8 @@
   --glass: alpha(var(--glass-tint), 0.55);
   /* window blur comes out lighter than layer blur; matched to the pill */
   --glass-window: alpha(var(--glass-tint), 0.8);
-  /* the bottom layer blurs lighter; matched to the pill */
-  --glass-dock: alpha(var(--glass-tint), 0.7);
+  /* only wallpaper sits behind the dock, so it blurs lighter; matched to the pill */
+  --glass-dock: alpha(var(--glass-tint), 0.8);
   /* matched to the notification cards */
   --glass-top-bar: alpha(var(--glass-tint), 0.8);
   /* --glass-tint and --glass-shine are per mode (colors.*.css): in dark the
