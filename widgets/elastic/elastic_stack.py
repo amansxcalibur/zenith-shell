@@ -34,6 +34,7 @@ class ElasticStack(AnimatedScaleBox):
                 self._inner_stack.add(child)
 
             self._last_visible = self._inner_stack.get_visible_child()
+            self._park_inactive()
 
         self._inner_stack.connect(
             "notify::visible-child", self._on_visible_child_changed
@@ -53,12 +54,34 @@ class ElasticStack(AnimatedScaleBox):
 
     def add_named(self, widget, name):
         self._inner_stack.add_named(widget, name)
+        self._park_inactive()
 
     def set_visible_child(self, widget):
+        widget.show()
         self._inner_stack.set_visible_child(widget)
+        self._park_when_idle()
 
     def set_visible_child_name(self, name):
+        widget = self._inner_stack.get_child_by_name(name)
+        if widget is not None:
+            widget.show()
         self._inner_stack.set_visible_child_name(name)
+        self._park_when_idle()
+
+    # GTK restyles child-invisible pages too, only hidden ones get skipped
+    def _park_inactive(self):
+        current = self._inner_stack.get_visible_child()
+        for child in self._inner_stack.get_children():
+            if child is current:
+                continue
+            if not child.get_no_show_all():
+                child.show_all()
+                child.set_no_show_all(True)
+            child.hide()
+
+    def _park_when_idle(self):
+        if not self._inner_stack.get_transition_running():
+            self._park_inactive()
 
     def get_visible_child(self):
         return self._inner_stack.get_visible_child()
@@ -114,6 +137,8 @@ class ElasticStack(AnimatedScaleBox):
         return False  # don't repeat
 
     def _on_transition_running_changed(self, stack, _param):
+        if not stack.get_transition_running():
+            self._park_inactive()
         if stack.get_transition_running() or self._pending_overshoot is None:
             return
         overshoot = self._pending_overshoot
