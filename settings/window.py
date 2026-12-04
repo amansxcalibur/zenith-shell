@@ -78,7 +78,8 @@ class DragHandler:
         self.offset_y = 0
 
     def on_button_press(self, source, event):
-        if event.button == 1:
+        # buttons let the 2nd press of a double click fall through to here
+        if event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
             self.window.begin_move_drag(
                 event.button, int(event.x_root), int(event.y_root), event.time
             )
