@@ -10,9 +10,9 @@ from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
 from config.config import config
+from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel
 from widgets.animated_scale import AnimatedScale, AnimatedCircularScale
-from widgets.slider_gap import cut_slider_gap
 from services.brightness_service import BrightnessService
 import icons
 

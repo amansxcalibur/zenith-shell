@@ -13,7 +13,7 @@ from services.power_profiles import power_profiles_service
 
 from widgets.page_tabs import PageTabs
 from widgets.clipping_box import ClippingBox
-from widgets.slider_gap import cut_slider_gap
+from widgets.gapped_slider import cut_slider_gap
 from widgets.shapes.expressive.morphing_shapes import InteractiveMorphShape
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 from widgets.graphs import (

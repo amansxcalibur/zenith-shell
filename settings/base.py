@@ -9,7 +9,7 @@ from fabric.widgets.scale import Scale
 from fabric.widgets.eventbox import EventBox
 
 from widgets.clipping_box import ClippingBox
-from widgets.slider_gap import cut_slider_gap
+from widgets.gapped_slider import cut_slider_gap
 from widgets.animated_scale import AnimatedScale
 from widgets.variable_font_label import VariableFontLabel
 

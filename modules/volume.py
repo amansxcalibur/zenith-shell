@@ -7,9 +7,9 @@ from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
 from widgets.overrides import Svg
+from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel
 from widgets.animated_scale import AnimatedScale, AnimatedCircularScale
-from widgets.slider_gap import cut_slider_gap
 from services.volume_service import MAX_VOLUME, MAX_VOLUME_REASON, VolumeService
 from config.config import config
 import svg

@@ -4,8 +4,8 @@ from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 from fabric.widgets.scale import Scale
 from fabric.widgets.button import Button
+from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel, VariableFontLabel
-from widgets.slider_gap import cut_slider_gap
 
 import icons
 from ..base import BaseWidget, SliderConfig, SliderControlMixin, LayoutBuilder
