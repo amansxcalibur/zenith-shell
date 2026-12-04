@@ -54,6 +54,8 @@ class WeatherData:
             wmo_code = current["weather_code"]
 
             emoji_name, desc = cls._get_wmo_info(wmo_code)
+            if not current.get("is_day", 1):
+                emoji_name = cls._get_night_emoji(emoji_name)
 
             return cls(
                 location=f"{location_json.get('city', 'Unknown')}",
@@ -105,6 +107,14 @@ class WeatherData:
             99: ("strong_thunderstorms", "Thunderstorm + Hail"),
         }
         return mapping.get(code, ("question_mark", "Unknown"))
+
+    @staticmethod
+    def _get_night_emoji(emoji_name: str) -> str:
+        return {
+            "sunny": "clear_night",
+            "mostly_sunny": "mostly_clear_night",
+            "partly_cloudy": "partly_cloudy_night",
+        }.get(emoji_name, emoji_name)
 
     def get_emoji(self, dark: bool = False):
         if self.emoji_name == "question_mark":
@@ -177,7 +187,7 @@ class WeatherService(Service):
             weather_url = (
                 f"https://api.open-meteo.com/v1/forecast?"
                 f"latitude={lat}&longitude={lon}&"
-                f"current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m"
+                f"current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m,is_day"
             )
             weather_resp = requests.get(weather_url, timeout=self.API_TIMEOUT_SECONDS)
             weather_resp.raise_for_status()
