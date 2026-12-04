@@ -65,7 +65,7 @@ DEFAULTS = {
             "right": ["date_time", "battery", "systray", "power_profiles", "metrics"],
         },
     },
-    "pill": {"POSITION": {"x": "center", "y": "bottom"}},
+    "pill": {"POSITION": {"x": "center", "y": "bottom"}, "TRANSITION_MS": 150},
     "network": {"wifi": {"enabled": True}},
     "bluetooth": {"enabled": False},
     "top_pill": {"POSITION": {"x": "center", "y": "top"}},
@@ -87,6 +87,8 @@ _OBSOLETE_KEYS = [
 ]
 
 _SAVE_DEBOUNCE_SECONDS = 0.5
+
+PILL_TRANSITION_MS_RANGE = (50, 1000)
 
 
 # TODO: Config shouldn't really create the 'paths'. It should point to the expected path.

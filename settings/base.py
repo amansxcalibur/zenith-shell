@@ -4,14 +4,20 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
 
 from fabric.widgets.box import Box
+from fabric.widgets.entry import Entry
 from fabric.widgets.label import Label
 from fabric.widgets.scale import Scale
+from fabric.widgets.button import Button
 from fabric.widgets.eventbox import EventBox
+
+import icons
+
+from utils.cursor import add_hover_cursor
 
 from widgets.clipping_box import ClippingBox
 from widgets.gapped_slider import cut_slider_gap
 from widgets.animated_scale import AnimatedScale
-from widgets.variable_font_label import VariableFontLabel
+from widgets.variable_font_label import VariableFontLabel, VariableIconLabel
 
 from .state import state
 
@@ -246,6 +252,94 @@ class LayoutBuilder:
                 value_label,
             ],
         )
+
+    @staticmethod
+    def stepper(
+        label: str,
+        min_val: int,
+        max_val: int,
+        step: int,
+        callback: Callable,
+        initial_val: int,
+        unit: str = "",
+    ) -> Box:
+        value = max(min_val, min(max_val, initial_val))
+        entry = Entry(name="stepper-entry", text=str(value))
+        entry.set_alignment(0.5)
+        entry.set_width_chars(0)
+        entry.set_max_length(len(str(max_val)))
+        value_box = Box(
+            name="stepper-value",
+            children=Box(
+                spacing=4,
+                h_align="center",
+                h_expand=True,
+                children=[entry, Label(label=unit)],
+            ),
+        )
+
+        def set_value(new_value: int):
+            nonlocal value
+            new_value = max(min_val, min(max_val, new_value))
+            entry.set_text(str(new_value))
+            if new_value == value:
+                return
+            value = new_value
+            update_sensitivity()
+            callback(value)
+
+        def commit_typed(*_):
+            text = entry.get_text().strip()
+            set_value(int(text) if text.isdigit() else value)
+            return False
+
+        def on_typing(*_):
+            text = entry.get_text().strip()
+            is_valid = text.isdigit() and min_val <= int(text) <= max_val
+            if is_valid or not text:
+                value_box.remove_style_class("out-of-range")
+            else:
+                value_box.add_style_class("out-of-range")
+            fit_entry_to_text()
+
+        def fit_entry_to_text():
+            text_width, _ = entry.get_layout().get_pixel_size()
+            entry.set_size_request(text_width + 1, -1)  # +1 for the cursor
+
+        def update_sensitivity():
+            minus.set_sensitive(value > min_val)
+            plus.set_sensitive(value < max_val)
+
+        entry.connect("changed", on_typing)
+        entry.connect("activate", commit_typed)
+        entry.connect("focus-out-event", commit_typed)
+
+        minus = LayoutBuilder.stepper_button(
+            icons.material.remove_material, "first", lambda *_: set_value(value - step)
+        )
+        plus = LayoutBuilder.stepper_button(
+            icons.material.add_material, "last", lambda *_: set_value(value + step)
+        )
+        update_sensitivity()
+        fit_entry_to_text()
+
+        return Box(
+            spacing=10,
+            children=[
+                Label(label=label, h_align="start", h_expand=True),
+                Box(spacing=4, children=[minus, value_box, plus]),
+            ],
+        )
+
+    @staticmethod
+    def stepper_button(icon, end: str, on_clicked: Callable) -> Button:
+        button = Button(
+            name="settings-button-group-btn",
+            style_classes=[end, "stepper-btn"],
+            child=VariableIconLabel(icon_text=icon.symbol(), font_size=17),
+            on_clicked=on_clicked,
+        )
+        return add_hover_cursor(button)
 
     @staticmethod
     def framed_container(

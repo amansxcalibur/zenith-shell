@@ -9,6 +9,8 @@ from fabric.widgets.revealer import Revealer
 
 import icons
 
+from config.config import PILL_TRANSITION_MS_RANGE
+
 from modules.core.bottom.dock.placement import (
     COMPACT_MODULE_SIDE_PADDING,
     COMPACT_PADDING,
@@ -231,7 +233,22 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
 
         self.container.add(
             LayoutBuilder.section(
-                "Pill", self._create_position_selector("Pill", pill_positions)
+                "Pill",
+                Box(
+                    orientation="v",
+                    spacing=16,
+                    children=[
+                        self._create_position_selector("Pill", pill_positions),
+                        LayoutBuilder.stepper(
+                            "Transition duration",
+                            *PILL_TRANSITION_MS_RANGE,
+                            25,
+                            lambda ms: state.update(["pill", "TRANSITION_MS"], ms),
+                            state.get(["pill", "TRANSITION_MS"]),
+                            unit="ms",
+                        ),
+                    ],
+                ),
             )
         )
 
@@ -248,7 +265,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         )
         dock_modules_section.add(
             Label(
-                label="Drag a module onto a side of the dock, or between sides to move it.",
+                label="Drag a module onto a side of the dock, or between sides to move it",
                 style_classes="module-hint",
                 h_align="start",
             )

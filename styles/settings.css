@@ -390,6 +390,36 @@
   color: var(--surface);
 }
 
+#settings-button-group-btn.stepper-btn:disabled {
+  opacity: 0.4;
+}
+
+#stepper-value {
+  background-color: var(--on-primary);
+  border-radius: 5px;
+  padding: 0px 16px;
+  min-width: 56px;
+}
+
+#stepper-value.out-of-range,
+.glass #stepper-value.out-of-range {
+  background-color: var(--error);
+}
+
+#stepper-value.out-of-range label,
+#stepper-value.out-of-range #stepper-entry {
+  color: var(--on-error);
+  caret-color: var(--on-error);
+}
+
+#stepper-entry {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0px;
+  min-height: 0px;
+}
+
 .module-pill {
   background-color: var(--surface-semi-bright);
   border-radius: 14px;

@@ -70,6 +70,7 @@ toggle_orientation: MaterialIcon = _M("\uf2d5")
 # Actions
 add_material: MaterialIcon = _M("\ue145")
 add_circle: MaterialIcon = _M("\ue147")
+remove_material: MaterialIcon = _M("\ue15b")
 close: MaterialIcon = _M("\ue5cd")
 check_material: MaterialIcon = _M("\ue5ca")
 select_check_box: MaterialIcon = _M("\uf1fe")

@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+
 from fabric.widgets.stack import Stack
 from fabric.widgets.widget import Widget
 
@@ -12,10 +14,11 @@ from gi.repository import GLib  # type: ignore
 class ElasticStack(AnimatedScaleBox):
     def __init__(
         self,
-        bounce_duration=0.35,
-        bounce_bezier=(0.34, 1.56, 0.64, 1.0),
-        bounce=True,
-        children=None,
+        bounce_duration: float = 0.35,
+        bounce_bezier: tuple[float, float, float, float] = (0.34, 1.56, 0.64, 1.0),
+        bounce: bool = True,
+        overshoot: float = 0.20,
+        children: Widget | Iterable[Widget] | None = None,
         **stack_kwargs,
     ):
         self._inner_stack = Stack(**stack_kwargs)
@@ -24,6 +27,7 @@ class ElasticStack(AnimatedScaleBox):
         self._last_visible: Widget | None = None
         self._pending_overshoot: float | None = None
         self._bounce: bool = bounce
+        self._overshoot = overshoot
 
         super().__init__(scale=1.0, child=self._inner_stack)
 
@@ -46,10 +50,10 @@ class ElasticStack(AnimatedScaleBox):
     def get_inner_stack(self) -> Stack:
         return self._inner_stack
 
-    def get_bounce(self) -> True:
+    def get_bounce(self) -> bool:
         return self._bounce
 
-    def set_bounce(self, value) -> None:
+    def set_bounce(self, value: bool) -> None:
         self._bounce = value
 
     def add_named(self, widget, name):
@@ -110,14 +114,11 @@ class ElasticStack(AnimatedScaleBox):
                 min(last_area, incoming_area), 1e-5
             )  # small epsilon to prevent ZeroDivisionError
 
-            if differ >= 1.8:
-                overshoot = 1.20 if incoming_area >= last_area else 0.80
+            scale_factor = min(1.0, (differ - 1.0) / (1.8 - 1.0)) ** 6
+            if incoming_area >= last_area:
+                overshoot = 1.0 + (self._overshoot * scale_factor)
             else:
-                scale_factor = ((differ - 1.0) / (1.8 - 1.0)) ** 6
-                if incoming_area >= last_area:
-                    overshoot = 1.0 + (0.20 * scale_factor)
-                else:
-                    overshoot = 1.0 - (0.20 * scale_factor)
+                overshoot = 1.0 - (self._overshoot * scale_factor)
 
             duration_s = stack.get_transition_duration() / 1000.0
 
@@ -125,15 +126,17 @@ class ElasticStack(AnimatedScaleBox):
             self.animate_to(overshoot, duration=duration_s, bezier=(0.4, 0.0, 1.0, 1.0))
 
             # after transition completes, spring back to 1.0
+            # small size changes settle in half the time, big jumps take all of it
             GLib.timeout_add(
                 stack.get_transition_duration(),
                 self._spring_back,
+                self._bounce_duration * (0.5 + 0.5 * scale_factor),
             )
 
         self._last_visible = incoming
 
-    def _spring_back(self):
-        self.animate_to(1.0, duration=self._bounce_duration, bezier=self._bounce_bezier)
+    def _spring_back(self, duration: float):
+        self.animate_to(1.0, duration=duration, bezier=self._bounce_bezier)
         return False  # don't repeat
 
     def _on_transition_running_changed(self, stack, _param):
