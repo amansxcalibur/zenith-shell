@@ -10,7 +10,7 @@ from services.i3 import I3, get_i3_connection
 from wm.i3 import I3WM
 
 GLASS_BLUR = (
-    "blur_passes 3",
+    "blur_passes 2",
     "blur_radius 5",
     "blur_noise 0.02",
     "blur_saturation 1.15",
