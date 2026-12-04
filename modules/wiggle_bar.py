@@ -41,6 +41,15 @@ class WigglyScale(Gtk.DrawingArea, Service):
     def dragging(self, dragging: bool) -> None:
         self._dragging = dragging
 
+    @property
+    def pause(self) -> bool:
+        return self._paused
+
+    @pause.setter
+    def pause(self, paused: bool) -> None:
+        self._paused = paused
+        self._start_ticking()
+
     def __init__(self):
         super().__init__()
         self.phase = 0
@@ -52,6 +61,7 @@ class WigglyScale(Gtk.DrawingArea, Service):
         self._press = None  # (x, value before the press) while button 1 is held
         self._hold_source_id = None
         self._last_frame_time = None
+        self._tick_id = None
         self.pause = False
 
         self.set_size_request(-1, self.HEIGHT)
@@ -73,7 +83,9 @@ class WigglyScale(Gtk.DrawingArea, Service):
         self.connect("unmap", self._cancel_press)
         self.connect("notify::sensitive", self._cancel_press)
 
-        self.add_tick_callback(self.update)  # matches screen refresh rate
+        # a live tick keeps the whole window's frame clock running
+        self.connect("map", self._start_ticking)
+        self.connect("unmap", self._stop_ticking)
 
         self.show_all()
 
@@ -95,6 +107,7 @@ class WigglyScale(Gtk.DrawingArea, Service):
             self._press = (event.x, self.value)
             self._hold_source_id = GLib.timeout_add(self.HOLD_TO_DRAG_MS, self._on_hold)
             self.update_value_from_x(event.x)
+            self._start_ticking()
         return True
 
     def _on_hold(self):
@@ -136,6 +149,7 @@ class WigglyScale(Gtk.DrawingArea, Service):
         self._end_hold_timer()
         self.on_seek(self.value)
         self.dragging = False
+        self._start_ticking()
         return True
 
     def _cancel_press(self, *_):
@@ -145,8 +159,19 @@ class WigglyScale(Gtk.DrawingArea, Service):
         self._press = None
         self._end_hold_timer()
         self.dragging = False
+        self._start_ticking()
         self.queue_draw()
         return False
+
+    def _start_ticking(self, *_):
+        if self._tick_id is None and self.get_mapped():
+            self._last_frame_time = None
+            self._tick_id = self.add_tick_callback(self.update)
+
+    def _stop_ticking(self, *_):
+        if self._tick_id is not None:
+            self.remove_tick_callback(self._tick_id)
+            self._tick_id = None
 
     def update(self, widget, frame_clock):
         # by elapsed time, so the wave runs the same on any refresh rate
@@ -160,7 +185,8 @@ class WigglyScale(Gtk.DrawingArea, Service):
         handle_target = self.HANDLE_PRESSED_WIDTH if pressed else self.HANDLE_WIDTH
 
         if self.amplitude == target and self._handle_width == handle_target and flat:
-            return True  # nothing is moving, skip the redraw
+            self._tick_id = None
+            return False  # settled, a press or unpause starts it again
 
         self.amplitude = self._step_towards(
             self.amplitude, target, self.AMPLITUDE_SPEED * elapsed
