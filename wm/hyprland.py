@@ -162,7 +162,7 @@ class HyprlandWM(WindowManager):
                 )
             lines.append("")
 
-            color = get_theme_color() if borders.get("matugen") else None
+            color = get_theme_color() if borders.get("theme_colors") else None
             if color:
                 lines += [
                     "-- theme",

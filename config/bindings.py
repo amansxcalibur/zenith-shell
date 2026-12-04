@@ -358,8 +358,9 @@ def hydrate_binding_config(bindings: dict) -> dict:
             parent[name] = {}
         return parent[name]
 
-    if "wm" not in bindings and isinstance(bindings.get("i3"), dict):
-        bindings["wm"] = bindings.pop("i3")
+    old_wm_dict = bindings.pop("i3", None)
+    if "wm" not in bindings and isinstance(old_wm_dict, dict):
+        bindings["wm"] = old_wm_dict
     wm_dict = table(bindings, "wm")
     modules_dict = table(bindings, "modules")
 

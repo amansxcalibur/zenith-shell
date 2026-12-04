@@ -86,7 +86,7 @@ class I3Tab(BaseWidget):
         border_controls += [
             self._create_option_row(
                 "Use theme colors",
-                ["i3", "borders", "matugen"],
+                ["i3", "borders", "theme_colors"],
                 "Focused border uses your theme",
             ),
             self._create_option_row(
@@ -239,7 +239,7 @@ class I3Tab(BaseWidget):
 
         if "active" not in window.get_style_context().list_classes():
             color = "var(--glass-edge)" if glass_mode() else "var(--surface-bright)"
-        elif state.get(["i3", "borders", "matugen"]):
+        elif state.get(["i3", "borders", "theme_colors"]):
             color = "var(--primary)"
         else:
             color = "var(--outline)"

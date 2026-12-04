@@ -137,6 +137,13 @@ class BindingConfigTest(unittest.TestCase):
         self.assertEqual(bindings["wm"]["pill.open"], "Mod+Shift+d")
         self.assertNotIn("i3", bindings)
 
+    def test_stale_i3_table_dropped_next_to_wm(self):
+        bindings = hydrate_binding_config(
+            {"wm": {"pill.open": "Mod+x"}, "i3": {"pill.open": "$mod+Shift+d"}}
+        )
+        self.assertEqual(bindings["wm"]["pill.open"], "Mod+x")
+        self.assertNotIn("i3", bindings)
+
     def test_unusable_binding_resets_to_default(self):
         bindings = hydrate_binding_config({"wm": {"pill.open": "--release $mod+x"}})
         self.assertEqual(bindings["wm"]["pill.open"], "Mod+d")

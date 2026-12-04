@@ -183,7 +183,7 @@ class I3WM(WindowManager):
 
             logger.debug("Setting {} focused border color to {}", self.name, color)
 
-            enabled = theme_available and config.get("i3.borders.matugen")
+            enabled = theme_available and config.get("i3.borders.theme_colors")
             lines = [
                 *GENERATED_HEADER,
                 "",

@@ -25,7 +25,7 @@ DEFAULTS = {
         "borders": {
             "enabled": True,
             "props": {"border_width": 2, "corner_radius": 16, "smart_borders": True},
-            "matugen": True,
+            "theme_colors": True,
         },
     },
     "system": {
@@ -75,6 +75,11 @@ DEFAULTS = {
 # Keys under `paths` that are directories to be auto-created by _ensure_directories.
 # Anything not listed here (e.g. a future `paths.SOME_FILE`) is left alone.
 _DIRECTORY_PATH_KEYS = {}
+
+# Keys renamed in DEFAULTS; old values move to the new name on load.
+_RENAMED_KEYS = [
+    (("i3", "borders", "matugen"), ("i3", "borders", "theme_colors")),
+]
 
 # Keys removed from DEFAULTS; stripped from existing config files on load.
 _OBSOLETE_KEYS = [
@@ -218,8 +223,11 @@ class ConfigManager(Service):
                 if not isinstance(loaded_data, dict):
                     raise TypeError("top level is not a JSON object")
                 rejected: list[str] = []
+                user_data = copy.deepcopy(loaded_data)
+                # before the merge, or the default would win over the old value
+                self._rename_old_keys(user_data)
                 self._data, _ = self._deep_merge(
-                    DEFAULTS, copy.deepcopy(loaded_data), rejected=rejected
+                    DEFAULTS, user_data, rejected=rejected
                 )
                 self._drop_obsolete_keys()
                 if rejected:
@@ -269,6 +277,25 @@ class ConfigManager(Service):
             self._save_now()
 
         self._node_cache.clear()
+
+    @staticmethod
+    def _rename_old_keys(data: dict):
+        for old_path, new_path in _RENAMED_KEYS:
+            *old_parents, old_leaf = old_path
+            node = data
+            for key in old_parents:
+                node = node.get(key) if isinstance(node, dict) else None
+            if not isinstance(node, dict) or old_leaf not in node:
+                continue
+            value = node.pop(old_leaf)
+
+            *new_parents, new_leaf = new_path
+            node = data
+            for key in new_parents:
+                node = node.setdefault(key, {}) if isinstance(node, dict) else None
+            if isinstance(node, dict):
+                node.setdefault(new_leaf, value)
+            logger.info(f"Renamed config key {'.'.join(old_path)} to {new_leaf}")
 
     def _drop_obsolete_keys(self):
         for path in _OBSOLETE_KEYS:
