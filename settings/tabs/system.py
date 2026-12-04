@@ -57,7 +57,7 @@ class SystemTab(BaseWidget):
         options += [(d, d, icons.material.brightness_high) for d in devices]
         body = [self._create_button_group(options, state_path)]
         if not found:
-            body.append(LayoutBuilder.hint("No backlight found on this machine."))
+            body.append(LayoutBuilder.hint("No backlight found on this machine"))
         return LayoutBuilder.section("Brightness device", body)
 
     def _create_notifications_section(self):
@@ -74,7 +74,7 @@ class SystemTab(BaseWidget):
             "Notifications",
             [
                 duration,
-                LayoutBuilder.hint("Apps that ask for their own duration keep it."),
+                LayoutBuilder.hint("Apps that ask for their own duration keep it"),
             ],
         )
 

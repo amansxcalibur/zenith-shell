@@ -1,3 +1,5 @@
+# thankyou darsh (@its-darsh); modified by me
+
 import math
 import cairo
 from cffi import FFI

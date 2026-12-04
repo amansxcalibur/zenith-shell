@@ -167,15 +167,15 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
             },
             {
                 "selected": False,
-                "icon": icons.material.center.symbol(),
-                "text": "center",
-                "value": "center-center",
-            },
-            {
-                "selected": False,
                 "icon": icons.material.east.symbol(),
                 "text": "right",
                 "value": "center-right",
+            },
+            {
+                "selected": False,
+                "icon": icons.material.center.symbol(),
+                "text": "center",
+                "value": "center-center",
             },
             {
                 "selected": False,

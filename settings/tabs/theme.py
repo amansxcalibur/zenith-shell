@@ -25,10 +25,10 @@ def can_wm_blur() -> bool:
 
 def get_surface_hint(is_glass: bool) -> str:
     if not can_wm_blur():
-        return f"{get_wm().label} can't blur, so surfaces stay opaque."
+        return f"{get_wm().label} can't blur, so surfaces stay opaque"
     if is_glass:
-        return "The dock, pills and popups are translucent and blur what's behind."
-    return "The dock, pills and popups are solid panels in your theme colors."
+        return "The dock, pills and popups are translucent and blur what's behind"
+    return "The dock, pills and popups are solid panels in your theme colors"
 
 
 class ThemeTab(BaseWidget):

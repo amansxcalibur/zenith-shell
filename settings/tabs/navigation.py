@@ -49,27 +49,23 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
                 Label(
                     markup="<span weight='bold' foreground='#e01b24'>Keybinds are locked:</span> "
                     "libxkbcommon wasn't found, so typed keys can't be checked. "
-                    "Install it and reopen Settings.",
+                    "Install it and reopen Settings",
                     line_wrap="word",
                     h_align="start",
                 )
             )
 
         self.container.add(
-            Label(
-                markup="<span weight='bold' foreground='#3584e4'>Note:</span> "
-                "<span alpha='70%'>Type them like Mod+Shift+n. "
-                "Modifiers: Mod, Super, Alt, Ctrl, Shift</span>",
-                line_wrap="word",
-                h_align="start",
-            )
-        )
-
-        self.container.add(
             LayoutBuilder.section(
                 f"{wm.label} Bindings",
                 [
                     self.build_section(None, [None], self._create_mod_row),
+                    Label(
+                        markup=self._get_note_markup(),
+                        line_wrap="word",
+                        h_align="start",
+                        style="margin-top: 6px;",
+                    ),
                     self.build_section(
                         None,
                         config.get_all_scoped_bindings("wm"),
@@ -168,6 +164,20 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         clicked.add_style_class("active")
         state.update(["bindings", "mod"], mod)
         self._refresh_conflicts()
+
+    @staticmethod
+    def _get_note_markup() -> str:
+        def literal(text):
+            return f"<span alpha='100%'>{text}</span>"
+
+        modifiers = ", ".join(
+            literal(mod) for mod in ("Mod", "Super", "Alt", "Ctrl", "Shift")
+        )
+        return (
+            "<span weight='bold' foreground='#3584e4'>Note:</span> "
+            f"<span alpha='70%'>Type them like {literal('Mod+Shift+n')}. "
+            f"Modifiers: {modifiers}</span>"
+        )
 
     def _create_entry_binding_row(self, binding):
         entry = Entry(
