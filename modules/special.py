@@ -118,7 +118,10 @@ class DateTime(Button):
         return time.strftime(self._formatters[self._current_index])
 
     def do_update_label(self):
-        self.label.set_text(self.do_format())
+        text = self.do_format()
+        # set_text relayouts the whole bar even when nothing changed
+        if text != self.label.get_text():
+            self.label.set_text(text)
         return True
 
     def do_check_invalid_index(self, index: int) -> bool:
