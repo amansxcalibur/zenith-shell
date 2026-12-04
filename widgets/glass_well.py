@@ -84,6 +84,7 @@ def _draw_well(well, cr, holes, color_name, clip, css_holes) -> bool:
         found, color = context.lookup_color(color_name)
         if not found:
             return False
+    cr.save()  # children inherit the source otherwise
     cr.push_group()
     rounded_rect(cr, *_box(well, well))
     Gdk.cairo_set_source_rgba(cr, color)
@@ -102,4 +103,5 @@ def _draw_well(well, cr, holes, color_name, clip, css_holes) -> bool:
     cr.fill()
     cr.pop_group_to_source()
     cr.paint()
+    cr.restore()
     return False
