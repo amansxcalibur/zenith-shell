@@ -524,12 +524,6 @@ class ModulePill(EventBox):
         self.connect("drag-data-get", self.on_drag_data_get)
         self.connect("drag-begin", self.on_drag_begin)
         self.connect("drag-failed", self.on_drag_failed)
-        self.connect("button-press-event", self.on_button_press)
-
-    def on_button_press(self, widget, event):
-        # returning True here prevents the Window's DragHandler
-        # from ever seeing this specific click.
-        return True
 
     def on_drag_begin(self, widget, drag_context) -> None:
         # set the module pill as drag icon, held by its middle

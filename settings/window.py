@@ -4,6 +4,7 @@ from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 from fabric.widgets.stack import Stack
 from fabric.widgets.button import Button
+from fabric.widgets.eventbox import EventBox
 from fabric.utils.helpers import exec_shell_command_async
 
 from config.info import IS_WAYLAND, CONFIG_FILE, SHELL_NAME
@@ -70,34 +71,6 @@ class SquareFrame(Gtk.AspectFrame):
         return width, width
 
 
-class DragHandler:
-    def __init__(self, window):
-        self.window = window
-        self.dragging = False
-        self.offset_x = 0
-        self.offset_y = 0
-
-    def on_button_press(self, source, event):
-        # buttons let the 2nd press of a double click fall through to here
-        if event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
-            self.window.begin_move_drag(
-                event.button, int(event.x_root), int(event.y_root), event.time
-            )
-            # We return False so the event still reaches the ModulePill
-            # to start the DnD operation.
-            return False
-
-    def on_motion(self, source, event):
-        if self.dragging:
-            new_x = int(event.x_root - self.offset_x)
-            new_y = int(event.y_root - self.offset_y)
-            self.window.get_window().move(new_x, new_y)
-
-    def on_button_release(self, source, event):
-        if event.button == 1:
-            self.dragging = False
-
-
 class SettingsWindow(Window):
     def __init__(self):
         if IS_WAYLAND:
@@ -125,7 +98,6 @@ class SettingsWindow(Window):
         self.buttons = {}
         self.stack = None
         self.shapes_box = None
-        self.drag_handler = DragHandler(self)
         self.key_bindings_tab = KeyBindingsTab()
         self.tabs = self._register_tabs()
 
@@ -211,9 +183,6 @@ class SettingsWindow(Window):
         self._outside_click.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         self._outside_click.connect("pressed", self._on_window_pressed)
 
-        self.connect("button-press-event", self.drag_handler.on_button_press)
-        # self.connect("motion-notify-event", self.drag_handler.on_motion)
-        # self.connect("button-release-event", self.drag_handler.on_button_release)
         self.connect("delete-event", self.on_close)
 
     def _on_window_pressed(self, _gesture, _n_press, x, y):
@@ -293,7 +262,26 @@ class SettingsWindow(Window):
         header.pack_end(close_button, False, False, 0)
         header.pack_end(settings_header, True, False, 0)
 
-        return header
+        # the header is the title bar: grab it to move the window
+        grab_area = EventBox(events="button-press", child=header)
+        grab_area.connect("button-press-event", self._on_header_pressed)
+        return grab_area
+
+    def _on_header_pressed(self, _widget, event) -> bool:
+        # a double click's 2nd press arrives as its own event
+        is_single_left = event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS
+        if is_single_left and self.can_drag():
+            self.begin_move_drag(
+                event.button, int(event.x_root), int(event.y_root), event.time
+            )
+        return False
+
+    def can_drag(self) -> bool:
+        # moving unfullscreens it; skip maximized, Hyprland reports that for floating
+        gdk_window = self.get_window()
+        if gdk_window is None:
+            return False
+        return not gdk_window.get_state() & Gdk.WindowState.FULLSCREEN
 
     def _create_sidebar(self) -> Box:
         switch_box = self._create_tab_switcher()
