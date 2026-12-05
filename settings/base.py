@@ -263,73 +263,26 @@ class LayoutBuilder:
         initial_val: int,
         unit: str = "",
     ) -> Box:
-        value = max(min_val, min(max_val, initial_val))
-        entry = Entry(name="stepper-entry", text=str(value))
-        entry.set_alignment(0.5)
-        entry.set_width_chars(0)
-        entry.set_max_length(len(str(max_val)))
-        value_box = Box(
-            name="stepper-value",
-            children=Box(
-                spacing=4,
-                h_align="center",
-                h_expand=True,
-                children=[entry, Label(label=unit)],
-            ),
-        )
-
-        def set_value(new_value: int):
-            nonlocal value
-            new_value = max(min_val, min(max_val, new_value))
-            entry.set_text(str(new_value))
-            if new_value == value:
-                return
-            value = new_value
-            update_sensitivity()
-            callback(value)
-
-        def commit_typed(*_):
-            text = entry.get_text().strip()
-            set_value(int(text) if text.isdigit() else value)
-            return False
-
-        def on_typing(*_):
-            text = entry.get_text().strip()
-            is_valid = text.isdigit() and min_val <= int(text) <= max_val
-            if is_valid or not text:
-                value_box.remove_style_class("out-of-range")
-            else:
-                value_box.add_style_class("out-of-range")
-            fit_entry_to_text()
-
-        def fit_entry_to_text():
-            text_width, _ = entry.get_layout().get_pixel_size()
-            entry.set_size_request(text_width + 1, -1)  # +1 for the cursor
-
-        def update_sensitivity():
-            minus.set_sensitive(value > min_val)
-            plus.set_sensitive(value < max_val)
-
-        entry.connect("changed", on_typing)
-        entry.connect("activate", commit_typed)
-        entry.connect("focus-out-event", commit_typed)
-
-        minus = LayoutBuilder.stepper_button(
-            icons.material.remove_material, "first", lambda *_: set_value(value - step)
-        )
-        plus = LayoutBuilder.stepper_button(
-            icons.material.add_material, "last", lambda *_: set_value(value + step)
-        )
-        update_sensitivity()
-        fit_entry_to_text()
-
         return Box(
             spacing=10,
             children=[
                 Label(label=label, h_align="start", h_expand=True),
-                Box(spacing=4, children=[minus, value_box, plus]),
+                LayoutBuilder.stepper_control(
+                    min_val, max_val, step, callback, initial_val, unit
+                ),
             ],
         )
+
+    @staticmethod
+    def stepper_control(
+        min_val: int,
+        max_val: int,
+        step: int,
+        callback: Callable,
+        initial_val: int,
+        unit: str = "",
+    ) -> "Stepper":
+        return Stepper(min_val, max_val, step, callback, initial_val, unit)
 
     @staticmethod
     def stepper_button(icon, end: str, on_clicked: Callable) -> Button:
@@ -362,6 +315,89 @@ class LayoutBuilder:
             container.add(row_factory(binding))
 
         return container
+
+
+class Stepper(Box):
+    def __init__(
+        self,
+        min_val: int,
+        max_val: int,
+        step: int,
+        callback: Callable,
+        initial_val: int,
+        unit: str = "",
+    ):
+        super().__init__(spacing=4, v_align="center")
+        self.min_val, self.max_val = min_val, max_val
+        self.callback = callback
+        self.value = max(min_val, min(max_val, initial_val))
+
+        self.entry = Entry(name="stepper-entry", text=str(self.value))
+        self.entry.set_alignment(0.5)
+        self.entry.set_width_chars(0)
+        self.entry.set_max_length(len(str(max_val)))
+        self.value_box = Box(
+            name="stepper-value",
+            children=Box(
+                spacing=4,
+                h_align="center",
+                h_expand=True,
+                children=[self.entry, Label(label=unit)],
+            ),
+        )
+        self.entry.connect("changed", self._on_typing)
+        self.entry.connect("activate", self._commit_typed)
+        self.entry.connect("focus-out-event", self._commit_typed)
+
+        self.minus = LayoutBuilder.stepper_button(
+            icons.material.remove_material,
+            "first",
+            lambda *_: self.set_value(self.value - step),
+        )
+        self.plus = LayoutBuilder.stepper_button(
+            icons.material.add_material,
+            "last",
+            lambda *_: self.set_value(self.value + step),
+        )
+        self.children = [self.minus, self.value_box, self.plus]
+        self._update_sensitivity()
+        self._fit_entry_to_text()
+
+    def set_value(self, value: int):
+        value = max(self.min_val, min(self.max_val, value))
+        self.entry.set_text(str(value))
+        if value == self.value:
+            return
+        self.value = value
+        self._update_sensitivity()
+        self.callback(value)
+
+    def set_range(self, min_val: int, max_val: int):
+        self.min_val, self.max_val = min_val, max_val
+        self.entry.set_max_length(len(str(max_val)))
+        self._update_sensitivity()
+
+    def _commit_typed(self, *_):
+        text = self.entry.get_text().strip()
+        self.set_value(int(text) if text.isdigit() else self.value)
+        return False
+
+    def _on_typing(self, *_):
+        text = self.entry.get_text().strip()
+        is_valid = text.isdigit() and self.min_val <= int(text) <= self.max_val
+        if is_valid or not text:
+            self.value_box.remove_style_class("out-of-range")
+        else:
+            self.value_box.add_style_class("out-of-range")
+        self._fit_entry_to_text()
+
+    def _fit_entry_to_text(self):
+        text_width, _ = self.entry.get_layout().get_pixel_size()
+        self.entry.set_size_request(text_width + 1, -1)  # +1 for the cursor
+
+    def _update_sensitivity(self):
+        self.minus.set_sensitive(self.value > self.min_val)
+        self.plus.set_sensitive(self.value < self.max_val)
 
 
 @dataclass

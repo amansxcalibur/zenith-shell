@@ -13,19 +13,24 @@ from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 from fabric.core.service import Service, Signal, Property
 
-from widgets.overrides import Svg
-from widgets.popup_window import SharedPopupWindow
-from widgets.loader import MaterialExpressiveLoader
-from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
-from services.theme import ThemeMode, ThemeService
-
 import icons
+
 from svg import underscore, question_mark
 from svg.weather import dark as weather_dark
 from svg.weather import light as weather_light
+
 from config.info import ROOT_DIR
+from config.config import config
+
+from services.theme import ThemeMode, ThemeService
+
 from utils.cursor import add_hover_cursor
 from utils.colors import get_css_variable, hex_to_rgb01
+
+from widgets.overrides import Svg
+from widgets.loader import MaterialExpressiveLoader
+from widgets.popup_window import SharedPopupWindow
+from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 
 import gi
 
@@ -134,6 +139,8 @@ class WeatherService(Service):
     _instance = None
     UPDATE_INTERVAL_SECONDS = 600  # 10 mins
     API_TIMEOUT_SECONDS = 10
+    IP_API_URL = "http://ip-api.com/json/"
+    IP_API_WINDOW_SECONDS = 60
 
     @Signal
     def value_changed(self, weather_data: object) -> None: ...
@@ -159,6 +166,8 @@ class WeatherService(Service):
         self._initialized = True
         self._current_data = WeatherData()
         self._is_fetching = False
+        self._ip_location: dict | None = None
+        self._ip_blocked_until = 0.0
 
         # update every hour
         GLib.timeout_add_seconds(self.UPDATE_INTERVAL_SECONDS, self._fetch_weather)
@@ -176,17 +185,16 @@ class WeatherService(Service):
 
     def _fetch_weather_thread(self, *_):
         try:
-            ip_url = "http://ip-api.com/json/"
-            ip_resp = requests.get(ip_url, timeout=self.API_TIMEOUT_SECONDS)
-            ip_resp.raise_for_status()
-
-            loc = ip_resp.json()
+            loc = self._get_location()
             lat = loc.get("lat")
             lon = loc.get("lon")
+            unit = config.get("weather.unit")
+            temperature_unit = "fahrenheit" if unit == "fahrenheit" else "celsius"
 
             weather_url = (
                 f"https://api.open-meteo.com/v1/forecast?"
                 f"latitude={lat}&longitude={lon}&"
+                f"temperature_unit={temperature_unit}&"
                 f"current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m,is_day"
             )
             weather_resp = requests.get(weather_url, timeout=self.API_TIMEOUT_SECONDS)
@@ -201,6 +209,38 @@ class WeatherService(Service):
             self._current_data = weather_data
 
         GLib.idle_add(self._on_fetch_complete, weather_data)
+
+    def _get_location(self) -> dict:
+        picked = config.get("weather.location") or {}
+        if picked.get("name"):
+            return {
+                "city": picked["name"],
+                "lat": picked.get("latitude"),
+                "lon": picked.get("longitude"),
+            }
+
+        if time.monotonic() < self._ip_blocked_until:
+            if self._ip_location:
+                return self._ip_location
+            raise RuntimeError("ip-api rate limit, waiting for it to reset")
+
+        ip_resp = requests.get(self.IP_API_URL, timeout=self.API_TIMEOUT_SECONDS)
+        self._note_ip_rate_limit(ip_resp)
+        ip_resp.raise_for_status()
+        self._ip_location = ip_resp.json()
+        return self._ip_location
+
+    def _note_ip_rate_limit(self, response: requests.Response) -> None:
+        # X-Rl: requests left, X-Ttl: seconds until the window resets
+        is_exhausted = response.headers.get("X-Rl") == "0"
+        if response.status_code != 429 and not is_exhausted:
+            return
+        try:
+            wait = int(response.headers.get("X-Ttl", "")) + 1
+        except ValueError:
+            wait = self.IP_API_WINDOW_SECONDS + 1
+        self._ip_blocked_until = time.monotonic() + wait
+        logger.warning(f"[Weather] ip-api rate limit hit, pausing it for {wait}s")
 
     def _on_fetch_complete(self, weather_data: WeatherData):
         self._current_data = weather_data

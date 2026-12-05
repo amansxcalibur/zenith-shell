@@ -9,21 +9,24 @@ from fabric.widgets.button import Button
 from fabric.widgets.eventbox import EventBox
 from fabric.core.service import Service, Signal
 
-from widgets.variable_font_label import VariableIconLabel
-from utils.cursor import add_hover_cursor
-from utils.helpers import format_accel_to_keybind
-
 import icons
-from ..base import BaseWidget, SectionBuilderMixin, LayoutBuilder
-from ..state import state
+
+from config.config import config
 from config.bindings import (
     build_resolved_binding_instances,
     find_keybinding_conflicts,
 )
-from config.config import config
+
+from utils.cursor import add_hover_cursor
+from utils.helpers import format_accel_to_keybind
+
+from widgets.variable_font_label import VariableIconLabel
 
 from wm import get_wm
 from wm.keys import MOD_CHOICES, ChordError, get_mod_choice, get_xkb, parse_chord
+
+from ..state import state
+from ..base import BaseWidget, SectionBuilderMixin, LayoutBuilder
 
 import gi
 
@@ -133,7 +136,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
             buttons.add(add_hover_cursor(btn))
 
         return Box(
-            style_classes="settings-item",
+            style_classes=["settings-item", "settings-row"],
             spacing=10,
             children=[
                 VariableIconLabel(
@@ -237,7 +240,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         conflict_hint.set_no_show_all(True)
 
         row = Box(
-            style_classes="settings-item",
+            style_classes=["settings-item", "settings-row"],
             spacing=10,
             children=[
                 VariableIconLabel(
@@ -426,7 +429,7 @@ class LauncherTab(BaseWidget, SectionBuilderMixin):
 
     def _create_binding_row(self, binding):
         return Box(
-            style_classes="settings-item",
+            style_classes=["settings-item", "settings-row"],
             spacing=10,
             children=[
                 VariableIconLabel(

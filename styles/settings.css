@@ -525,3 +525,70 @@
   font-size: 20px;
   padding: 3px;
 }
+
+#location-panel {
+  background-color: var(--surface-bright);
+  border-radius: 24px;
+}
+
+#location-panel.expanded {
+  background-color: var(--surface-variant);
+}
+
+.light #location-panel.expanded {
+  background-color: var(--true-surface-bright);
+}
+
+/* same as the pill, or landing changes its width */
+#location-panel #panel-row {
+  padding: 0 15px;
+}
+
+#location-panel #panel-row label {
+  font-size: 14px;
+}
+
+#location-search {
+  margin: 4px 0;
+}
+
+#location-search #tile-menu-separator {
+  min-width: 0;
+  margin: 2px 15px;
+}
+
+
+#location-panel > box > #panel-row,
+#location-panel #panel-row.landing {
+  background-color: var(--surface-bright);
+}
+
+/* glyphs don't fill their line box, so the left edge needs more than 10px */
+.settings-row {
+  min-height: 44px;
+  padding-left: 14px;
+}
+
+/* stepper height, so 10px all around */
+.settings-row #settings-button-group-btn {
+  min-height: 28px;
+}
+.settings-row .settings-value {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-radius: 22px;
+}
+
+#battery-message {
+  all: unset;
+}
+#battery-message:hover .module-hint {
+  color: var(--primary);
+}
+#battery-message-entry {
+  all: unset;
+  font-size: 13px;
+  color: var(--foreground);
+  caret-color: var(--primary);
+  border-bottom: 1px solid var(--primary);
+}

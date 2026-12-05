@@ -18,7 +18,12 @@ VIRTUAL_NIC_PREFIXES = ("lo", "docker", "br-", "veth", "virbr", "vnet", "tun", "
 
 
 def is_battery_low(percent: float, is_charging: bool | None) -> bool:
-    limit = config.get("system.LOW_BATTERY_PERCENT")
+    limit = config.get("battery.low.percent")
+    return not is_charging and round(percent) <= limit
+
+
+def is_battery_critical(percent: float, is_charging: bool | None) -> bool:
+    limit = config.get("battery.critical.percent")
     return not is_charging and round(percent) <= limit
 
 

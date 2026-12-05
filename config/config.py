@@ -33,9 +33,7 @@ DEFAULTS = {
         "NOTIFICATION_SECONDS": 5,
         "UPDATE_CHECK": True,
         "VERTICAL": False,
-        "LOCKSCREEN": "i3lock",
-        "LOW_BATTERY_WARNING": True,
-        "LOW_BATTERY_PERCENT": 15,
+        "LOCKSCREEN": "zenith",
         "BRIGHTNESS_DEV": "auto",
         "IGNORED_PLAYERS": ["playerctld", "kdeconnect", "plasma-browser-integration"],
     },
@@ -68,6 +66,15 @@ DEFAULTS = {
     "pill": {"POSITION": {"x": "center", "y": "bottom"}, "TRANSITION_MS": 150},
     "network": {"wifi": {"enabled": True}},
     "bluetooth": {"enabled": False},
+    "weather": {
+        "location": {"name": "", "latitude": 0.0, "longitude": 0.0},
+        "unit": "celsius",
+    },
+    "battery": {
+        "warning": True,
+        "low": {"percent": 15, "message": "Low Battery fam"},
+        "critical": {"percent": 5, "message": "Battery critical fam, plug in now"},
+    },
     "top_pill": {"POSITION": {"x": "center", "y": "top"}},
     "bindings": {"mod": "Super", "wm": {}, "modules": {}},
 }
@@ -79,6 +86,8 @@ _DIRECTORY_PATH_KEYS = {}
 # Keys renamed in DEFAULTS; old values move to the new name on load.
 _RENAMED_KEYS = [
     (("i3", "borders", "matugen"), ("i3", "borders", "theme_colors")),
+    (("system", "LOW_BATTERY_WARNING"), ("battery", "warning")),
+    (("system", "LOW_BATTERY_PERCENT"), ("battery", "low", "percent")),
 ]
 
 # Keys removed from DEFAULTS; stripped from existing config files on load.

@@ -6,13 +6,17 @@ from fabric.widgets.revealer import Revealer
 import icons
 
 from config import namespaces
-from config.config import config
 from config.info import IS_WAYLAND
+from config.config import DEFAULTS, config
 
 from modules.controls import ControlsManager
 
 from services.update_check import UpdateChecker
-from services.metrics import MetricsProvider, is_battery_low
+from services.metrics import (
+    MetricsProvider,
+    is_battery_low,
+    is_battery_critical,
+)
 
 from utils.colors import bind_theme
 from utils.helpers import keep_window, get_absolute_wayland_widget_position
@@ -31,6 +35,9 @@ from gi.repository import Gdk, GLib  # type: ignore
 
 
 class Banner(Revealer):
+    MESSAGE_MAX_CHARS = 34
+    MESSAGE_MAX_LINES = 3
+
     def __init__(self, source: str, icon, actions=(), **kwargs):
         super().__init__(
             name="notification-revealer",
@@ -41,7 +48,15 @@ class Banner(Revealer):
             style_classes="vertical" if config.VERTICAL else "horizontal",
             **kwargs,
         )
-        self.message = Label(name="notif-banner-msg")
+        self.message = Label(
+            name="notif-banner-msg",
+            h_align="start",
+            line_wrap="word-char",
+            ellipsization="end",
+            max_chars_width=self.MESSAGE_MAX_CHARS,
+        )
+        self.message.set_xalign(0)
+        self.message.set_lines(self.MESSAGE_MAX_LINES)
 
         row = Box(
             spacing=8,
@@ -116,21 +131,33 @@ class Banner(Revealer):
 class LowBatteryBanner(Banner):
     def __init__(self):
         super().__init__("Zenith Battery", icons.material.blur)
-        self.dismissed = False
+        self.level = None
+        self.dismissed_level = None
         MetricsProvider().connect("battery-changed", self.check_low_bat)
 
     def check_low_bat(self, _source, battery_percent: float, is_charging: bool):
         percent = round(battery_percent)
-        if is_battery_low(battery_percent, is_charging):
-            if not self.dismissed and config.get("system.LOW_BATTERY_WARNING"):
-                self.announce(f"Low Battery fam ({percent}%)")
+        if is_battery_critical(battery_percent, is_charging):
+            self.level = "critical"
+        elif is_battery_low(battery_percent, is_charging):
+            self.level = "low"
         else:
-            self.dismissed = False
+            self.level = self.dismissed_level = None
             super().close()
+            return
+
+        if self.dismissed_level == "critical" or self.dismissed_level == self.level:
+            return
+        if config.get("battery.warning"):
+            message = (
+                config.get(f"battery.{self.level}.message")
+                or DEFAULTS["battery"][self.level]["message"]
+            )
+            self.announce(f"{GLib.markup_escape_text(message)} ({percent}%)")
 
     def close(self) -> None:
         super().close()
-        self.dismissed = True
+        self.dismissed_level = self.level
 
 
 class UpdateBanner(Banner):
