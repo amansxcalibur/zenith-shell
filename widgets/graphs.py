@@ -1,6 +1,7 @@
 import math
 import time
 import cairo
+import itertools
 from collections import deque
 
 from expressive_shapes.geometry.rounded_polygon import RoundedPolygon
@@ -315,32 +316,33 @@ class CircularGraph(Gtk.DrawingArea):
         return True
 
 
-class LoadShape(TickingArea):
-    """Expressive backdrop: spins faster under load and morphs when `hot`.
+class LevelShape(TickingArea):
+    # fill is the CSS `color`, outline the CSS `border-color`
+    MIN_SPEED = 0.04  # radians per second when idle
+    MAX_SPEED = 0.9  # ...and at full speed
+    STAGES_PER_SECOND = 2.0
 
-    Fill is the CSS `color`, outline is the CSS `border-color`.
-    """
-
-    MIN_SPEED = 0.04  # radians per second at idle
-    MAX_SPEED = 0.9  # ...and at 100% load
-    MORPH_DURATION = 0.5
-
-    def __init__(self, calm_shape, hot_shape):
+    def __init__(self, *shapes, name: str):
         super().__init__()
         self.set_hexpand(True)
         self.set_vexpand(True)
-        self.set_name("metrics-load-shape")
+        self.set_name(name)
 
-        self._mappings = Morph.match(
-            self._polygon(calm_shape), self._polygon(hot_shape)
-        )
-        self._curves = Morph.as_cubics(self._mappings, 0.0)
+        polygons = [self._polygon(shape) for shape in shapes]
+        self._mappings = [
+            Morph.match(start, end) for start, end in itertools.pairwise(polygons)
+        ]
+        self._curves = Morph.as_cubics(self._mappings[0], 0.0)
         self._angle = 0.0
-        self._load = 0.0
-        self._hot = False
+        self._speed = 0.0
+        self._target = 0.0
         self._progress = 0.0
         self._last_frame = None
         self.show_all()
+
+    @property
+    def stage_count(self) -> int:
+        return len(self._mappings)
 
     @staticmethod
     def _polygon(preset) -> RoundedPolygon:
@@ -350,34 +352,35 @@ class LoadShape(TickingArea):
             rounding.append(corner)
         return RoundedPolygon.create(vertices=vertices, per_vertex_rounding=rounding)
 
-    def set_load(self, fraction: float, hot: bool) -> None:
-        self._load = max(0.0, min(1.0, fraction))
-        self._hot = hot
+    # stage 0 is the first shape, 1 the next; fractions sit between them
+    def set_level(self, stage: float, speed: float) -> None:
+        self._target = max(0.0, min(float(self.stage_count), stage))
+        self._speed = max(0.0, min(1.0, speed))
         if not self._animated or not self.get_mapped():
-            self._set_progress(1.0 if hot else 0.0)
+            self._set_progress(self._target)
             self.queue_draw()
 
     def _set_progress(self, progress: float) -> None:
-        if progress != self._progress:
-            self._progress = progress
-            eased = (1 - math.cos(math.pi * progress)) / 2
-            self._curves = Morph.as_cubics(self._mappings, eased)
+        if progress == self._progress:
+            return
+        self._progress = progress
+        index = min(int(progress), self.stage_count - 1)
+        eased = (1 - math.cos(math.pi * (progress - index))) / 2
+        self._curves = Morph.as_cubics(self._mappings[index], eased)
 
     def _tick(self, widget, frame_clock) -> bool:
         now = frame_clock.get_frame_time() / 1_000_000
         dt = min(0.1, now - self._last_frame) if self._last_frame else 0.0
         self._last_frame = now
 
-        speed = self.MIN_SPEED + self._load * (self.MAX_SPEED - self.MIN_SPEED)
+        speed = self.MIN_SPEED + self._speed * (self.MAX_SPEED - self.MIN_SPEED)
         self._angle = (self._angle + speed * dt) % (2 * math.pi)
 
-        step = dt / self.MORPH_DURATION
-        target = 1.0 if self._hot else 0.0
-        self._set_progress(
-            min(target, self._progress + step)
-            if target > self._progress
-            else max(target, self._progress - step)
-        )
+        step = dt * self.STAGES_PER_SECOND
+        if self._target > self._progress:
+            self._set_progress(min(self._target, self._progress + step))
+        else:
+            self._set_progress(max(self._target, self._progress - step))
         self.queue_draw()
         return True
 

@@ -450,7 +450,7 @@
 }
 
 /* the CPU shape & the disk rings' core match */
-.glass #metrics-load-shape {
+.glass #metrics-cpu-shape {
   color: var(--glass-pane);
   border-color: var(--glass-edge);
 }
@@ -459,12 +459,12 @@
   background-color: var(--glass-pane);
 }
 
-.light.glass #metrics-load-shape,
-.light .glass #metrics-load-shape {
+.light.glass #metrics-cpu-shape,
+.light .glass #metrics-cpu-shape {
   color: var(--primary);
 }
 
-.glass #metrics-load-shape.alert {
+.glass #metrics-cpu-shape.alert {
   color: var(--error-container);
   border-color: var(--error-dim);
 }

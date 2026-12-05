@@ -205,16 +205,6 @@ class MetricsProvider(Service):
         return usage.used, usage.total
 
     @staticmethod
-    def get_cpu_freq() -> tuple[float, float] | None:
-        """(current, max) MHz averaged over CPUs, or None if unavailable."""
-        freq = psutil.cpu_freq()
-        return (freq.current, freq.max) if freq and freq.max else None
-
-    @staticmethod
-    def get_load_avg() -> tuple[float, float, float]:
-        return os.getloadavg()
-
-    @staticmethod
     def get_uptime_seconds() -> float:
         return time.time() - psutil.boot_time()
 

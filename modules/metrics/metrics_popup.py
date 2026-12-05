@@ -1,4 +1,5 @@
-from expressive_shapes.shapes import circle, cookie_12, sunny, very_sunny
+from datetime import datetime, timedelta
+from expressive_shapes.shapes import cookie_4, cookie_12, very_sunny
 
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
@@ -14,20 +15,18 @@ from services.power_profiles import power_profiles_service
 from widgets.page_tabs import PageTabs
 from widgets.clipping_box import ClippingBox
 from widgets.gapped_slider import cut_slider_gap
-from widgets.shapes.expressive.morphing_shapes import InteractiveMorphShape
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 from widgets.graphs import (
     AnimatedBarGraph,
     CircularGraph,
-    LinearProgress,
-    LoadShape,
+    LevelShape,
     MirroredBarGraph,
     SegmentedBar,
 )
 
 from wm import glass_mode
 
-from gi.repository import GLib  # type: ignore
+from gi.repository import GLib, Gtk  # type: ignore
 
 HISTORY_MIN = 5
 HISTORY_MAX = AnimatedBarGraph.MAX_HISTORY
@@ -35,6 +34,7 @@ HISTORY_DEF = 30
 RING_MARGIN_MAX = 22
 USAGE_ALERT = 90  # percent
 USAGE_ALERT_CLEAR = 80
+TEMP_CALM = 50  # celsius
 TEMP_WARM = 70  # celsius
 TEMP_ALERT = 90  # celsius
 
@@ -44,8 +44,7 @@ SECTION_GAP = 10
 GRAPH_HEIGHT = 110
 PAGE_TRANSITION_MS = 250
 
-BADGE_SIZE = 36
-BAR_SIZE = (20, 18)
+SHAPE_SIZE = 56
 
 
 def format_bytes(value: float) -> str:
@@ -64,13 +63,13 @@ def format_gb_ratio(used: float, total: float) -> str:
     return f"{used:.{decimals}f} / {total:.{decimals}f} GB"
 
 
-def format_duration(seconds: float) -> str:
+def get_duration_parts(seconds: float) -> list[tuple[int, str]]:
     minutes = int(seconds // 60)
     hours, minutes = divmod(minutes, 60)
     days, hours = divmod(hours, 24)
     if days:
-        return f"{days}d {hours}h"
-    return f"{hours}h {minutes}m" if hours else f"{minutes}m"
+        return [(days, "d"), (hours, "h")]
+    return [(hours, "h"), (minutes, "m")] if hours else [(minutes, "m")]
 
 
 def _toggle_style_class(widget, name: str, is_on: bool) -> None:
@@ -97,7 +96,8 @@ class Metrics(Box):
         self._animated_widgets = [
             self.mem_graph,
             self.net_graph,
-            self.load_shape,
+            self.cpu_shape,
+            self.temp_shape,
         ]
         self._sync_animations_to_power_profile()
         power_profiles_service.connect(
@@ -118,7 +118,6 @@ class Metrics(Box):
 
     def _build_widgets(self):
         cores, threads = self.service.get_cpu_counts()
-        self._threads = threads
 
         self.mem_graph = AnimatedBarGraph(HISTORY_DEF, size=(-1, GRAPH_HEIGHT))
         self.net_graph = MirroredBarGraph(
@@ -129,7 +128,7 @@ class Metrics(Box):
         for graph in (self.mem_graph, self.net_graph):
             graph.set_vexpand(True)
         self.cpu_circular_graph = CircularGraph(bar_count=threads)
-        self.load_shape = LoadShape(cookie_12, very_sunny)
+        self.cpu_shape = LevelShape(cookie_12, very_sunny, name="metrics-cpu-shape")
 
         self.cpu_label = VariableFontLabel(
             text="--",
@@ -158,20 +157,19 @@ class Metrics(Box):
         self.cpu_name_label.set_xalign(0)
         self.cpu_name_label.set_tooltip_text(self.service.cpu_brand)
 
-        self.cpu_temp_label = Label(label="--", style_classes="roboto")
-        self.temp_icon, self.temp_shape = self._make_badge(
-            icons.material.device_thermostat.symbol()
+        self.temp_shape = LevelShape(
+            cookie_4, cookie_12, very_sunny, name="metrics-temp-shape"
         )
-        self.temp_state_label = self._make_tile_caption()
-        self.load_now_label = Label(
-            label="--",
-            style_classes="roboto",
-            tooltip_text=(
-                "Threads running or waiting to run, averaged over the last minute. "
-                f"Above {threads}, work is queuing up."
-            ),
+        self.temp_shape.set_size_request(SHAPE_SIZE, SHAPE_SIZE)
+        self.temp_shape.set_hexpand(False)
+        self.temp_shape.set_vexpand(False)
+        self.temp_label, self.temp_unit_label = self._make_tile_value("°C")
+        self.temp_icon = VariableIconLabel(
+            icon_text=icons.material.device_thermostat.symbol(), font_size=14
         )
-        self.load_trend_label = self._make_tile_caption()
+        self.temp_state_label = Label(
+            label="--", style_classes="metrics-stat-name", h_align="start"
+        )
 
         self.mem_value_label = Label(style_classes="metrics-graph-value", label="--")
         self.mem_ratio_label = Label(
@@ -184,20 +182,12 @@ class Metrics(Box):
             icon_text=icons.material.memory.symbol(), font_size=14
         )
 
-        self.freq_bar = LinearProgress(size=BAR_SIZE)
-        self.freq_bar.set_hexpand(True)
-        self.freq_label = Label(label="--", style_classes="roboto")
-
         self.mem_bar = SegmentedBar()
         self.mem_used_label = Label(label="--", style_classes="metrics-legend")
         self.mem_cache_label = Label(label="--", style_classes="metrics-legend")
         self.mem_free_label = Label(label="--", style_classes="metrics-legend")
 
-        self.swap_bar = LinearProgress(size=BAR_SIZE)
-        self.swap_bar.set_hexpand(True)
-        self.swap_label = Label(
-            label="--", style_classes="roboto", ellipsization="end", max_chars_width=14
-        )
+        self.swap_label = Label(label="--", style_classes="roboto")
 
         self.net_down_label = Label(label="--", style_classes="metrics-legend")
         self.net_up_label = Label(label="--", style_classes="metrics-legend")
@@ -205,35 +195,51 @@ class Metrics(Box):
             label="", style_classes="metrics-graph-detail", h_align="end"
         )
 
-        self.uptime_label = Label(label="--", style_classes="roboto")
+        self.uptime_parts = [self._make_tile_value() for _ in range(2)]
+        self.boot_label = Label(
+            label="--", style_classes="metrics-stat-name", h_align="start"
+        )
 
-    # sits where a tile's bar would be, at the same height
+    # heavy number, light unit, sharing a baseline
     @staticmethod
-    def _make_tile_caption() -> Label:
-        caption = Label(
-            label="--",
-            style_classes="metrics-stat-name",
-            size=(-1, BAR_SIZE[1]),
-            h_align="start",
+    def _make_tile_value(unit: str = "") -> tuple[VariableFontLabel, VariableFontLabel]:
+        number, unit_label = (
+            VariableFontLabel(
+                text=text,
+                style_classes=style,
+                font_family=Font.GOOGLE_SANS_FLEX,
+                wght=weight,
+            )
+            for text, style, weight in (
+                ("--", "metrics-tile-number", 800),
+                (unit, "metrics-tile-unit", 300),
+            )
         )
-        caption.set_xalign(0)
-        return caption
+        for label in (number, unit_label):
+            label.set_valign(Gtk.Align.BASELINE)
+        return number, unit_label
 
     @staticmethod
-    def _make_badge(icon: str) -> tuple[Overlay, InteractiveMorphShape]:
-        shape = InteractiveMorphShape(
-            name="metrics-stat-shape", shape_start=circle, shape_end=sunny
+    def _make_big_tile(
+        icon: VariableIconLabel, title: str, value: list, caption: Label
+    ) -> Box:
+        return Box(
+            style_classes=["metrics-tile", "metrics-big-tile"],
+            orientation="v",
+            h_expand=True,
+            children=[
+                Box(
+                    spacing=4,
+                    style_classes="metrics-tile-header",
+                    children=[
+                        icon,
+                        Label(label=title, style_classes="metrics-stat-name"),
+                    ],
+                ),
+                Box(v_expand=True, v_align="center", children=value),
+                caption,
+            ],
         )
-        # it asks to expand by default, which would stretch the badge along its row
-        shape.set_hexpand(False)
-        shape.set_vexpand(False)
-        badge = Overlay(
-            size=(BADGE_SIZE, BADGE_SIZE),
-            v_align="center",
-            child=shape,
-            overlays=[VariableIconLabel(icon_text=icon, font_size=15)],
-        )
-        return badge, shape
 
     def _make_history_slider(self) -> Box:
         slider = Scale(
@@ -308,7 +314,7 @@ class Metrics(Box):
             name="metrics-cpu-dial",
             children=Overlay(
                 h_expand=True,
-                child=self.load_shape,
+                child=self.cpu_shape,
                 overlays=[
                     self.cpu_circular_graph,
                     Box(
@@ -454,6 +460,14 @@ class Metrics(Box):
         self.summary_stack.add_named(self.net_peak_label, "network")
         self.summary_stack.add_named(Box(), "details")
 
+        # swap only matters once it's in use, so it hides until then
+        self.swap_stat = self._make_stat(
+            icons.material.swap_vert.symbol(),
+            self.swap_label,
+            tooltip_text="Swap in use: memory is running low",
+        )
+        self.swap_stat.set_no_show_all(True)
+
         # the history slider has nothing to act on while Details is showing
         self.footer_stack = Stack(
             transition_type="crossfade", transition_duration=PAGE_TRANSITION_MS
@@ -463,12 +477,7 @@ class Metrics(Box):
             Box(
                 style_classes="metrics-tile",
                 spacing=12,
-                children=[
-                    self.cpu_name_label,
-                    self._make_stat(
-                        icons.material.schedule.symbol(), self.uptime_label
-                    ),
-                ],
+                children=[self.cpu_name_label, self.swap_stat],
             ),
             "details",
         )
@@ -499,81 +508,26 @@ class Metrics(Box):
         ]
 
     def _build_details_page(self) -> Box:
-        def make_tile(badge, title: str, value: Label, footer) -> Box:
-            value.add_style_class("metrics-tile-value")
-            value.set_xalign(0)
-            return Box(
-                style_classes="metrics-tile",
-                h_expand=True,
-                children=Box(
-                    orientation="v",
-                    spacing=6,
-                    h_expand=True,
-                    v_expand=True,
-                    v_align="center",
-                    children=[
-                        Box(
-                            spacing=10,
-                            children=[
-                                badge,
-                                Box(
-                                    orientation="v",
-                                    v_align="center",
-                                    children=[
-                                        Label(
-                                            label=title,
-                                            style_classes="metrics-stat-name",
-                                            h_align="start",
-                                        ),
-                                        value,
-                                    ],
-                                ),
-                            ],
-                        ),
-                        footer,
-                    ],
-                ),
-            )
-
-        def make_tile_row(*tiles) -> Box:
-            row = Box(spacing=TILE_GAP, v_expand=True, children=list(tiles))
-            row.set_homogeneous(True)
-            return row
-
-        return Box(
-            orientation="v",
-            spacing=TILE_GAP,
-            children=[
-                make_tile_row(
-                    make_tile(
-                        self.temp_icon,
-                        "Temperature",
-                        self.cpu_temp_label,
-                        self.temp_state_label,
-                    ),
-                    make_tile(
-                        self._make_badge(icons.material.speed.symbol())[0],
-                        "Speed",
-                        self.freq_label,
-                        self.freq_bar,
-                    ),
-                ),
-                make_tile_row(
-                    make_tile(
-                        self._make_badge(icons.material.leaderboard.symbol())[0],
-                        f"Load · {self._threads} threads",
-                        self.load_now_label,
-                        self.load_trend_label,
-                    ),
-                    make_tile(
-                        self._make_badge(icons.material.swap_vert.symbol())[0],
-                        "Swap",
-                        self.swap_label,
-                        self.swap_bar,
-                    ),
-                ),
+        temp_tile = self._make_big_tile(
+            self.temp_icon,
+            "Temperature",
+            [
+                self.temp_label,
+                self.temp_unit_label,
+                Box(h_expand=True),
+                self.temp_shape,
             ],
+            self.temp_state_label,
         )
+        uptime_tile = self._make_big_tile(
+            VariableIconLabel(icon_text=icons.material.schedule.symbol(), font_size=14),
+            "Uptime",
+            [label for part in self.uptime_parts for label in part],
+            self.boot_label,
+        )
+        row = Box(spacing=TILE_GAP, children=[temp_tile, uptime_tile])
+        row.set_homogeneous(True)
+        return row
 
     def _show_page(self, page: str) -> None:
         self._page = page
@@ -620,27 +574,43 @@ class Metrics(Box):
             self._update_details()
 
     def _update_details(self) -> None:
-        self.uptime_label.set_label(format_duration(self.service.get_uptime_seconds()))
+        self._update_uptime(self.service.get_uptime_seconds())
 
         temp = self.service.get_cpu_temp()
-        self.cpu_temp_label.set_label("N/A" if temp is None else f"{temp:.0f}°C")
+        self.temp_label.set_label("N/A" if temp is None else f"{temp:.0f}")
+        self.temp_unit_label.set_visible(temp is not None)
         self.temp_state_label.set_label(self._get_temp_state(temp))
+        stage = 0.0 if temp is None else (temp - TEMP_CALM) / (TEMP_WARM - TEMP_CALM)
+        heat = max(0.0, min(1.0, stage / self.temp_shape.stage_count))
+        self.temp_shape.set_level(stage, heat)
+        # expressive type: heavier as it heats up
+        self.temp_label.set_variations(wght=600 + 50 * round(heat * 5))
+
         is_too_hot = temp is not None and temp >= TEMP_ALERT
-        self.temp_shape.is_active = is_too_hot
-        _toggle_style_class(self.temp_shape, "alert", is_too_hot)
+        self._set_alert_icon(
+            self.temp_icon, icons.material.device_thermostat.symbol(), is_too_hot
+        )
+        for widget in (self.temp_shape, self.temp_label):
+            _toggle_style_class(widget, "alert", is_too_hot)
 
-        freq = self.service.get_cpu_freq()
-        self.freq_bar.set_fraction(freq[0] / freq[1] if freq else 0)
-        self.freq_label.set_label(f"{freq[0] / 1000:.1f} GHz" if freq else "N/A")
+        swap_used, _ = self.service.get_swap()
+        self.swap_label.set_label(format_bytes(swap_used))
+        self.swap_stat.set_visible(swap_used > 0)
 
-        load = self.service.get_load_avg()
-        self.load_now_label.set_label(f"{load[0]:.2f}")
-        self.load_trend_label.set_label(f"5 min {load[1]:.2f} · 15 min {load[2]:.2f}")
+    def _update_uptime(self, seconds: float) -> None:
+        parts = get_duration_parts(seconds)
+        for index, (number, unit) in enumerate(self.uptime_parts):
+            is_shown = index < len(parts)
+            number.set_visible(is_shown)
+            unit.set_visible(is_shown)
+            if is_shown:
+                number.set_label(str(parts[index][0]))
+                unit.set_label(parts[index][1])
 
-        swap_used, swap_total = self.service.get_swap()
-        self.swap_bar.set_fraction(swap_used / swap_total if swap_total else 0)
-        self.swap_label.set_label(
-            format_gb_ratio(swap_used, swap_total) if swap_total else "Off"
+        boot = datetime.now() - timedelta(seconds=seconds)
+        clock = boot.strftime("%I:%M %p").lstrip("0")
+        self.boot_label.set_label(
+            f"since {boot:%a} {clock}" if seconds >= 86400 else f"since {clock}"
         )
 
     @staticmethod
@@ -658,8 +628,8 @@ class Metrics(Box):
 
         is_hot = cpu >= (USAGE_ALERT_CLEAR if self._is_cpu_hot else USAGE_ALERT)
         self._is_cpu_hot = is_hot
-        self.load_shape.set_load(cpu / 100, is_hot)
-        for widget in (self.load_shape, self.cpu_label, self.cores, self.cpu_title):
+        self.cpu_shape.set_level(1.0 if is_hot else 0.0, cpu / 100)
+        for widget in (self.cpu_shape, self.cpu_label, self.cores, self.cpu_title):
             _toggle_style_class(widget, "alert", is_hot)
 
     def _update_memory(self, mem: float) -> None:

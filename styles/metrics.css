@@ -171,24 +171,49 @@
     3px 0 0 2px var(--shadow);
 }
 
-#metrics-load-shape {
+#metrics-cpu-shape {
   color: var(--surface-semi-bright);
   border-color: var(--surface-bright);
   transition: color 400ms ease;
 }
-.light #metrics-load-shape {
+.light #metrics-cpu-shape {
   color: var(--primary);
 }
-#metrics-load-shape.alert {
+#metrics-cpu-shape.alert {
   color: var(--error-container);
   border-color: var(--error-dim);
 }
 
-#metrics-stat-shape {
-  color: var(--surface-bright);
+.metrics-tile-header {
+  margin-bottom: 4px;
 }
-#metrics-stat-shape.alert {
+.metrics-tile-number {
+  font-size: 46px;
+}
+.metrics-tile-number.alert {
+  color: var(--error);
+}
+.metrics-tile-unit {
+  font-size: 18px;
+  color: var(--outline);
+  margin: 0px 10px 0px 2px;
+}
+.light .metrics-tile-unit {
+  color: var(--on-surface-variant);
+}
+.metrics-big-tile {
+  padding: 12px 16px;
+}
+
+/* the temperature tile's accent */
+#metrics-temp-shape {
+  color: var(--primary);
+  border-color: transparent;
+  transition: color 400ms ease;
+}
+#metrics-temp-shape.alert {
   color: var(--error-container);
+  border-color: var(--error-dim);
 }
 
 .metrics-main-label.alert,
@@ -229,11 +254,6 @@
   background-color: var(--surface-semi-bright);
   border-radius: 20px;
   padding: 8px 12px;
-}
-
-.metrics-tile-value {
-  font-size: 18px;
-  font-weight: 500;
 }
 
 .metrics-stat-name {
