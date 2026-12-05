@@ -20,7 +20,7 @@ from modules.wiggle_bar import WigglyArrow
 
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
-from utils.helpers import format_accel_to_keybind
+from utils.helpers import get_display_path, format_accel_to_keybind
 
 from widgets.max_width_box import MaxWidthBox
 from widgets.fading_scrolled_window import FadingScrolledWindow
@@ -241,7 +241,7 @@ class SettingsWindow(Window):
         main_box.pack_start(content_box, True, True, 0)
 
         # footer
-        main_box.pack_start(self._create_footer(), True, True, 0)
+        main_box.pack_start(self._create_footer(), False, False, 0)
 
         self.children = main_box
 
@@ -427,7 +427,9 @@ class SettingsWindow(Window):
                 style_classes=["has-action"],
                 spacing=10,
                 children=[
-                    Label(name="config-path-label", label=CONFIG_FILE),
+                    Label(
+                        name="config-path-label", label=get_display_path(CONFIG_FILE)
+                    ),
                     Box(
                         size=(150, -1),
                         h_expand=True,

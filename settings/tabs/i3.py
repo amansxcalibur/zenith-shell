@@ -1,5 +1,4 @@
 from fabric.widgets.box import Box
-from fabric.widgets.label import Label
 from fabric.widgets.eventbox import EventBox
 
 from utils.helpers import bind_group_toggle
@@ -14,17 +13,34 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
-PREVIEW_SIZE = (288, 180)  # 16:10, like a screen
+PREVIEW_SIZE = (432, 270)  # 16:10, like a screen
 UNMANAGED_GAP = 4
 
 
 class I3Tab(BaseWidget):
     def _build_ui(self):
-        self.container = Box(orientation="v", spacing=25)
-        corners = self._create_screen_corners_section()
-        corners.set_hexpand(True)
-        self.container.add(Box(spacing=24, children=[self._create_preview(), corners]))
-        self.container.add(self._create_windows_section())
+        # gaps and corners share a column, so their sliders line up
+        gap_labels = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
+
+        right = Box(
+            orientation="v",
+            spacing=25,
+            children=[
+                self._create_gaps_group(gap_labels),
+                self._create_screen_corners_group(gap_labels),
+            ],
+        )
+        columns = Box(
+            spacing=20,
+            children=[self._create_borders_group(), right],
+        )
+        columns.set_homogeneous(True)
+
+        self.container = Box(
+            orientation="v",
+            spacing=25,
+            children=[self._create_preview(), columns],
+        )
         self._refresh_preview()
 
     def _create_preview(self) -> Box:
@@ -44,6 +60,7 @@ class I3Tab(BaseWidget):
             size=PREVIEW_SIZE,
             children=[self.preview_windows[0], self.preview_stack],
         )
+        self.preview.set_halign(Gtk.Align.CENTER)
         return self.preview
 
     def _create_preview_window(self, is_active: bool) -> EventBox:
@@ -58,123 +75,93 @@ class I3Tab(BaseWidget):
         event_box.connect("leave-notify-event", lambda *_: self._focus(window, False))
         return event_box
 
-    def _create_windows_section(self):
-        # each column lines up its own sliders, not the other column's
-        border_labels = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
-        gap_labels = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
-
-        borders_switch = self._create_switch(["i3", "borders", "enabled"])
-        border_controls = [
-            self._create_slider(
-                "Border width",
-                0,
-                10,
-                ["i3", "borders", "props", "border_width"],
-                label_group=border_labels,
+    def _create_borders_group(self) -> Box:
+        width_path = ["i3", "borders", "props", "border_width"]
+        rows = [
+            LayoutBuilder.row(
+                "Width",
+                LayoutBuilder.stepper_control(
+                    0,
+                    10,
+                    1,
+                    lambda value: self._update(width_path, value),
+                    state.get(width_path),
+                    unit="px",
+                ),
             )
         ]
         if get_wm().can_round_corners:
-            border_controls.append(
-                self._create_slider(
-                    "Corner radius",
-                    0,
-                    50,
-                    ["i3", "borders", "props", "corner_radius"],
-                    label_group=border_labels,
+            rows.append(
+                self._create_slider_row(
+                    "Radius", 0, 50, ["i3", "borders", "props", "corner_radius"]
                 )
             )
-        border_controls += [
-            self._create_option_row(
-                "Use theme colors",
+        rows += [
+            self._create_switch_row(
+                "Theme colors",
                 ["i3", "borders", "theme_colors"],
                 "Focused border uses your theme",
             ),
-            self._create_option_row(
+            self._create_switch_row(
                 "Smart borders",
                 ["i3", "borders", "props", "smart_borders"],
-                "No border when a window is alone",
+                "Hidden for a lone window",
             ),
         ]
-        bind_group_toggle(borders_switch, border_controls)
+        return self._create_group("Borders", ["i3", "borders", "enabled"], rows)
 
-        gaps_switch = self._create_switch(["i3", "gaps", "enabled"])
-        gap_controls = [
-            self._create_slider(
-                "Inner", 0, 50, ["i3", "gaps", "props", "inner"], label_group=gap_labels
+    def _create_gaps_group(self, labels: Gtk.SizeGroup) -> Box:
+        rows = [
+            self._create_slider_row(
+                "Inner", 0, 50, ["i3", "gaps", "props", "inner"], labels
             ),
-            self._create_slider(
-                "Outer", 0, 50, ["i3", "gaps", "props", "outer"], label_group=gap_labels
+            self._create_slider_row(
+                "Outer", 0, 50, ["i3", "gaps", "props", "outer"], labels
             ),
         ]
-        bind_group_toggle(gaps_switch, gap_controls)
+        return self._create_group("Gaps", ["i3", "gaps", "enabled"], rows)
 
-        columns = Box(
-            spacing=30,
-            children=[
-                self._create_group(
-                    "Borders",
-                    borders_switch,
-                    border_controls,
-                    "Let Zenith manage window borders",
-                ),
-                self._create_group(
-                    "Gaps",
-                    gaps_switch,
-                    gap_controls,
-                    "Let Zenith manage window gaps",
-                ),
-            ],
-        )
-        columns.set_homogeneous(True)
-        return LayoutBuilder.section("Windows", columns)
+    def _create_screen_corners_group(self, labels: Gtk.SizeGroup) -> Box:
+        rows = [
+            self._create_slider_row(
+                "Radius", 0, 50, ["screen_corners", "props", "radius"], labels
+            )
+        ]
+        return self._create_group("Screen corners", ["screen_corners", "enabled"], rows)
 
-    def _create_screen_corners_section(self) -> Box:
-        corners_switch = self._create_switch(["screen_corners", "enabled"])
-        radius_slider = self._create_slider(
-            "Radius", 0, 50, ["screen_corners", "props", "radius"], label_width=60
-        )
-        bind_group_toggle(corners_switch, [radius_slider])
+    def _create_group(self, title: str, switch_path: list, rows: list) -> Box:
+        switch = self._create_switch(switch_path)
+        switch.set_valign(Gtk.Align.CENTER)
+        bind_group_toggle(switch, rows)
         return Box(
             orientation="v",
-            spacing=10,
-            v_align="start",
+            spacing=5,
             children=[
-                LayoutBuilder.section_with_switch("Screen corners", corners_switch),
-                radius_slider,
+                LayoutBuilder.section_with_switch(title, switch),
+                LayoutBuilder.settings_list(rows, lambda row: row),
             ],
         )
 
-    def _create_group(
-        self, title: str, switch: Gtk.Switch, controls: list, description: str
+    def _create_switch_row(
+        self, title: str, state_path: list, hint: str | None = None
     ) -> Box:
-        heading = Box(
-            orientation="v",
-            spacing=2,
-            h_expand=True,
-            children=[
-                Label(label=title, style_classes="section-subheading", h_align="start"),
-                LayoutBuilder.hint(description),
-            ],
-        )
-        return Box(
-            orientation="v",
-            spacing=10,
-            v_align="start",
-            children=[Box(spacing=10, children=[heading, switch]), *controls],
-        )
+        switch = self._create_switch(state_path)
+        switch.set_valign(Gtk.Align.CENTER)
+        return LayoutBuilder.row(title, switch, hint)
 
-    def _create_option_row(
-        self, label: str, state_path: list, description: str | None = None
+    def _create_slider_row(
+        self,
+        title: str,
+        min_val: int,
+        max_val: int,
+        state_path: list,
+        labels: Gtk.SizeGroup | None = None,
     ) -> Box:
-        text = Box(
-            orientation="v",
-            spacing=2,
-            h_expand=True,
-            children=[Label(label=label, h_align="start")],
+        slider = self._create_slider(
+            title, min_val, max_val, state_path, label_group=labels
         )
-        if description:
-            text.add(LayoutBuilder.hint(description))
-        return Box(spacing=10, children=[text, self._create_switch(state_path)])
+        slider.set_valign(Gtk.Align.CENTER)
+        return Box(style_classes=["settings-item", "settings-row"], children=slider)
 
     def _create_slider(
         self,
@@ -185,8 +172,7 @@ class I3Tab(BaseWidget):
         **slider_kwargs,
     ):
         def on_changed(scale):
-            state.update(state_path, int(scale.get_value()))
-            self._refresh_preview()
+            self._update(state_path, int(scale.get_value()))
 
         return LayoutBuilder.value_slider(
             label,
@@ -196,6 +182,10 @@ class I3Tab(BaseWidget):
             state.get(state_path),
             **slider_kwargs,
         )
+
+    def _update(self, state_path: list, value: int):
+        state.update(state_path, value)
+        self._refresh_preview()
 
     def _create_switch(self, state_path: list) -> Gtk.Switch:
         return LayoutBuilder.switch(state_path, self._refresh_preview)

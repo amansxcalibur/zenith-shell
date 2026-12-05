@@ -1,5 +1,6 @@
 import math
 import cairo
+from dataclasses import replace
 
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
@@ -76,15 +77,22 @@ class DockPreview(Gtk.DrawingArea):
         gap = self._padding
         width, height = self.get_allocated_width(), self.get_allocated_height()
         compact = gap == COMPACT_PADDING
+        # like the real dock, the border takes extra room outside the body
+        edge = BORDER_WIDTH if self._border else 0
         depth = MODULE_SIZE + 2 * gap
-        thickness = depth + edge_band(gap)
+        thickness = depth + edge_band(gap) + 2 * edge
+        body = thickness - edge
         flare = MODULE_RADIUS + gap
         side = COMPACT_MODULE_SIDE_PADDING if compact else gap
         slot = self.MODULE_WIDTH + 2 * side  # a module with its padding
 
         resting_start = (width - 2 * slot) / 2  # the pair, centred
         hovered_start = resting_start + slot
-        holes = [Hole(hovered_start, slot, depth, flare, flare)]
+        holes = [
+            self._widen_for_border(
+                Hole(hovered_start, slot, depth, flare, flare), edge, body
+            )
+        ]
 
         # round the bottom corners to follow the frame around the preview
         radius = self.CORNER_RADIUS
@@ -100,20 +108,31 @@ class DockPreview(Gtk.DrawingArea):
         cr.translate(0, height - thickness)
 
         cr.save()
-        trace_silhouette(cr, width, thickness, holes)
+        self._trace_body(cr, width, body, edge, holes)
         cr.clip()
         Gdk.cairo_set_source_rgba(
             cr, context.get_property("background-color", state_flags)
         )
         cr.paint()
-        if self._border:
+        cr.restore()
+
+        if edge:
+            # everything but the body, so only the stroke's outer half shows
+            cr.save()
+            cr.rectangle(0, 0, width, thickness)
+            self._trace_body(cr, width, body, edge, holes)
+            cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+            cr.clip()
+            cr.save()
+            cr.translate(0, edge)
             trace_inner_edge(cr, width, holes)
-            cr.set_line_width(BORDER_WIDTH * 2)
+            cr.restore()
+            cr.set_line_width(edge * 2)
             Gdk.cairo_set_source_rgba(
                 cr, context.get_property("border-top-color", state_flags)
             )
             cr.stroke()
-        cr.restore()
+            cr.restore()
 
         for start, top, color in (
             (resting_start, gap, context.get_color(state_flags)),
@@ -124,12 +143,30 @@ class DockPreview(Gtk.DrawingArea):
             ),
         ):
             cr.save()
-            cr.translate(start + side, top)
+            cr.translate(start + side, edge + top)
             ClippingBox.render_shape(cr, self.MODULE_WIDTH, MODULE_SIZE, MODULE_RADIUS)
             Gdk.cairo_set_source_rgba(cr, color)
             cr.fill()
             cr.restore()
         return False
+
+    @staticmethod
+    def _trace_body(cr, width: float, body: float, edge: int, holes: list[Hole]):
+        cr.save()
+        cr.translate(0, edge)
+        trace_silhouette(cr, width, body, holes)
+        cr.restore()  # the path keeps its device coordinates
+
+    @staticmethod
+    def _widen_for_border(hole: Hole, edge: int, body: float) -> Hole:
+        return replace(
+            hole,
+            start=hole.start - edge,
+            size=hole.size + 2 * edge,
+            radius=hole.radius + edge,
+            flare=max(0, hole.flare - edge),
+            depth=min(hole.depth + edge, body),
+        )
 
 
 class PillDockTab(BaseWidget, SectionBuilderMixin):
@@ -231,6 +268,20 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
 
         dock_modules = state.get(["bar", "modules"])
 
+        transition_path = ["pill", "TRANSITION_MS"]
+        transition_row = Box(
+            spacing=10,
+            children=[
+                Label(label="Transition duration", h_align="start", h_expand=True),
+                LayoutBuilder.stepper_control(
+                    *PILL_TRANSITION_MS_RANGE,
+                    25,
+                    lambda ms: state.update(transition_path, ms),
+                    state.get(transition_path),
+                    unit="ms",
+                ),
+            ],
+        )
         self.container.add(
             LayoutBuilder.section(
                 "Pill",
@@ -239,14 +290,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                     spacing=16,
                     children=[
                         self._create_position_selector("Pill", pill_positions),
-                        LayoutBuilder.stepper(
-                            "Transition duration",
-                            *PILL_TRANSITION_MS_RANGE,
-                            25,
-                            lambda ms: state.update(["pill", "TRANSITION_MS"], ms),
-                            state.get(["pill", "TRANSITION_MS"]),
-                            unit="ms",
-                        ),
+                        transition_row,
                     ],
                 ),
             )
@@ -348,48 +392,38 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                 h_align="start",
             )
         )
-        controls = Box(
-            orientation="v",
-            spacing=10,
-            v_align="center",
-            children=[
-                Box(
-                    spacing=10,
-                    children=[
-                        Label(
-                            label="Border",
-                            width_request=80,
-                            h_expand=True,
-                            h_align="start",
-                        ),
-                        border_switch,
-                    ],
-                ),
-                LayoutBuilder.value_slider(
+        controls = LayoutBuilder.settings_list(
+            [
+                LayoutBuilder.row("Border", border_switch),
+                LayoutBuilder.row(
                     "Spacing",
-                    2,
-                    12,
-                    self._on_padding_changed,
-                    state.get(["bar", "PADDING"]),
-                    label_width=80,
+                    LayoutBuilder.stepper_control(
+                        2,
+                        12,
+                        1,
+                        self._on_padding_changed,
+                        state.get(["bar", "PADDING"]),
+                        unit="px",
+                    ),
                 ),
             ],
+            lambda row: row,
         )
+        controls.set_valign(Gtk.Align.CENTER)
         row = Box(
             spacing=16,
             children=[
                 controls,
-                Box(name="module-drop-box", children=self.dock_preview),
+                Box(name="dock-preview-frame", children=self.dock_preview),
             ],
         )
         row.set_homogeneous(True)
         section_box.add(row)
         return section_box
 
-    def _on_padding_changed(self, scale):
-        val = int(scale.get_value())
-        self.dock_preview.set_dock_padding(val)
-        state.update(["bar", "PADDING"], val)
+    def _on_padding_changed(self, padding: int):
+        self.dock_preview.set_dock_padding(padding)
+        state.update(["bar", "PADDING"], padding)
 
     def _on_border_toggled(self, switch, _pspec):
         active = switch.get_active()
@@ -411,54 +445,30 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         container = WrapBox(spacing=4)
 
         for index, position in enumerate(positions):
-            btn = self._create_position_button(group_id, position)
-            if index == 0:
-                btn.add_style_class("first")
-            if index == len(positions) - 1:
-                btn.add_style_class("last")
-            container.add(btn)
+            button = LayoutBuilder.group_button(
+                Box(
+                    spacing=10,
+                    h_align="start",
+                    children=[
+                        VariableIconLabel(icon_text=position["icon"], font_size=17),
+                        Label(label=position["text"]),
+                    ],
+                ),
+                lambda b, v=position["value"]: self._on_position_clicked(
+                    group_id, b, v
+                ),
+                index,
+                len(positions),
+            )
+            if position["selected"]:
+                button.add_style_class("active")
+            container.add(button)
 
         section_box.add(container)
         return section_box
 
-    def _create_position_button(self, group_id: str, position: dict):
-        btn = Button(
-            name="settings-button-group-btn",
-            style_classes=[] + (["active"] if position["selected"] else []),
-            on_clicked=lambda b: self._on_position_clicked(group_id, b),
-            child=Box(
-                spacing=10,
-                h_align="start",
-                children=[
-                    VariableIconLabel(icon_text=position["icon"], font_size=17),
-                    Label(label=position["text"]),
-                ],
-            ),
-        )
-
-        btn._group_id = group_id
-        btn._position_data = position
-
-        btn._value = position["value"]
-
-        return add_hover_cursor(btn)
-
-    def _on_position_clicked(self, group_id: str, button: Button):
-        parent = button.get_parent()
-        clicked_box = button
-
-        for btn in parent.get_children():
-            if getattr(btn, "_group_id", None) == group_id:
-                btn.remove_style_class("active")
-                btn._position_data["selected"] = False
-
-        clicked_box.add_style_class("active")
-        button._position_data["selected"] = True
-
-        self.on_position_changed(group_id, button)
-
-    def on_position_changed(self, group_id: str, button: Button):
-        val = button._value
+    def _on_position_clicked(self, group_id: str, button: Button, val: str):
+        LayoutBuilder.set_active(button)
 
         if group_id == "Pill":
             y_val, x_val = val.split("-")

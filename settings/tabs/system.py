@@ -298,25 +298,18 @@ class SystemTab(BaseWidget):
         selected = state.get(path)
         group = Box(spacing=4, v_align="center")
         for index, (value, text) in enumerate(options):
-            button = add_hover_cursor(
-                Button(
-                    name="settings-button-group-btn",
-                    child=Box(children=Label(label=text)),
-                    on_clicked=lambda b, v=value: self._on_option_picked(b, v, path),
-                )
+            button = LayoutBuilder.group_button(
+                Label(label=text),
+                lambda b, v=value: self._on_option_picked(b, v, path),
+                index,
+                len(options),
             )
             if value == selected:
                 button.add_style_class("active")
-            if index == 0:
-                button.add_style_class("first")
-            if index == len(options) - 1:
-                button.add_style_class("last")
             group.add(button)
         return group
 
     @staticmethod
     def _on_option_picked(button: Button, value: str, path: list):
-        for sibling in button.get_parent().get_children():
-            sibling.remove_style_class("active")
-        button.add_style_class("active")
+        LayoutBuilder.set_active(button)
         state.update(path, value)

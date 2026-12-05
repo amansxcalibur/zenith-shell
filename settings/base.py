@@ -6,7 +6,6 @@ from collections.abc import Callable, Iterable
 from fabric.widgets.box import Box
 from fabric.widgets.entry import Entry
 from fabric.widgets.label import Label
-from fabric.widgets.scale import Scale
 from fabric.widgets.button import Button
 from fabric.widgets.eventbox import EventBox
 
@@ -153,51 +152,20 @@ class LayoutBuilder:
         return label
 
     @staticmethod
-    def labeled_slider(
-        parent: Box,
-        label: str,
-        min_val: float,
-        max_val: float,
-        step: float,
-        default: float,
-        callback: Callable | None = None,
-    ) -> Scale:
-        value = max(default, min_val)
-
-        scale_box = Box(orientation="h", spacing=10)
-        scale_box.pack_start(
-            Label(style_classes=["variation-type-label"], label=f"{label}:"),
-            False,
-            False,
-            0,
-        )
-        value_label = Label(style_classes=["variation-type-label"], label=f"{value}")
-
-        scale = Scale(
-            name="control-slider-mui",
-            style_classes=["variation-scale"],
-            orientation="h",
-            min_value=min_val,
-            max_value=max_val,
-            increments=(step, step),
+    def row(title: str, control: Gtk.Widget, hint: str | None = None) -> Box:
+        text = Box(
+            orientation="v",
             h_expand=True,
+            v_align="center",
+            children=[Label(label=title, h_align="start")],
         )
-        scale.set_value(value)
-        cut_slider_gap(scale)
-
-        if callback:
-
-            def _on_value_changed(s):
-                value_label.set_label(str(int(s.get_value())))
-                callback(s)
-
-            scale.connect("value-changed", _on_value_changed)
-
-        scale_box.pack_start(scale, True, True, 0)
-        scale_box.pack_start(value_label, False, False, 0)
-        parent.pack_start(scale_box, False, False, 0)
-
-        return scale
+        if hint:
+            text.add(LayoutBuilder.hint(hint))
+        return Box(
+            style_classes=["settings-item", "settings-row"],
+            spacing=10,
+            children=[text, control],
+        )
 
     @staticmethod
     def value_slider(
@@ -254,26 +222,6 @@ class LayoutBuilder:
         )
 
     @staticmethod
-    def stepper(
-        label: str,
-        min_val: int,
-        max_val: int,
-        step: int,
-        callback: Callable,
-        initial_val: int,
-        unit: str = "",
-    ) -> Box:
-        return Box(
-            spacing=10,
-            children=[
-                Label(label=label, h_align="start", h_expand=True),
-                LayoutBuilder.stepper_control(
-                    min_val, max_val, step, callback, initial_val, unit
-                ),
-            ],
-        )
-
-    @staticmethod
     def stepper_control(
         min_val: int,
         max_val: int,
@@ -293,6 +241,27 @@ class LayoutBuilder:
             on_clicked=on_clicked,
         )
         return add_hover_cursor(button)
+
+    @staticmethod
+    def group_button(
+        child: Gtk.Widget, on_clicked: Callable, index: int, count: int
+    ) -> Button:
+        button = Button(
+            name="settings-button-group-btn",
+            child=Box(children=child),
+            on_clicked=on_clicked,
+        )
+        if index == 0:
+            button.add_style_class("first")
+        if index == count - 1:
+            button.add_style_class("last")
+        return add_hover_cursor(button)
+
+    @staticmethod
+    def set_active(button: Button):
+        for sibling in button.get_parent().get_children():
+            sibling.remove_style_class("active")
+        button.add_style_class("active")
 
     @staticmethod
     def framed_container(
@@ -414,47 +383,6 @@ class TabConfig:
         if self._widget is None:
             self._widget = self.widget_factory()
         return self._widget
-
-
-@dataclass
-class SliderConfig:
-    name: str
-    min_val: float
-    max_val: float
-    step: float
-    default: float = 0
-
-
-class SliderControlMixin:
-    def __init__(self):
-        self.scales = {}
-        self._updating = False
-
-    def create_sliders(
-        self, parent: Box, configs: list[SliderConfig], callback: Callable
-    ):
-        for config in configs:
-            self.scales[config.name] = LayoutBuilder.labeled_slider(
-                parent=parent,
-                label=config.name,
-                min_val=config.min_val,
-                max_val=config.max_val,
-                step=config.step,
-                default=config.default,
-                callback=callback,
-            )
-
-    def batch_update_sliders(self, updates: dict):
-        self._updating = True
-        try:
-            for name, value in updates.items():
-                if name in self.scales:
-                    self.scales[name].set_value(value)
-        finally:
-            self._updating = False
-
-    def get_slider_values(self) -> dict:
-        return {name: scale.get_value() for name, scale in self.scales.items()}
 
 
 class SectionBuilderMixin:

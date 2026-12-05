@@ -1,30 +1,3 @@
-/* #resolver-container {
-  background-color: var(--surface-dull);
-  padding: 20px;
-  margin: 0px;
-  min-width: 400px;
-  border-radius: 20px;
-} */
-
-.variation-type-label {
-  min-width: 70px;
-}
-
-#control-slider-mui.variation-scale highlight,
-#control-slider-mui.variation-scale trough {
-  border-top-left-radius: 10px;
-  border-bottom-left-radius: 10px;
-}
-#control-slider-mui.variation-scale highlight {
-  box-shadow: 4px 0 0 4px var(--surface-dull);
-}
-#control-slider-mui.variation-scale slider {
-  box-shadow: 0 0 0 4px var(--surface-dull);
-}
-#control-slider-mui.variation-scale:hover slider {
-  box-shadow: 1px 0 0 4px var(--surface-dull);
-}
-
 #stack-switcher {
   all: unset;
 }
@@ -497,6 +470,14 @@
   background-color: var(--surface-semi-bright);
 }
 
+/* a little screen with the dock along its bottom edge */
+#dock-preview-frame {
+  background-color: var(--surface);
+  border: 2px solid var(--surface-bright);
+  border-radius: 25px;
+  padding: 10px;
+}
+
 #dock-preview {
   background-color: var(--shadow);
   border-color: var(--outline-variant);
@@ -557,7 +538,6 @@
   margin: 2px 15px;
 }
 
-
 #location-panel > box > #panel-row,
 #location-panel #panel-row.landing {
   background-color: var(--surface-bright);
@@ -591,4 +571,30 @@
   color: var(--foreground);
   caret-color: var(--primary);
   border-bottom: 1px solid var(--primary);
+}
+
+.vertical-group > #settings-button-group-btn.first {
+  border-radius: 22px 22px 5px 5px;
+}
+.vertical-group > #settings-button-group-btn.last {
+  border-radius: 5px 5px 22px 22px;
+}
+.vertical-group > #settings-button-group-btn.active {
+  border-radius: 22px;
+}
+
+/* chunky sliders, the knob's ring matches the row behind it */
+#control-slider-mui.variation-scale highlight,
+#control-slider-mui.variation-scale trough {
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+}
+#control-slider-mui.variation-scale highlight {
+  box-shadow: 4px 0 0 4px var(--surface-semi-bright);
+}
+#control-slider-mui.variation-scale slider {
+  box-shadow: 0 0 0 4px var(--surface-semi-bright);
+}
+#control-slider-mui.variation-scale:hover slider {
+  box-shadow: 1px 0 0 4px var(--surface-semi-bright);
 }

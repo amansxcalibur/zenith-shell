@@ -1,264 +1,358 @@
 from typing import ClassVar
+from dataclasses import dataclass
+from collections.abc import Callable
 
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
-from fabric.widgets.scale import Scale
+from fabric.widgets.stack import Stack
 from fabric.widgets.button import Button
-from widgets.gapped_slider import cut_slider_gap
-from widgets.variable_font_label import VariableIconLabel, VariableFontLabel
 
 import icons
-from ..base import BaseWidget, SliderConfig, SliderControlMixin, LayoutBuilder
+
+from utils.helpers import set_enabled
+
+from widgets.gapped_slider import cut_slider_gap
+from widgets.animated_scale import AnimatedScale
+from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
+
+from ..base import BaseWidget, LayoutBuilder
 
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk  # type: ignore
+from gi.repository import Gtk, GLib  # type: ignore
+
+FONT_SAMPLE_SIZE = 78
+PREVIEW_SPACING = 8
 
 
-class IconVariationsTab(BaseWidget, SliderControlMixin):
-    DEMO_ICONS: ClassVar = [
-        icons.material.home.symbol(),
-        icons.material.search.symbol(),
-        icons.material.settings.symbol(),
-        icons.material.arrow_forward.symbol(),
-        icons.material.edit_material.symbol(),
-        icons.material.brightness_material.symbol(),
-    ]
+@dataclass(frozen=True)
+class Axis:
+    tag: str
+    name: str
+    min_val: float
+    max_val: float
+    default: float
+    step: float = 1
+    # the linked slider runs these the other way
+    is_reversed: bool = False
 
-    def __init__(self, **kwargs):
-        SliderControlMixin.__init__(self)
-        self.icon_widget = None
-        BaseWidget.__init__(self, **kwargs)
+
+ICON_AXES = (
+    Axis("FILL", "Fill", 0, 1, 0, 0.1),
+    Axis("wght", "Weight", 100, 700, 400, 50),
+    Axis("GRAD", "Grade", -50, 200, 0, 25),
+    Axis("opsz", "Optical size", 20, 48, 24, 4),
+)
+
+FONT_AXES = {
+    Font.ROBOTO_FLEX: (
+        Axis("wght", "Weight", 100, 1000, 400, 50),
+        Axis("wdth", "Width", 25, 151, 100),
+        Axis("opsz", "Optical size", 8, 144, 14, is_reversed=True),
+        Axis("GRAD", "Grade", -200, 150, 0),
+        Axis("slnt", "Slant", -10, 0, 0, is_reversed=True),
+        Axis("XTRA", "Counter width", 323, 603, 468),
+    ),
+    Font.GOOGLE_SANS_FLEX: (
+        Axis("wght", "Weight", 1, 1000, 400, 50),
+        Axis("wdth", "Width", 25, 151, 100),
+        Axis("opsz", "Optical size", 6, 144, 18, is_reversed=True),
+        Axis("GRAD", "Grade", 0, 100, 0),
+        Axis("slnt", "Slant", -10, 0, 0, is_reversed=True),
+        Axis("ROND", "Roundness", 0, 100, 0),
+    ),
+}
+
+
+class IconVariationsTab(BaseWidget):
+    DEMO_ICONS: ClassVar = (
+        icons.material.home,
+        icons.material.search,
+        icons.material.settings,
+        icons.material.arrow_forward,
+        icons.material.edit_material,
+        icons.material.brightness_material,
+    )
+    PRESETS: ClassVar = {
+        "Thin": {"FILL": 0, "wght": 100},
+        "Regular": {"FILL": 0, "wght": 400},
+        "Bold": {"FILL": 1, "wght": 700},
+        "Graded": {"FILL": 1, "wght": 400, "GRAD": 200},
+    }
 
     def _build_ui(self):
-        self.container = Box(name="resolver-container", orientation="v", spacing=20)
-
-        self._add_static_examples()
-        self._add_interactive_demo()
-
-        self.container.add(Box(v_expand=True))
-
-    def _add_static_examples(self):
-        examples = Box(
-            orientation="h",
-            spacing=20,
-            children=[
-                self._create_example(fill=0, wght=100),
-                self._create_example(fill=0, wght=400),
-                self._create_example(fill=1, wght=700),
-                self._create_example(fill=1, wght=400, grad=200),
-            ],
+        self.icon = VariableIconLabel(
+            icon_text=self.DEMO_ICONS[0].symbol(), font_size=88, v_expand=True
         )
+        labels = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+        self.scales = {}
+        axis_rows = []
+        for axis in ICON_AXES:
+            row, self.scales[axis.tag] = create_axis_row(axis, self._apply, labels)
+            axis_rows.append(row)
+        self._apply()
 
-        self.container.add(LayoutBuilder.section("Static Examples", examples))
-
-    def _create_example(self, fill, wght, grad=0):
-        return Box(
-            orientation="v",
-            spacing=5,
-            children=[
-                VariableIconLabel(
-                    icon_text=icons.material.home.symbol(),
-                    font_size=48,
-                    FILL=fill,
-                    wght=wght,
-                    GRAD=grad,
-                ),
-                Label(label=f"FILL={fill}\nwght={wght}\nGRAD={grad}"),
-            ],
-        )
-
-    def _add_interactive_demo(self):
-        self.icon_widget = VariableIconLabel(
-            icon_text=icons.material.home.symbol(), font_size=64, fill=1, wght=400
-        )
-        icon_box = Box(
-            orientation="v", style="min-width: 140px", children=self.icon_widget
-        )
-
-        slider_configs = [
-            SliderConfig("FILL", 0, 1, 0.1, 1),
-            SliderConfig("wght", 100, 700, 50, 400),
-            SliderConfig("GRAD", -25, 200, 25, 0),
-            SliderConfig("opsz", 20, 48, 4, 48),
-        ]
-        slider_box = Box(orientation="v", h_expand=True, spacing=10)
-        self.create_sliders(slider_box, slider_configs, self._update_icon)
-
-        icon_list_box = self._create_icon_selector()
-        icon_control_box = Box(children=[icon_box, slider_box])
-
-        box = Box(
+        presets = LayoutBuilder.row("Presets", self._create_presets())
+        preview = create_preview(self.icon, self._create_icon_picker())
+        self.container = Box(
             orientation="v",
             spacing=20,
             children=[
-                icon_list_box,
-                icon_control_box,
+                preview,
+                LayoutBuilder.settings_list([presets, *axis_rows], lambda row: row),
             ],
         )
 
-        self.container.pack_start(
-            LayoutBuilder.section("Interactive Demo", box), True, True, 0
-        )
-
-    def _create_icon_selector(self):
-        icon_box = Box(name="config-path-box", style="margin-top: 4px", h_align="start")
-        icon_box.add(Label(label="Icons:", style="margin-right: 10px"))
-
-        for icon_char in self.DEMO_ICONS:
-            btn = Button(
-                child=VariableIconLabel(icon_text=icon_char, font_size=24),
-                on_clicked=lambda w, ic=icon_char: self.icon_widget.set_icon(ic),
+    def _create_icon_picker(self) -> Box:
+        picker = Box(spacing=4, h_align="center")
+        for index, icon in enumerate(self.DEMO_ICONS):
+            symbol = icon.symbol()
+            button = LayoutBuilder.group_button(
+                VariableIconLabel(icon_text=symbol, font_size=20),
+                lambda b, symbol=symbol: self._pick_icon(b, symbol),
+                index,
+                len(self.DEMO_ICONS),
             )
-            icon_box.add(btn)
+            if index == 0:
+                button.add_style_class("active")
+            picker.add(button)
+        return picker
 
-        return icon_box
+    def _pick_icon(self, button: Button, symbol: str):
+        LayoutBuilder.set_active(button)
+        self.icon.set_icon(symbol)
 
-    def _update_icon(self, widget):
-        if self._updating:
-            return
+    def _create_presets(self) -> Box:
+        group = Box(spacing=4, v_align="center")
+        for index, (name, values) in enumerate(self.PRESETS.items()):
+            group.add(
+                LayoutBuilder.group_button(
+                    Label(label=name),
+                    lambda _b, values=values: self._apply_preset(values),
+                    index,
+                    len(self.PRESETS),
+                )
+            )
+        return group
 
-        self.icon_widget.set_variations(
-            FILL=self.scales["FILL"].get_value(),
-            wght=int(self.scales["wght"].get_value()),
-            GRAD=int(self.scales["GRAD"].get_value()),
-            opsz=int(self.scales["opsz"].get_value()),
+    def _apply_preset(self, values: dict):
+        for axis in ICON_AXES:
+            self.scales[axis.tag].animate_value(values.get(axis.tag, axis.default))
+
+    def _apply(self):
+        self.icon.set_variations(
+            **{tag: scale.get_value() for tag, scale in self.scales.items()}
         )
 
 
-class FontVariationsTab(BaseWidget, SliderControlMixin):
-    SLIDER_CONFIGS: ClassVar = [
-        SliderConfig("wght", 100, 1000, 50),
-        SliderConfig("GRAD", -200, 150, 1),
-        SliderConfig("OPSZ", 6, 144, 1),
-        SliderConfig("wdth", 25, 151, 1),
-        SliderConfig("ital", 0, 1, 1),
-        SliderConfig("slnt", -10, 0, 1),
-        SliderConfig("XTRA", 323, 603, 1),
-    ]
-
-    def __init__(self, **kwargs):
-        SliderControlMixin.__init__(self)
-        self.font_label = None
-        self.locked = False
-        self.master_scale = None
-        BaseWidget.__init__(self, **kwargs)
+class FontVariationsTab(BaseWidget):
+    SAMPLE_TEXT = "WOW"
 
     def _build_ui(self):
-        box = Box(name="resolver-container", orientation="v", spacing=10)
+        # only these two change with the font, the picker stays put
+        self.samples = Stack(transition_type="crossfade", transition_duration=150)
+        self.samples.set_hhomogeneous(False)
+        self.axis_lists = Stack(transition_type="crossfade", transition_duration=150)
+        self.fonts = {}
+        for font in FONT_AXES:
+            controls = FontAxisControls(font, self.SAMPLE_TEXT, self._get_sample_room)
+            self.fonts[font] = controls
+            self.samples.add_named(controls.sample, font)
+            self.axis_lists.add_named(controls.axis_list, font)
 
-        self.font_label = VariableFontLabel("WOW", font_size=64, fill=1, wght=400)
-        box.pack_start(self.font_label, False, False, 10)
+        self.picker = self._create_font_picker()
+        self.picker.set_valign(Gtk.Align.CENTER)
+        preview = create_preview(self.samples, self.picker, orientation="h")
+        self.container = Box(
+            orientation="v", spacing=8, children=[preview, self.axis_lists]
+        )
+        self.container.connect(
+            "size-allocate", lambda *_: GLib.idle_add(self._fit_visible_sample)
+        )
 
-        lock_switch = Gtk.Switch(name="matugen-switcher", active=False)
-        lock_switch.set_valign(Gtk.Align.CENTER)
-        lock_switch.connect("notify::active", self._toggle_lock)
+    def _create_font_picker(self) -> Box:
+        picker = Box(style_classes="vertical-group", orientation="v", spacing=4)
+        for index, font in enumerate(FONT_AXES):
+            button = LayoutBuilder.group_button(
+                Label(label=font),
+                lambda b, font=font: self._show_font(b, font),
+                index,
+                len(FONT_AXES),
+            )
+            if index == 0:
+                button.add_style_class("active")
+            picker.add(button)
+        return picker
 
-        self.master_scale = Scale(
+    def _show_font(self, button: Button, font: Font):
+        LayoutBuilder.set_active(button)
+        self.samples.set_visible_child_name(font)
+        self.axis_lists.set_visible_child_name(font)
+
+    def _get_sample_room(self) -> int:
+        return (
+            self.container.get_allocated_width()
+            - self.picker.get_allocated_width()
+            - PREVIEW_SPACING
+        )
+
+    def _fit_visible_sample(self) -> bool:
+        self.fonts[self.samples.get_visible_child_name()].fit_sample()
+        return False
+
+
+class FontAxisControls:
+    def __init__(self, font: Font, text: str, get_room: Callable[[], int]):
+        self.axes = FONT_AXES[font]
+        self.get_room = get_room
+        self.sample_size = FONT_SAMPLE_SIZE
+        self.is_height_held = False
+        self.is_linked = False
+        self.sample = VariableFontLabel(
+            text, font_family=font, font_size=FONT_SAMPLE_SIZE, v_expand=True
+        )
+        labels = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+        self.scales = {}
+        axis_rows = []
+        for axis in self.axes:
+            row, self.scales[axis.tag] = create_axis_row(axis, self._apply, labels)
+            axis_rows.append(row)
+        self._apply()
+
+        link_row = self._create_link_row(labels, axis_rows)
+        self.axis_list = LayoutBuilder.settings_list(
+            [link_row, *axis_rows], lambda row: row
+        )
+
+    def _create_link_row(self, labels: Gtk.SizeGroup, axis_rows: list) -> Box:
+        self.master = AnimatedScale(
             name="control-slider-mui",
             style_classes=["variation-scale"],
             orientation="h",
+            h_expand=True,
+            increments=(1, 1),
             min_value=0,
             max_value=100,
-            increments=(1, 1),
-            h_expand=True,
+            value=50,
         )
-        self.master_scale.set_value(0)
-        cut_slider_gap(self.master_scale)
+        self.master.set_round_digits(0)
+        cut_slider_gap(self.master)
+        self.master.connect("value-changed", lambda *_: self._apply_master())
 
-        if self._update_font:
-            self.master_scale.connect("value-changed", self._update_font)
+        switch = Gtk.Switch(name="matugen-switcher", valign=Gtk.Align.CENTER)
+        switch.connect(
+            "notify::active", lambda s, _p: self._link(s.get_active(), axis_rows)
+        )
+        self._link(False, axis_rows)
 
-        box.pack_start(
-            Box(
-                spacing=14,
-                children=[
-                    Box(
-                        spacing=10,
-                        children=[
-                            Label(
-                                style_classes=["variation-type-label"], label="master"
-                            ),
-                            lock_switch,
-                        ],
-                    ),
-                    self.master_scale,
-                ],
-            ),
-            False,
-            False,
-            0,
+        title = Label(label="Link axes", h_align="start")
+        title.set_xalign(0)
+        labels.add_widget(title)
+        return Box(
+            style_classes=["settings-item", "settings-row"],
+            spacing=10,
+            children=[title, self.master, switch],
         )
 
-        box.pack_start(
-            Label(
-                label="Variations",
-                style_classes="section-subheading",
-                style="margin: 4px 0;",
-                h_align="start",
-                h_expand=True,
-            ),
-            False,
-            False,
-            0,
-        )
+    def _link(self, is_linked: bool, axis_rows: list):
+        self.is_linked = is_linked
+        set_enabled(self.master, is_linked)
+        for row in axis_rows:
+            set_enabled(row, not is_linked)
+        if is_linked:
+            self._apply_master()
 
-        self.create_sliders(box, self.SLIDER_CONFIGS, self._update_font)
-
-        self.bind_group_toggle(lock_switch, self.scales.values())
-
-        self.container = LayoutBuilder.section("Font Variation Demo", box)
-
-    def _toggle_lock(self, switch, pspec):
-        self.locked = switch.get_active()
-        self._update_font(None)
-
-    def _update_font(self, widget):
-        if self._updating:
+    def _apply_master(self):
+        if not self.is_linked:
             return
+        share = self.master.get_value() / 100
+        for axis in self.axes:
+            position = 1 - share if axis.is_reversed else share
+            value = axis.min_val + position * (axis.max_val - axis.min_val)
+            self.scales[axis.tag].set_value(value)
 
-        if self.locked:
-            self._apply_master_control()
-
-        values = self.get_slider_values()
-        self.font_label.set_variations(
-            wght=int(values["wght"]),
-            GRAD=int(values["GRAD"]),
-            opsz=int(values["OPSZ"]),
-            wdth=int(values["wdth"]),
-            ital=int(values["ital"]),
-            slnt=int(values["slnt"]),
-            XTRA=int(values["XTRA"]),
+    def _apply(self):
+        self.sample.set_variations(
+            **{tag: int(scale.get_value()) for tag, scale in self.scales.items()}
         )
+        self.fit_sample()
 
-    def _apply_master_control(self):
-        master_val = self.master_scale.get_value()
+    def fit_sample(self):
+        if not self.sample.get_mapped():
+            return
+        # wide axes would push the page wider, so shrink to the room left
+        room = self.get_room()
+        width, _ = self.sample.get_layout().get_pixel_size()
+        if room <= 0 or not width:
+            return
+        if not self.is_height_held:
+            # a shrunk sample would pull the rows up mid-drag
+            self.sample.set_size_request(-1, self.sample.get_allocated_height())
+            self.is_height_held = True
+        fitted = min(FONT_SAMPLE_SIZE, int(self.sample_size * room / width))
+        if fitted != self.sample_size:
+            self.sample_size = fitted
+            self.sample.set_font_size(fitted)
 
-        updates = {
-            "wght": self._scale_value(master_val, "wght"),
-            "GRAD": self._scale_value(master_val, "GRAD"),
-            "OPSZ": self._scale_value(100 - master_val, "OPSZ"),
-            "wdth": self._scale_value(master_val, "wdth"),
-            "slnt": self._scale_value(100 - master_val, "slnt"),
-            "XTRA": self._scale_value(master_val, "XTRA"),
-        }
 
-        self.batch_update_sliders(updates)
+def create_preview(
+    sample: Gtk.Widget, picker: Gtk.Widget, orientation: str = "v"
+) -> Box:
+    sample.set_hexpand(True)
+    return Box(
+        orientation=orientation,
+        spacing=PREVIEW_SPACING,
+        children=[sample, picker],
+    )
 
-    def _scale_value(self, master_val, scale_name):
-        scale = self.scales[scale_name]
-        return int(
-            scale.min_value + master_val * (scale.max_value - scale.min_value) / 100
-        )
 
-    def bind_group_toggle(self, switch, targets):
-        def apply(active):
-            self.master_scale.set_sensitive(not active)
-            self.master_scale.set_opacity(1.0 if not active else 0.4)
-            for w in targets:
-                w.set_sensitive(active)
-                w.set_opacity(1.0 if active else 0.4)
+def create_axis_row(
+    axis: Axis, on_changed: Callable, labels: Gtk.SizeGroup
+) -> tuple[Box, AnimatedScale]:
+    is_fractional = axis.step < 1
+    title = Label(label=axis.name, h_align="start")
+    title.set_xalign(0)
+    labels.add_widget(title)
+    value_label = Label(style_classes="slider-value-label")
+    value_label.set_xalign(1)
+    value_label.set_width_chars(4)
 
-        apply(not switch.get_active())
-        switch.connect("notify::active", lambda s, _p: apply(not s.get_active()))
+    scale = AnimatedScale(
+        name="control-slider-mui",
+        style_classes=["variation-scale"],
+        orientation="h",
+        h_expand=True,
+        increments=(axis.step, axis.step),
+        min_value=axis.min_val,
+        max_value=axis.max_val,
+        value=axis.default,
+    )
+    scale.set_round_digits(1 if is_fractional else 0)
+    cut_slider_gap(scale)
+
+    def show_value(*_):
+        value = scale.get_value()
+        value_label.set_label(f"{value:.1f}" if is_fractional else f"{round(value)}")
+
+    def on_value_changed(*_):
+        show_value()
+        on_changed()
+
+    scale.connect("value-changed", on_value_changed)
+    show_value()
+
+    text = Box(
+        orientation="v",
+        v_align="center",
+        children=[
+            title,
+            Label(label=axis.tag, style_classes="module-hint", h_align="start"),
+        ],
+    )
+    row = Box(
+        style_classes=["settings-item", "settings-row"],
+        spacing=10,
+        children=[text, scale, value_label],
+    )
+    return row, scale

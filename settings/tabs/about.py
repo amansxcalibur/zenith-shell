@@ -28,7 +28,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
 REPOSITORY_URL = "https://github.com/amansxcalibur/zenith-shell"
-TAGLINE = "A SOSS shell for i3wm, sway and Hyprland, crafted using fabric."
+TAGLINE = "A SOSS shell for i3wm, Sway and Hyprland, crafted using Fabric"
 UNRELEASED_VERSION = "v0.0.0"
 
 
@@ -44,6 +44,15 @@ def _git(*args: str) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     return result.stdout.strip() or None if result.returncode == 0 else None
+
+
+def get_commit_label() -> str:
+    # versions are labels, not tags, so describe would count from a stale tag
+    commit = _git("rev-parse", "--short", "HEAD")
+    if commit is None:
+        return "unknown"
+    is_modified = _git("diff", "--shortstat", "HEAD") is not None
+    return f"{commit} · modified" if is_modified else commit
 
 
 @lru_cache(maxsize=1)
@@ -138,7 +147,7 @@ class AboutTab(BaseWidget):
                     [
                         (
                             "Commit",
-                            _git("describe", "--always", "--dirty") or "unknown",
+                            get_commit_label(),
                         ),
                         (
                             "Last updated",

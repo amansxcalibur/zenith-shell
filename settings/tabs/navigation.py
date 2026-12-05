@@ -17,7 +17,6 @@ from config.bindings import (
     find_keybinding_conflicts,
 )
 
-from utils.cursor import add_hover_cursor
 from utils.helpers import format_accel_to_keybind
 
 from widgets.variable_font_label import VariableIconLabel
@@ -122,18 +121,15 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         current = get_mod_choice(state.get(["bindings", "mod"]))
         buttons = Box(spacing=4)
         for index, mod in enumerate(MOD_CHOICES):
-            btn = Button(
-                name="settings-button-group-btn",
-                child=Box(children=Label(label=mod)),
-                on_clicked=lambda b, m=mod: self._on_mod_clicked(m, buttons, b),
+            button = LayoutBuilder.group_button(
+                Label(label=mod),
+                lambda b, m=mod: self._on_mod_clicked(m, b),
+                index,
+                len(MOD_CHOICES),
             )
-            if index == 0:
-                btn.add_style_class("first")
-            if index == len(MOD_CHOICES) - 1:
-                btn.add_style_class("last")
             if mod == current:
-                btn.add_style_class("active")
-            buttons.add(add_hover_cursor(btn))
+                button.add_style_class("active")
+            buttons.add(button)
 
         return Box(
             style_classes=["settings-item", "settings-row"],
@@ -161,10 +157,8 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
             ],
         )
 
-    def _on_mod_clicked(self, mod, buttons, clicked):
-        for btn in buttons.get_children():
-            btn.remove_style_class("active")
-        clicked.add_style_class("active")
+    def _on_mod_clicked(self, mod, button):
+        LayoutBuilder.set_active(button)
         state.update(["bindings", "mod"], mod)
         self._refresh_conflicts()
 

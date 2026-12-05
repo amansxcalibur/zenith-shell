@@ -203,11 +203,15 @@ def format_accel_to_keybind(accel_name: str) -> str:
 def bind_group_toggle(switch, targets):
     def apply(active):
         for w in targets:
-            w.set_sensitive(active)
-            w.set_opacity(1.0 if active else 0.4)
+            set_enabled(w, active)
 
     apply(switch.get_active())
     switch.connect("notify::active", lambda s, _p: apply(s.get_active()))
+
+
+def set_enabled(widget, is_enabled: bool):
+    widget.set_sensitive(is_enabled)
+    widget.set_opacity(1.0 if is_enabled else 0.4)
 
 
 def get_absolute_wayland_widget_position(widget):
@@ -256,3 +260,10 @@ def get_absolute_wayland_widget_position(widget):
         win_y = geo.y + (geo.height - win_h) // 2
 
     return True, win_x, win_y
+
+
+def get_display_path(path: str) -> str:
+    home = os.path.expanduser("~")
+    if path.startswith(home + os.sep):
+        return "~" + path[len(home) :]
+    return path

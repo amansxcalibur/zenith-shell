@@ -501,6 +501,7 @@
 .glass #settings-header,
 .glass #settings-tab,
 .glass #module-drop-box,
+.glass #dock-preview-frame,
 .glass #wm-preview {
   background-color: transparent;
 }
@@ -510,6 +511,7 @@
 }
 
 .glass #module-drop-box,
+.glass #dock-preview-frame,
 .glass #wm-preview {
   border-color: var(--glass-edge);
 }
@@ -518,6 +520,16 @@
 .glass #control-slider-mui.variation-scale slider,
 .glass #control-slider-mui.variation-scale:hover slider {
   box-shadow: none;
+}
+
+.glass #location-panel > box > #panel-row,
+.glass #location-panel #panel-row.landing {
+  background-color: var(--glass-pane);
+}
+
+/* the open panel floats over the rows */
+.glass #location-panel.expanded {
+  background-color: var(--glass-tint);
 }
 
 .glass #settings-stack-container,
