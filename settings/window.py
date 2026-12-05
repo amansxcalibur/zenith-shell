@@ -4,7 +4,6 @@ from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 from fabric.widgets.stack import Stack
 from fabric.widgets.button import Button
-from fabric.widgets.scrolledwindow import ScrolledWindow
 from fabric.utils.helpers import exec_shell_command_async
 
 from config.info import IS_WAYLAND, CONFIG_FILE, SHELL_NAME
@@ -25,6 +24,7 @@ from utils.helpers import format_accel_to_keybind
 from widgets.max_width_box import MaxWidthBox
 from widgets.fading_scrolled_window import FadingScrolledWindow
 from widgets.glass_well import cut_page_out_of_well, fit_wm_corners
+from widgets.elastic.elastic_scrolled_window import ElasticScrolledWindow
 from widgets.variable_font_label import VariableIconLabel, VariableFontLabel
 from widgets.shapes.expressive.morphing_shapes import AnimateShapeMorph
 
@@ -254,7 +254,7 @@ class SettingsWindow(Window):
         menu_box = self._create_sidebar()
         content_box.add(menu_box)
 
-        self.scrollable_window = ScrolledWindow(
+        self.scrollable_window = ElasticScrolledWindow(
             child=MaxWidthBox(PAGE_WIDTH, h_align="center", children=self.stack),
             h_expand=True,
             min_content_size=(-1, 685),

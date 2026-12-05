@@ -439,6 +439,7 @@ class LauncherTab(BaseWidget, SectionBuilderMixin):
 
 
 class ShortcutButton(Button, Service):
+    # from xkbcommon-keysyms.h
     MODIFIER_KEYVALS: ClassVar = {
         # Standard
         Gdk.KEY_Shift_L,
