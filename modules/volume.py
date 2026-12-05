@@ -79,6 +79,7 @@ class MicSlider(BaseAudioSlider):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.mute_style = "mic-off"
+        self.add_style_class("mic")
         self.volume_service.connect("mic-volume-changed", self.on_value_changed)
 
 
