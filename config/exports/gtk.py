@@ -125,13 +125,20 @@ def render_gtk3_file_chooser(
     bright, on_bright = (
         ("surface-bright", "on-surface") if is_dark else ("primary", "on-primary")
     )
+    # light mirrors the settings window
+    frame, well = (
+        ("surface", "shadow")
+        if is_dark
+        else ("surface-container-high", "true-surface-bright")
+    )
     palette = {
         **palette,
-        "well": palette.get("shadow" if is_dark else "surface-semi-bright", ""),
+        "surface": palette.get(frame, ""),
+        "well": palette.get(well, ""),
         "button": palette.get("surface-semi-bright", ""),
         "button-bright": palette.get(bright, ""),
         "on-button-bright": palette.get(on_bright, ""),
-        "pane": palette.get("surface", ""),
+        "pane": palette.get(frame, ""),
     }
     if is_glass:
         palette.update(get_gtk3_glass_colors(palette))

@@ -7,9 +7,9 @@
   --surface-dim: {{colors.surface_dim.light.hex}};
   --surface-dull: {{colors.surface_container_low.light.hex}};
   --surface: {{colors.surface.light.hex}};
-  --surface-bright: {{colors.outline_variant.light.hex | lighten: -14.0}};
+  --surface-bright: {{colors.outline_variant.light.hex}};
   --true-surface-bright: {{colors.surface_container_lowest.light.hex}};
-  --surface-semi-bright: {{colors.secondary_fixed_dim.light.hex}};
+  --surface-semi-bright: {{colors.surface_bright.light.hex}};
 
   --surface-container-lowest: {{colors.surface_container_lowest.light.hex}};
   --surface-container-low: {{colors.surface_container_low.light.hex}};
@@ -28,7 +28,7 @@
   --glass-tint: var(--surface-dim);
   --glass-well: alpha(var(--shadow), 0.45);
 
-  --primary: {{colors.primary.light.hex | set_saturation: 50.0 | lighten: -5.0}};
+  --primary: {{colors.on_surface_variant.light.hex | lighten: 9.0}};
   --on-primary: {{colors.on_primary.light.hex}};
   --primary-container: {{colors.primary_container.light.hex}};
   --on-primary-container: {{colors.on_primary_container.light.hex}};
@@ -65,7 +65,7 @@
   --inverse-on-surface: {{colors.inverse_on_surface.light.hex}};
   --inverse-primary: {{colors.inverse_primary.light.hex}};
 
-  --shadow: {{colors.secondary_fixed.light.hex}};
+  --shadow: {{colors.surface_container_highest.light.hex}};
   --scrim: {{colors.scrim.light.hex}};
 
   --red: {{colors.red.light.hex}};

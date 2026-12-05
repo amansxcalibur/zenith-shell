@@ -229,6 +229,7 @@
 
 .file-chooser-dialog.light {
   color: var(--foreground);
+  background-color: var(--surface-container-high);
 }
 
 filechooser {
@@ -245,6 +246,9 @@ dialog.wayland:not(.glass) {
   background-color: transparent;
   background-image: linear-gradient(var(--surface), var(--surface));
 }
+dialog.wayland.light:not(.glass) {
+  background-image: linear-gradient(var(--surface-container-high), var(--surface-container-high));
+}
 
 filechooser>box {
   background-color: var(--shadow);
@@ -253,12 +257,15 @@ filechooser>box {
 }
 
 .light filechooser>box {
-  background-color: var(--surface-semi-bright);
+  background-color: var(--true-surface-bright);
 }
 
 filechooser paned>box {
   background-color: var(--surface);
   border-radius: 20px;
+}
+.light filechooser paned>box {
+  background-color: var(--surface-container-high);
 }
 
 /* sidebar */
@@ -294,7 +301,7 @@ filechooser .sidebar {
 }
 
 .light #pathbarbox {
-  background-color: var(--surface-semi-bright);
+  background-color: var(--true-surface-bright);
 }
 
 /* Pathbar Buttons */
@@ -317,7 +324,7 @@ pathbar button:hover,
 }
 
 .light .path-bar>.toggle {
-  background-color: var(--surface);
+  background-color: var(--surface-container-high);
 }
 
 .path-bar>.toggle:hover {

@@ -353,7 +353,7 @@
 }
 
 .light #notif-expressive-shape-container {
-  color: var(--surface-dull);
+  color: var(--surface-bright);
 }
 
 #img-expander.contract {

@@ -12,6 +12,11 @@
 .light #settings {
   color: var(--foreground);
 }
+.light #settings,
+.light #settings-header,
+.light #settings-stack-container {
+  background-color: var(--surface-container-high);
+}
 
 #settings-header {
   border-radius: 25px 25px 0px 0px;
@@ -54,7 +59,7 @@
 }
 
 .light .settings-option-btn:hover {
-  background-color: alpha(var(--surface-semi-bright), 0.65);
+  background-color: alpha(var(--surface-container-highest), 0.65);
 }
 
 .settings-option-btn.checked {
@@ -62,7 +67,7 @@
   border-radius: 25px;
 }
 .light .settings-option-btn.checked {
-  background-color: var(--surface-semi-bright);
+  background-color: var(--surface-container-highest);
 }
 
 /* .settings-option-btn.checked > * > * {
@@ -263,7 +268,7 @@
 }
 
 .light #version-pill.checked {
-  background-color: var(--surface-semi-bright);
+  background-color: var(--surface-container-highest);
 }
 
 #zenith-logo {
@@ -368,19 +373,43 @@
 }
 
 #stepper-value {
-  background-color: var(--on-primary);
   border-radius: 5px;
   padding: 0px 16px;
   min-width: 56px;
 }
 
+/* same as the keybind pills */
+#settings-button-group-btn.stepper-btn,
+#stepper-value {
+  background-color: var(--surface-bright);
+}
+#settings-button-group-btn.stepper-btn:hover {
+  background-color: var(--on-primary);
+}
+.light:not(.glass) #settings-button-group-btn.stepper-btn,
+.light:not(.glass) #stepper-value {
+  background-color: var(--primary);
+}
+.light:not(.glass) #settings-button-group-btn.stepper-btn:hover {
+  background-color: var(--on-surface-variant);
+}
+.light:not(.glass) #settings-button-group-btn.stepper-btn label,
+.light:not(.glass) #stepper-value label,
+.light:not(.glass) #stepper-entry {
+  color: var(--on-primary);
+  caret-color: var(--on-primary);
+}
+
 #stepper-value.out-of-range,
+.light:not(.glass) #stepper-value.out-of-range,
 .glass #stepper-value.out-of-range {
   background-color: var(--error);
 }
 
 #stepper-value.out-of-range label,
-#stepper-value.out-of-range #stepper-entry {
+#stepper-value.out-of-range #stepper-entry,
+.light:not(.glass) #stepper-value.out-of-range label,
+.light:not(.glass) #stepper-value.out-of-range #stepper-entry {
   color: var(--on-error);
   caret-color: var(--on-error);
 }
