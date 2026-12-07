@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.4.1",
   "name": "endorsi",
   "notes": "This version is all about multi-WM support. Hyprland now joins i3wm, Sway & SwayFX."
 }
