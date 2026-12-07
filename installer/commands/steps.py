@@ -3,6 +3,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from collections.abc import Collection
 
 from installer.paths import (
     ASSETS_DIR,
@@ -16,6 +17,8 @@ from installer.paths import (
 )
 from installer.system import capture, download, have, run, venv_ok
 from installer.ui import SYM, ok, warn
+
+from wm.legacy import has_legacy_config
 
 
 FONTS = {
@@ -130,9 +133,14 @@ def step_completions() -> None:
     ok(f"Tab completion: {', '.join(installed) or 'no supported shell found'}")
 
 
-def step_bootstrap(wms: list[str], can_edit_user_wm_config: bool = False) -> None:
+def step_bootstrap(wms: list[str], editable_wms: Collection[str] = ()) -> None:
     """Write the config for each WM, whichever session the installer is running in."""
     for wm in wms:
+        can_edit = wm in editable_wms
+        is_moving = can_edit and has_legacy_config(wm)
+        label = (
+            f"Moving {wm} config to zenith.d" if is_moving else f"Writing {wm} config"
+        )
         env = os.environ.copy()
         env["PYTHONPATH"] = str(INSTALL_DIR)
         env["ZENITH_BOOTSTRAP_WM"] = wm
@@ -141,9 +149,9 @@ def step_bootstrap(wms: list[str], can_edit_user_wm_config: bool = False) -> Non
                 VENV_DIR / "bin" / "python",
                 "-m",
                 "config.bootstrap",
-                *(["--edit-user-wm-config"] if can_edit_user_wm_config else []),
+                *(["--edit-user-wm-config"] if can_edit else []),
             ],
             cwd=INSTALL_DIR,
             env=env,
-            label=f"Writing {wm} config",
+            label=label,
         )

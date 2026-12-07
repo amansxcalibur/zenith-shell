@@ -28,7 +28,7 @@ from wm.detect import has_autostart, needs_sync
 from wm.i3 import I3WM
 from wm.legacy import HEADER as LEGACY_HEADER
 
-from installer.commands import steps
+from installer.commands import steps, install
 
 I3_HOOK = "include zenith.d/*.conf"
 HYPR_START = 'hl.on("hyprland.start", function() hl.exec_cmd("zenith-shell") end)'
@@ -293,12 +293,44 @@ class HyprlandConfigTests(TempHome):
 
 
 class InstallerHandoffTests(TempHome):
-    def test_step_bootstrap_only_passes_the_flag_when_asked(self):
-        for allowed in (False, True):
-            with self.subTest(allowed=allowed), mock.patch.object(steps, "run") as run:
-                steps.step_bootstrap(["i3"], can_edit_user_wm_config=allowed)
-                cmd = [str(part) for part in run.call_args.args[0]]
-                self.assertEqual("--edit-user-wm-config" in cmd, allowed)
+    def test_step_bootstrap_only_passes_the_flag_to_editable_wms(self):
+        with mock.patch.object(steps, "run") as run:
+            steps.step_bootstrap(["i3", "sway"], editable_wms=["sway"])
+        flags = {
+            call.kwargs["env"]["ZENITH_BOOTSTRAP_WM"]: "--edit-user-wm-config"
+            in [str(part) for part in call.args[0]]
+            for call in run.call_args_list
+        }
+        self.assertEqual(flags, {"i3": False, "sway": True})
+
+    def test_step_bootstrap_says_when_it_moves_a_legacy_config(self):
+        sway = self.make_wm(SwayWM)
+        old_dir = sway.config_dir / "conf.d"
+        old_dir.mkdir()
+        (old_dir / "general.conf").write_text(f"{LEGACY_HEADER}\nstuff\n")
+        for editable, label in (
+            ([], "Writing sway config"),
+            (["sway"], "Moving sway config to zenith.d"),
+        ):
+            with self.subTest(editable=editable), mock.patch.object(steps, "run") as run:
+                steps.step_bootstrap(["sway"], editable_wms=editable)
+                self.assertEqual(run.call_args.kwargs["label"], label)
+
+    def test_install_and_sync_may_edit_every_wm(self):
+        for command in ("install", "sync"):
+            with self.subTest(command=command):
+                self.assertEqual(
+                    install.get_editable_wms(command, ["i3", "sway"]), ["i3", "sway"]
+                )
+
+    def test_update_only_edits_wms_with_legacy_leftovers(self):
+        i3, sway = self.make_wm(I3WM), self.make_wm(SwayWM)
+        i3.config_path.write_text("# my own config\n")
+        old_dir = sway.config_dir / "conf.d"
+        old_dir.mkdir()
+        (old_dir / "general.conf").write_text(f"{LEGACY_HEADER}\nstuff\n")
+        sway.config_path.write_text(f"include {old_dir}/*.conf\n")
+        self.assertEqual(install.get_editable_wms("update", ["i3", "sway"]), ["sway"])
 
     def test_bootstrap_entry_point_respects_the_flag(self):
         config = self.home / ".config/i3/config"

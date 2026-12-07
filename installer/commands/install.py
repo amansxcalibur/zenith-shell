@@ -31,7 +31,8 @@ from installer.ui import (
 )
 from installer.wm import report_keybinding_conflicts, resolve_wms
 
-from wm.detect import needs_sync
+from wm.legacy import has_legacy_config
+from wm.detect import has_autostart, needs_sync
 
 
 LOGO = r"""
@@ -209,15 +210,12 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
         ]
     elif configure and not venv_ok():  # bootstrap runs inside the virtualenv
         steps.append(("Python environment", lambda _: step_python_env(backend)))
+    editable = get_editable_wms(command, configure)
     if configure:
-        # update never edits their config, only our own files
-        can_edit_user_wm_config = command in ("install", "sync")
         steps.append(
             (
                 "Window manager config",
-                lambda _: step_bootstrap(
-                    configure, can_edit_user_wm_config=can_edit_user_wm_config
-                ),
+                lambda _: step_bootstrap(configure, editable_wms=editable),
             )
         )
 
@@ -228,6 +226,11 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
         warn(
             f"{wm} is not installed, so its config was skipped. Install it, then run: zenith-shell setup sync --wm {wm}"
         )
+    for wm in configure:
+        if wm not in editable and not has_autostart(wm):
+            warn(
+                f"Your {wm} config doesn't include zenith.d. To fix it, run: zenith-shell setup sync --wm {wm}"
+            )
 
     if command == "sync" and not plan.needs_work and not configure:
         save_state(wms, backend.name)
@@ -272,3 +275,10 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
         notices(plan)
         info(f"Switched window manager later? Run: {BOLD}zenith-shell setup sync{NC}")
     return report_keybinding_conflicts(wms)
+
+
+def get_editable_wms(command: str, wms: list[str]) -> list[str]:
+    if command in ("install", "sync"):
+        return wms
+    # update leaves their config alone, but clears out what old installs left in it
+    return [wm for wm in wms if has_legacy_config(wm)]
