@@ -1,7 +1,7 @@
 #dashboard {
   background-color: var(--shadow);
   border-radius: 25px;
-  padding: 10px 13px 13px;
+  padding: 12px;
 }
 
 .tile {

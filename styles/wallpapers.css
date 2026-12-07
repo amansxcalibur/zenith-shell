@@ -200,15 +200,15 @@
 
 #scrolled-window scrollbar {
   border-radius: 10px;
-  background-color: var(--surface);
-  margin-left: 6px;
+  background-color: var(--surface-semi-bright);
+  margin-left: 10px;
   padding: 4px;
   margin-top: 12px;
   /* to balance padding after viewport clipping */
 }
 
 .light #scrolled-window scrollbar {
-  background-color: var(--surface-semi-bright);
+  background-color: var(--true-surface-bright);
 }
 
 #scrolled-window slider {
@@ -249,4 +249,22 @@
 
 #wallpaper-dir-shape {
   color: var(--primary);
+}
+#wallpaper-recent-flowbox {
+  padding-top: 12px;
+}
+
+#wallpaper-recent-divider {
+  min-height: 2px;
+  margin: 10px 4px 0 4px;
+  border-radius: 1px;
+  background-color: var(--surface-semi-bright);
+}
+
+.light #wallpaper-recent-divider {
+  background-color: var(--true-surface-bright);
+}
+
+.sectioned #wallpaper-flowbox {
+  padding-top: 10px;
 }

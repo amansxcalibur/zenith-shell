@@ -58,6 +58,7 @@ WP_CACHE = Path(CACHE_DIR) / "wallpapers"
 WP_THUMBS_DIR = WP_CACHE / "thumbs"
 WP_PREVIEW_DIR = WP_CACHE / "previews"
 WP_HISTORY = Path(CACHE_DIR) / "current_wallpaper.txt"
+WP_RECENT = Path(CACHE_DIR) / "recent_wallpapers.txt"
 WP_PREVIEW_FILE = WP_PREVIEW_DIR / "low_rez.png"
 WP_PREVIEW_TEMP = WP_PREVIEW_DIR / "low_rez.tmp.png"
 
@@ -117,6 +118,19 @@ def get_session_swaybg_pids() -> list[int]:
 def save_wallpaper_history(full_path: str) -> None:
     WP_HISTORY.parent.mkdir(parents=True, exist_ok=True)
     WP_HISTORY.write_text(full_path)
+
+
+def load_recent_wallpapers() -> list[str]:
+    try:
+        lines = WP_RECENT.read_text().splitlines()
+    except OSError:
+        return []
+    return [path for path in lines if path and os.path.isfile(path)]
+
+
+def save_recent_wallpapers(paths: list[str]) -> None:
+    WP_RECENT.parent.mkdir(parents=True, exist_ok=True)
+    WP_RECENT.write_text("\n".join(paths))
 
 
 class WallpaperService(Service):
@@ -268,6 +282,7 @@ class WallpaperService(Service):
 class WallpaperSelector(Box):
     COLUMNS: int = 7
     IMG_THUMB_SIZE: int = 96
+    GRID_SPACING: int = 5
     # ignores CapsLock, NumLock, etc.
     _CORE_MODS = (
         Gdk.ModifierType.SHIFT_MASK
@@ -294,6 +309,9 @@ class WallpaperSelector(Box):
         # so get_children() order == display order.
         self._children: dict[str, Gtk.FlowBoxChild] = {}
         self._names: list[str] = []
+        # newest first, current wallpaper included
+        self._recent: list[str] = load_recent_wallpapers()
+        self._recent_generation = 0
 
         self._build_viewport()
         self._build_header()
@@ -304,24 +322,24 @@ class WallpaperSelector(Box):
         self.show_all()
         self.search_entry.connect("map", lambda *_: self.reset_search())
         self._refresh_dir_state()
+        self._rebuild_recent()
 
     def _build_viewport(self):
-        vp = self.viewport = Gtk.FlowBox()
-        vp.set_name("wallpaper-flowbox")
-        vp.set_selection_mode(Gtk.SelectionMode.SINGLE)
-        vp.set_activate_on_single_click(True)
-        vp.set_column_spacing(5)
-        vp.set_row_spacing(5)
-        vp.set_homogeneous(True)
-        vp.set_max_children_per_line(self.COLUMNS)
-        vp.set_min_children_per_line(self.COLUMNS)
-        vp.set_vexpand(False)
-        vp.set_halign(Gtk.Align.START)
-        vp.set_valign(Gtk.Align.START)
-        # focus stays in the search entry, selection is driven by code
-        vp.set_can_focus(False)
-        vp.set_filter_func(self._filter_func)
-        vp.connect("child-activated", self.on_wallpaper_selected)
+        self.viewport = self._build_flowbox()
+        self.viewport.set_filter_func(self._filter_func)
+        self.recent_box = self._build_flowbox()
+        self.recent_box.set_no_show_all(True)
+        self.recent_box.set_name("wallpaper-recent-flowbox")
+
+        self.recent_divider = Box(name="wallpaper-recent-divider")
+        self.recent_divider.set_no_show_all(True)
+        self.grid_box = Box(
+            orientation="v",
+            children=[self.recent_box, self.recent_divider, self.viewport],
+        )
+        self._set_recent_visible(False)
+        cell = self.IMG_THUMB_SIZE + self.GRID_SPACING
+        self.grid_box.set_size_request(self.COLUMNS * cell - self.GRID_SPACING, -1)
 
         self.scrolled_window = ScrolledWindow(
             name="scrolled-window",
@@ -330,7 +348,7 @@ class WallpaperSelector(Box):
             style_classes="launcher",
             min_content_size=(5, 5),
             max_content_size=(5, 5),
-            child=vp,
+            child=self.grid_box,
             h_scrollbar_policy="never",
         )
         # automatic keeps the scrollbar's width even while it's hidden
@@ -339,11 +357,38 @@ class WallpaperSelector(Box):
         )
         self._fit_scrollbar(self.scrolled_window.get_vadjustment())
 
+    def _build_flowbox(self) -> Gtk.FlowBox:
+        box = Gtk.FlowBox()
+        box.set_name("wallpaper-flowbox")
+        box.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        box.set_activate_on_single_click(True)
+        box.set_column_spacing(self.GRID_SPACING)
+        box.set_row_spacing(self.GRID_SPACING)
+        box.set_homogeneous(True)
+        box.set_max_children_per_line(self.COLUMNS)
+        box.set_min_children_per_line(self.COLUMNS)
+        box.set_vexpand(False)
+        box.set_halign(Gtk.Align.START)
+        box.set_valign(Gtk.Align.START)
+        box.set_can_focus(False)
+        box.connect("child-activated", self.on_wallpaper_selected)
+        return box
+
+    def _set_recent_visible(self, visible: bool):
+        for widget in (self.recent_box, self.recent_divider):
+            widget.set_visible(visible)
+        ctx = self.grid_box.get_style_context()
+        (ctx.add_class if visible else ctx.remove_class)("sectioned")
+
     def _fit_scrollbar(self, adjustment: Gtk.Adjustment):
+        GLib.idle_add(self._apply_scrollbar_policy, adjustment)
+
+    def _apply_scrollbar_policy(self, adjustment: Gtk.Adjustment) -> bool:
         can_scroll = adjustment.get_upper() > adjustment.get_page_size()
         policy = Gtk.PolicyType.AUTOMATIC if can_scroll else Gtk.PolicyType.EXTERNAL
         if self.scrolled_window.get_policy()[1] != policy:
             self.scrolled_window.set_policy(Gtk.PolicyType.NEVER, policy)
+        return False
 
     def _build_header(self):
         self.search_entry = Entry(
@@ -694,26 +739,30 @@ class WallpaperSelector(Box):
         """Worker thread. Does all disk IO, hands bytes to the UI thread."""
         generation = self._scan_generation if generation is None else generation
         try:
-            src = os.path.join(config.WALLPAPERS_DIR, file_name)
-            cache = get_thumbnail_cache_path(src)
-            # regenerate when missing or older than the source
-            if not cache.exists() or cache.stat().st_mtime < os.path.getmtime(src):
-                self._write_thumbnail(src, cache)
-            image_bytes = cache.read_bytes()
+            image_bytes = self._read_thumbnail(
+                os.path.join(config.WALLPAPERS_DIR, file_name)
+            )
         except Exception as e:
             logger.error(f"Thumbnail task failed for {file_name}: {e}")
             return
         GLib.idle_add(self._add_thumbnail_to_ui, file_name, image_bytes, generation)
 
-    @staticmethod
-    def _prune_thumbnails(files: list[str]):
-        """Drop cached thumbnails with no file in the current folder maps to (edited,
-        deleted, or from another folder). The cache key is path + mtime."""
+    @classmethod
+    def _read_thumbnail(cls, src: str) -> bytes:
+        cache = get_thumbnail_cache_path(src)
+        # regenerate when missing or older than the source
+        if not cache.exists() or cache.stat().st_mtime < os.path.getmtime(src):
+            cls._write_thumbnail(src, cache)
+        return cache.read_bytes()
+
+    def _prune_thumbnails(self, files: list[str]):
+        """Drop cached thumbnails no file in the current folder or the recent list
+        maps to (edited, deleted, or from another folder). The cache key is path + mtime."""
+        sources = [os.path.join(config.WALLPAPERS_DIR, f) for f in files]
         keep = set()
-        for file_name in files:
+        for src in sources + list(self._recent):
             try:
-                src = os.path.join(config.WALLPAPERS_DIR, file_name)
-                keep.add(get_thumbnail_cache_path(src).name)
+                keep.add(get_thumbnail_cache_path(Path(src)).name)
             except OSError:
                 continue
         removed = 0
@@ -734,16 +783,14 @@ class WallpaperSelector(Box):
     def _add_thumbnail_to_ui(self, file_name, image_bytes, generation):
         if generation != self._scan_generation:
             return False
-        try:
-            stream = Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(image_bytes))
-            pixbuf = GdkPixbuf.Pixbuf.new_from_stream(stream, None)
-        except GLib.Error as e:
-            logger.error(f"Error creating pixbuf for {file_name}: {e}")
+        pixbuf = self._pixbuf_from_bytes(image_bytes, file_name)
+        if pixbuf is None:
             return False
 
         self._remove_child(file_name)  # file changed on disk: replace, don't duplicate
+        full_path = self._full_path(file_name)
         child = self._create_flowbox_child(
-            pixbuf, file_name, is_current=self._is_current(file_name)
+            pixbuf, full_path, is_current=self._is_current(full_path)
         )
         # sorted insert: threads finish in arbitrary order
         pos = bisect.bisect(self._names, file_name)
@@ -755,12 +802,61 @@ class WallpaperSelector(Box):
         self._ensure_selection()
         return False
 
+    @staticmethod
+    def _pixbuf_from_bytes(image_bytes: bytes, name: str):
+        try:
+            stream = Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(image_bytes))
+            return GdkPixbuf.Pixbuf.new_from_stream(stream, None)
+        except GLib.Error as e:
+            logger.error(f"Error creating pixbuf for {name}: {e}")
+            return None
+
     def _remove_child(self, file_name: str):
         child = self._children.pop(file_name, None)
         if child is None:
             return
         self._names.remove(file_name)
         self.viewport.remove(child)
+
+    def _rebuild_recent(self):
+        self._recent_generation += 1
+        self.executor.submit(
+            self._load_recent_thumbnails, list(self._recent), self._recent_generation
+        )
+
+    def _load_recent_thumbnails(self, paths: list[str], generation: int):
+        loaded = []
+        for path in paths:
+            try:
+                loaded.append((path, self._read_thumbnail(path)))
+            except Exception as e:
+                logger.error(f"Recent thumbnail failed for {path}: {e}")
+        GLib.idle_add(self._add_recent_to_ui, loaded, generation)
+
+    def _add_recent_to_ui(self, loaded: list[tuple[str, bytes]], generation: int):
+        if generation != self._recent_generation:
+            return False
+        selected = self._selected_child()
+        # a recent pick moves to the front, so the cursor follows it there
+        follow = selected.full_path if selected in self._recent_children() else None
+        for child in self.recent_box.get_children():
+            self.recent_box.remove(child)
+        for path, image_bytes in loaded:
+            pixbuf = self._pixbuf_from_bytes(image_bytes, path)
+            if pixbuf is None:
+                continue
+            child = self._create_flowbox_child(
+                pixbuf, path, is_current=self._is_current(path)
+            )
+            self.recent_box.add(child)
+            child.show_all()
+        self._set_recent_visible(bool(loaded) and not self._query())
+        match = [c for c in self._recent_children() if c.full_path == follow]
+        if match:
+            self._select(match[0])
+        else:
+            self._ensure_selection()
+        return False
 
     def setup_file_monitor(self):
         if not os.path.isdir(config.WALLPAPERS_DIR):
@@ -811,7 +907,7 @@ class WallpaperSelector(Box):
         badge.set_visible(False)
         return badge
 
-    def _create_flowbox_child(self, pixbuf, file_name, is_current=False):
+    def _create_flowbox_child(self, pixbuf, full_path, is_current=False):
         image = Gtk.Image.new_from_pixbuf(pixbuf)
         image.set_name("wallpaper-thumbnail")
         badge = self._build_badge()
@@ -825,7 +921,8 @@ class WallpaperSelector(Box):
         child.set_name("wallpaper-thumbnail-container")
         child.add(box)
         child.set_can_focus(False)
-        child.file_name = file_name
+        child.full_path = full_path
+        child.file_name = os.path.basename(full_path)
         child.badge = badge
         return child
 
@@ -839,34 +936,57 @@ class WallpaperSelector(Box):
         q = self._query()
         return [c for c in self.viewport.get_children() if q in c.file_name.lower()]
 
+    def _recent_children(self) -> list:
+        return self.recent_box.get_children() if self.recent_box.get_visible() else []
+
+    def _nav_children(self) -> list:
+        return self._recent_children() + self._visible_children()
+
+    def _selected_child(self):
+        for box in (self.recent_box, self.viewport):
+            if selected := box.get_selected_children():
+                return selected[0]
+        return None
+
     def _on_search_changed(self, entry, *_):
         self.close_switcher()
+        # searching is for the whole folder, the recent row just gets in the way
+        self._set_recent_visible(
+            bool(self.recent_box.get_children()) and not self._query()
+        )
         self.arrange_viewport()
 
     def arrange_viewport(self, *_):
         """Re-filter and select the first match. Filtering hides, never recreates."""
         self.viewport.invalidate_filter()
-        visible = self._visible_children()
-        if visible:
-            self._select(visible[0])
+        nav = self._nav_children()
+        if nav:
+            self._select(nav[0])
         else:
-            self.viewport.unselect_all()
+            self._unselect_all()
 
     def _ensure_selection(self):
         """Used while thumbnails stream in, so we don't clobber user navigation."""
-        if self.viewport.get_selected_children():
+        if self._selected_child():
             return
-        visible = self._visible_children()
-        if visible:
-            self.viewport.select_child(visible[0])
+        nav = self._nav_children()
+        if nav:
+            nav[0].get_parent().select_child(nav[0])
+
+    def _unselect_all(self, keep=None):
+        for box in (self.recent_box, self.viewport):
+            if box is not keep:
+                box.unselect_all()
 
     def _select(self, child):
-        self.viewport.select_child(child)
+        box = child.get_parent()
+        self._unselect_all(keep=box)
+        box.select_child(child)
         self._scroll_to(child)
 
     def _scroll_to(self, child):
         # scroll via the adjustment, no grab_focus() so focus stays in the entry
-        coords = child.translate_coordinates(self.viewport, 0, 0)
+        coords = child.translate_coordinates(self.grid_box, 0, 0)
         if coords is None:
             return
 
@@ -880,44 +1000,66 @@ class WallpaperSelector(Box):
         if panel := self.theme_switcher.open_panel:
             panel.move_cursor(dx, dy)
         else:
-            self._move_selection(dx + dy * self.COLUMNS)
+            self._move_selection(dx, dy)
 
-    def _move_selection(self, delta: int):
-        visible = self._visible_children()
-        if not visible:
+    def _move_selection(self, dx: int, dy: int):
+        recent, visible = self._recent_children(), self._visible_children()
+        nav = recent + visible
+        if not nav:
             return
-        selected = self.viewport.get_selected_children()
-        if not selected or selected[0] not in visible:
-            self._select(visible[0] if delta > 0 else visible[-1])
+        selected = self._selected_child()
+        if selected not in nav:
+            self._select(nav[0] if dx + dy > 0 else nav[-1])
             return
-        idx = visible.index(selected[0]) + delta
+        if dx:
+            idx = nav.index(selected) + dx
+            self._select(nav[max(0, min(idx, len(nav) - 1))])
+            return
+        # the recent row is one short-ish row, so up/down hop by column
+        if selected in recent:
+            col = recent.index(selected)
+            if dy > 0 and visible:
+                self._select(visible[min(col, len(visible) - 1)])
+            return
+        idx = visible.index(selected)
+        if dy < 0 and idx < self.COLUMNS and recent:
+            self._select(recent[min(idx, len(recent) - 1)])
+            return
+        idx += dy * self.COLUMNS
         self._select(visible[max(0, min(idx, len(visible) - 1))])
 
     def _activate_selected(self):
         if panel := self.theme_switcher.open_panel:
             panel.activate_cursor()
             return
-        selected = self.viewport.get_selected_children()
-        if selected:
-            self.on_wallpaper_selected(self.viewport, selected[0])
+        if selected := self._selected_child():
+            self.on_wallpaper_selected(selected.get_parent(), selected)
 
     @staticmethod
     def _full_path(file_name: str) -> str:
         return os.path.normpath(os.path.join(config.WALLPAPERS_DIR, file_name))
 
-    def _is_current(self, file_name: str) -> bool:
+    def _is_current(self, full_path: str) -> bool:
         # full path, so a same-named file in another folder isn't marked
         current = self._current_path or self.wallpaper_service.get_wallpaper_path()
-        return bool(current) and os.path.normpath(current) == self._full_path(file_name)
+        return bool(current) and os.path.normpath(current) == os.path.normpath(
+            full_path
+        )
 
     def on_wallpaper_selected(self, flowbox, child):
-        full_path = self._full_path(child.file_name)
+        full_path = child.full_path
         scheme = self.theme_switcher.scheme
+        if not os.path.isfile(full_path):
+            logger.warning(f"Wallpaper is gone: {full_path}")
+            return
+        self._unselect_all(keep=flowbox)
+        self._add_to_recent(full_path)
 
         self.wallpaper_service.apply_wallpaper(full_path)
         # preview before the lockscreen: it's what the user sees (player bg)
         self.wallpaper_service.queue_pick(
             partial(save_wallpaper_history, full_path),
+            partial(save_recent_wallpapers, list(self._recent)),
             partial(self.theme_service.generate_theme, full_path, scheme),
             partial(self._make_preview, full_path),
             partial(generate_lockscreen_image, full_path),
@@ -927,6 +1069,11 @@ class WallpaperSelector(Box):
         self.update_badge_visibility()
         self.focus_search()
 
+    def _add_to_recent(self, full_path: str):
+        rest = [p for p in self._recent if p != full_path]
+        self._recent = [full_path, *rest][: self.COLUMNS]
+        self._rebuild_recent()
+
     def _make_preview(self, full_path: str):
         preview_path = generate_wallpaper_preview(full_path)
         if preview_path:
@@ -934,8 +1081,9 @@ class WallpaperSelector(Box):
 
     def update_badge_visibility(self):
         def _sync():
-            for name, child in self._children.items():
-                child.badge.set_visible(self._is_current(name))
+            children = [*self._children.values(), *self.recent_box.get_children()]
+            for child in children:
+                child.badge.set_visible(self._is_current(child.full_path))
             return False
 
         GLib.idle_add(_sync)
