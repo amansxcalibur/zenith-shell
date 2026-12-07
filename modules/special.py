@@ -42,7 +42,7 @@ class DateTime(Button):
             logger.warning(
                 "[DateTime] passed in invalid list of formatters, using default formatters list"
             )
-            self._formatters = ("%I:%M %p", "%A", "%d %m %Y")
+            self._formatters = ("%I:%M %p", "%A", "%-d %b %Y")
 
     @Property(int, "read-write")
     def interval(self):
@@ -58,7 +58,7 @@ class DateTime(Button):
 
     def __init__(
         self,
-        formatters: str | Iterable[str] = ("%I:%M %p", "%A", "%d %m %Y"),
+        formatters: str | Iterable[str] = ("%I:%M %p", "%A", "%-d %b %Y"),
         interval: int = 1000,
         name: str | None = None,
         visible: bool = True,

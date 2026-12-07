@@ -153,7 +153,7 @@ class DockBar(Window):
         date_time = DateTime(
             name="date-time",
             formatters=(
-                ["%H\n%M"] if vertical else ["%I:%M %p", "%H:%M", "%A", "%d %m %Y"]
+                ["%H\n%M"] if vertical else ["%I:%M %p", "%H:%M", "%A", "%-d %b %Y"]
             ),
         )
         calendar_popup = CalendarPopup()
