@@ -36,10 +36,9 @@ class AppCommands(Enum):
 
 
 class AppLauncher(Box):
-    LAUNCH_MODES: ClassVar = [">", ":", "="]
+    LAUNCH_MODES: ClassVar = [">", ":"]
     MODE_APP = ">"
     MODE_COMMAND = ":"
-    MODE_CALC = "="
 
     COMMANDS: ClassVar = [
         {
@@ -343,11 +342,6 @@ class AppLauncher(Box):
         self.arrange_viewport(text)
 
     def _on_search_entry_activate(self, text):
-        if text.startswith(self.MODE_CALC):
-            if self.selected_index == -1:
-                self._evaluate_calculator_expression(text)
-            return
-
         for cmd in self.COMMANDS:
             if text == cmd["cmd"]:
                 self._pill.open_pill(cmd["id"])
@@ -404,10 +398,6 @@ class AppLauncher(Box):
         return False
 
     def arrange_viewport(self, query: str = ""):
-        if query.startswith(self.MODE_CALC):
-            self._update_calculator_viewport()
-            return
-
         if query.startswith(self.MODE_COMMAND):
             self._arrange_command_mode(query)
             return
@@ -667,13 +657,6 @@ class AppLauncher(Box):
 
         new_index = max(0, min(new_index, len(children) - 1))
         self._update_selection(new_index)
-
-    # Calculator Mode, kinda unnecessary
-    def _update_calculator_viewport(self):
-        self._clear_viewport()
-
-    def _evaluate_calculator_expression(self, text: str):
-        return
 
     def close_launcher(self):
         # don't clear the viewport here: the next open only rebuilds it through
