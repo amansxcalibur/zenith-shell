@@ -44,6 +44,7 @@ class LayoutBuilder:
         body: Gtk.Widget | Iterable[Gtk.Widget],
         heading_size: int = 18,
         orientation: str = "v",
+        switch: Gtk.Switch | None = None,
     ) -> EventBox:
         box = Box(orientation=orientation, spacing=5)
 
@@ -55,7 +56,11 @@ class LayoutBuilder:
             wght=450,
             font_size=heading_size,
         )
-        box.add(heading_label)
+        if switch is None:
+            box.add(heading_label)
+        else:
+            heading_label.set_hexpand(True)
+            box.add(Box(children=[heading_label, switch]))
 
         if isinstance(body, Gtk.Widget):
             box.add(body)
@@ -123,12 +128,6 @@ class LayoutBuilder:
         event_box.connect("leave-notify-event", on_leave)
 
         return event_box
-
-    @staticmethod
-    def section_with_switch(heading: str, switch: Gtk.Switch) -> Box:
-        title = LayoutBuilder.section(heading, [])
-        title.set_hexpand(True)
-        return Box(children=[title, switch])
 
     @staticmethod
     def switch(state_path: list, on_change: Callable | None = None) -> Gtk.Switch:

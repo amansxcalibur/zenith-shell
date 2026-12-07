@@ -75,7 +75,7 @@ class I3Tab(BaseWidget):
         event_box.connect("leave-notify-event", lambda *_: self._focus(window, False))
         return event_box
 
-    def _create_borders_group(self) -> Box:
+    def _create_borders_group(self) -> EventBox:
         width_path = ["i3", "borders", "props", "border_width"]
         rows = [
             LayoutBuilder.row(
@@ -110,7 +110,7 @@ class I3Tab(BaseWidget):
         ]
         return self._create_group("Borders", ["i3", "borders", "enabled"], rows)
 
-    def _create_gaps_group(self, labels: Gtk.SizeGroup) -> Box:
+    def _create_gaps_group(self, labels: Gtk.SizeGroup) -> EventBox:
         rows = [
             self._create_slider_row(
                 "Inner", 0, 50, ["i3", "gaps", "props", "inner"], labels
@@ -121,7 +121,7 @@ class I3Tab(BaseWidget):
         ]
         return self._create_group("Gaps", ["i3", "gaps", "enabled"], rows)
 
-    def _create_screen_corners_group(self, labels: Gtk.SizeGroup) -> Box:
+    def _create_screen_corners_group(self, labels: Gtk.SizeGroup) -> EventBox:
         rows = [
             self._create_slider_row(
                 "Radius", 0, 50, ["screen_corners", "props", "radius"], labels
@@ -129,17 +129,14 @@ class I3Tab(BaseWidget):
         ]
         return self._create_group("Screen corners", ["screen_corners", "enabled"], rows)
 
-    def _create_group(self, title: str, switch_path: list, rows: list) -> Box:
+    def _create_group(self, title: str, switch_path: list, rows: list) -> EventBox:
         switch = self._create_switch(switch_path)
         switch.set_valign(Gtk.Align.CENTER)
         bind_group_toggle(switch, rows)
-        return Box(
-            orientation="v",
-            spacing=5,
-            children=[
-                LayoutBuilder.section_with_switch(title, switch),
-                LayoutBuilder.settings_list(rows, lambda row: row),
-            ],
+        return LayoutBuilder.section(
+            title,
+            LayoutBuilder.settings_list(rows, lambda row: row),
+            switch=switch,
         )
 
     def _create_switch_row(
