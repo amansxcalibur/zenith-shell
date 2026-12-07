@@ -331,7 +331,9 @@ class AnimatedClippingBox(TrueClippingBox):
         self.animator.bezier_curve = self._expanding_bezier_curve
 
         if target_height is None:
-            _, natural_height = Box.do_get_preferred_height(self)
+            _, natural_height = Box.do_get_preferred_height_for_width(
+                self, self.get_allocated_width()
+            )
         else:
             natural_height = target_height
 

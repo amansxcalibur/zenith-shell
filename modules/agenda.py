@@ -159,10 +159,16 @@ class AgendaItem(Gtk.ListBoxRow):
 
     def _build_display(self):
         self.label = Label(
-            label=self.text, h_align="start", line_wrap="word-char", max_chars_width=40
+            label=self.text,
+            h_align="fill",
+            h_expand=True,
+            line_wrap="word-char",
+            max_chars_width=40,
         )
+        self.label.set_xalign(0.0)
         self.clipping_wrapper = AnimatedClippingBox(
             max_height=22,
+            h_expand=True,
             contracting_bezier_curve=CubicBezierCurves.EMPHASIS,
             expanding_bezier_curve=CubicBezierCurves.EMPHASIS,
         )
