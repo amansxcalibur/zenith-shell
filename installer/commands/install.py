@@ -229,7 +229,7 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
     for wm in configure:
         if wm not in editable and not has_autostart(wm):
             warn(
-                f"Your {wm} config doesn't include zenith.d. To fix it, run: zenith-shell setup sync --wm {wm}"
+                f"Your {wm} config doesn't load Zenith's config. To fix it, run: zenith-shell setup sync --wm {wm}"
             )
 
     if command == "sync" and not plan.needs_work and not configure:

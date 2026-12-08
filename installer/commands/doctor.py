@@ -59,7 +59,7 @@ def cmd_doctor(args, backend) -> int:
         else:
             lines.append(f"{mark(wm not in unconfigured)} {wm} autostart")
             if wm in legacy:
-                lines.append(f"{mark(False)} {wm} old conf.d config")
+                lines.append(f"{mark(False)} {wm} config has old Zenith lines")
             lines.append(f"{mark(wm not in conflicts)} {wm} keybindings")
             lines += [
                 f"    {DIM}{line}{NC}" for line in conflict_lines(conflicts.get(wm, []))

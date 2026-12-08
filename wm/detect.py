@@ -33,7 +33,10 @@ def detect_session() -> str | None:
 
 
 SHELL_EXEC = r"^\s*exec\w*\b.*\bzenith-shell\b"
-
+# not the binds, those use hl.dsp
+HYPR_SHELL_EXEC = r"""^(?!\s*--).*\bhl\.exec_cmd\(\s*["'][^"']*\bzenith-shell["']"""
+# require or pcall(require, ...)
+HYPR_REQUIRE = r"""^(?!\s*--).*\brequire\b\W*["']zenith["']"""
 
 
 def has_autostart(wm: str) -> bool:
@@ -42,10 +45,7 @@ def has_autostart(wm: str) -> bool:
     except OSError:
         return False
     # only our include counts, so legacy installs still get migrated
-    pattern = r"^\s*include\s+\S*zenith\.d/"
-    if wm == "hyprland":
-        # not the binds, those use hl.dsp
-        pattern = r"""^(?!\s*--).*\bhl\.exec_cmd\(\s*["'][^"']*\bzenith-shell["']"""
+    pattern = HYPR_REQUIRE if wm == "hyprland" else r"^\s*include\s+\S*zenith\.d/"
     return re.search(pattern, text, re.MULTILINE) is not None
 
 

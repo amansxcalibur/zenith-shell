@@ -138,9 +138,7 @@ def step_bootstrap(wms: list[str], editable_wms: Collection[str] = ()) -> None:
     for wm in wms:
         can_edit = wm in editable_wms
         is_moving = can_edit and has_legacy_config(wm)
-        label = (
-            f"Moving {wm} config to zenith.d" if is_moving else f"Writing {wm} config"
-        )
+        label = f"Updating your {wm} config" if is_moving else f"Writing {wm} config"
         env = os.environ.copy()
         env["PYTHONPATH"] = str(INSTALL_DIR)
         env["ZENITH_BOOTSTRAP_WM"] = wm

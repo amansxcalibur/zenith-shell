@@ -17,15 +17,14 @@ from config.info import CONFIG_FILE, ROOT_DIR, SHELL_NAME
 from services.game_mode import GameModeService
 
 from wm.base import WindowManager
-from wm.detect import has_autostart
+from wm.legacy import migrate_hyprland_hooks
+from wm.detect import HYPR_SHELL_EXEC, has_autostart
 from wm.common import get_configured_keybindings, get_theme_color, write_atomic
 
 SYSTEM_CONFIG = Path("/usr/share/hypr/hyprland.lua")
 SYSTEM_MOD = "SUPER"  # the stock config's mainMod
-# require or pcall(require, ...)
-REQUIRE_ACTIVE = re.compile(
-    rf"""^(?!\s*--).*\brequire\b\W*["']{SHELL_NAME}["']""", re.MULTILINE
-)
+# pcall so deleting zenith.lua doesn't break their config
+HOOK = f'pcall(require, "{SHELL_NAME}")'
 
 
 def get_chord(keys: str) -> set[str]:
@@ -81,38 +80,45 @@ class HyprlandWM(WindowManager):
         self.config_path.write_text(text)
         return True
 
-    def _append_to_config(self, comment: str, line: str):
-        logger.info("Adding {!r} to {}", line, self.config_path)
-        with open(self.config_path, "a") as f:
-            f.write(f"\n-- {comment}\n{line}\n")
-
     def add_autostart(self):
-        hooks = [
-            (
-                f"{SHELL_NAME} startup",
-                f'hl.on("hyprland.start", function() hl.exec_cmd("{SHELL_NAME}-shell") end)',
-            ),
-            (
-                # pcall so deleting the file doesn't break their config
-                f"{SHELL_NAME} keybinds, gaps, borders and rules, put your overrides below",
-                f'pcall(require, "{SHELL_NAME}")',
-            ),
-        ]
         try:
             if not self._ensure_lua_config():
                 return
+            if migrate_hyprland_hooks(self.config_path):
+                logger.info(
+                    "Moved the {} startup into {}", self.name, self.generated_path.name
+                )
             # commented out doesn't count, they asked for setup
-            if not has_autostart(self.name):
-                self._append_to_config(*hooks[0])
-            if not REQUIRE_ACTIVE.search(self.config_path.read_text(errors="ignore")):
-                self._append_to_config(*hooks[1])
+            if has_autostart(self.name):
+                return
+            content = self.config_path.read_text()
+            logger.info("Adding {!r} to {}", HOOK, self.config_path)
+            suffix = "\n" if content and not content.endswith("\n") else ""
+            gap = "\n" if content.strip() else ""
+            with open(self.config_path, "a") as f:
+                f.write(f"{suffix}{gap}-- Zenith Shell\n{HOOK}\n")
         except Exception as e:
             logger.warning(
-                "Couldn't edit {} ({}), add these lines to it yourself:\n{}",
+                "Couldn't edit {} ({}), add this line to it yourself: {}",
                 self.config_path,
                 e,
-                "\n".join(line for _, line in hooks),
+                HOOK,
             )
+
+    def _is_shell_started_by_main_config(self) -> bool:
+        try:
+            text = self.config_path.read_text(errors="ignore")
+        except OSError:
+            return False
+        return re.search(HYPR_SHELL_EXEC, text, re.MULTILINE) is not None
+
+    def build_autostart_lines(self) -> list[str]:
+        start = (
+            f'hl.on("hyprland.start", function() hl.exec_cmd("{SHELL_NAME}-shell") end)'
+        )
+        if self._is_shell_started_by_main_config():
+            return ["-- your config already starts it", f"-- {start}", ""]
+        return ["-- autostart", start, ""]
 
     def build_keybind_lines(self) -> list[str]:
         lines = [
@@ -251,6 +257,7 @@ class HyprlandWM(WindowManager):
             f"--   {CONFIG_FILE}",
             f"--   {ROOT_DIR}/wm/hyprland.py",
             "",
+            *self.build_autostart_lines(),
             *self.build_keybind_lines(),
             *self.build_rule_lines(),
             *self.build_general_lines(),

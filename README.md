@@ -174,6 +174,7 @@ Built tools are kept by default since other Fabric shells may use them. Decide o
 
 - **Missing dependencies:** Run `zenith-shell setup doctor` to see what's missing.
 - **Installer issues:** Check the full log at `~/.cache/zenith-shell/install.log`.
+- **Duplicate Zenith lines in your window manager config, or the shell starting twice:** Delete every Zenith line from your config (`$XDG_CONFIG_HOME/i3/config`, `sway/config` or `hypr/hyprland.lua`). These are the `Zenith Shell` / `zenith startup` comments, `include zenith.d/*.conf`, `pcall(require, "zenith")` and **ANY** `zenith-shell` startup line. Then run `zenith-shell setup sync --wm <your wm>` to add them back once.
 - **Conflicting keybindings:** Zenith never edits your existing bindings. If one of its keys is taken, the installer and the Keybindings tab in settings point it out. Rebind it with `zenith-shell settings` or remove it from your config, then reload your window manager.
 
 ## Dependencies and technical reference

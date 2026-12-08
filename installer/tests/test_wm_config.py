@@ -33,6 +33,11 @@ from installer.commands import steps, install
 I3_HOOK = "include zenith.d/*.conf"
 HYPR_START = 'hl.on("hyprland.start", function() hl.exec_cmd("zenith-shell") end)'
 HYPR_REQUIRE = 'pcall(require, "zenith")'
+# what v0.4 appended to hyprland.lua
+HYPR_V04_HOOKS = (
+    f"\n-- zenith startup\n{HYPR_START}\n"
+    f"\n-- zenith keybinds, gaps, borders and rules, put your overrides below\n{HYPR_REQUIRE}\n"
+)
 IS_ROOT = os.geteuid() == 0
 
 
@@ -244,12 +249,22 @@ class HyprlandConfigTests(TempHome):
         wm.bootstrap()
         self.assertEqual(wm.config_path.read_text(), "-- mine\n")
 
-    def test_install_adds_only_the_missing_active_lines(self):
+    def test_install_adds_one_require_after_a_blank_line(self):
+        wm = self.make_wm(HyprlandWM)
+        wm.config_path.write_text("-- mine")
+        wm.bootstrap(can_edit_user_wm_config=True)
+        self.assertEqual(
+            wm.config_path.read_text(), f"-- mine\n\n-- Zenith Shell\n{HYPR_REQUIRE}\n"
+        )
+        self.assertEqual(count_active(wm.generated_path.read_text(), HYPR_START), 1)
+        self.assertTrue(has_autostart(wm.name))
+        self.assertFalse(needs_sync(wm.name))
+
+    def test_install_adds_only_the_missing_require(self):
         cases = {
             "fresh": ("-- mine\n", True),
-            "commented": (f"-- mine\n-- {HYPR_START}\n-- {HYPR_REQUIRE}\n", True),
-            "hooked": (f"-- mine\n{HYPR_START}\n{HYPR_REQUIRE}\n", False),
-            "require removed": (f"-- mine\n{HYPR_START}\n", True),
+            "commented": (f"-- mine\n-- {HYPR_REQUIRE}\n", True),
+            "hooked": (f"-- mine\n\n-- Zenith Shell\n{HYPR_REQUIRE}\n", False),
         }
         for label, (text, changes) in cases.items():
             with self.subTest(case=label):
@@ -257,12 +272,57 @@ class HyprlandConfigTests(TempHome):
                 wm.config_path.write_text(text)
                 wm.bootstrap(can_edit_user_wm_config=True)
                 result = wm.config_path.read_text()
-                self.assertEqual(count_active(result, HYPR_START), 1)
+                self.assertEqual(count_active(result, HYPR_START), 0)
                 self.assertEqual(count_active(result, HYPR_REQUIRE), 1)
                 self.assertEqual(result != text, changes)
                 self.assertTrue(result.startswith(text))
                 wm.bootstrap(can_edit_user_wm_config=True)
                 self.assertEqual(wm.config_path.read_text(), result)
+
+    def test_v0_4_hooks_are_migrated_to_one_require(self):
+        wm = self.make_wm(HyprlandWM)
+        wm.config_path.write_text(f"-- mine\n{HYPR_V04_HOOKS}-- my override\n")
+        self.assertTrue(needs_sync(wm.name))
+        wm.bootstrap(can_edit_user_wm_config=True)
+        self.assertEqual(
+            wm.config_path.read_text(),
+            f"-- mine\n\n-- Zenith Shell\n{HYPR_REQUIRE}\n-- my override\n",
+        )
+        self.assertEqual(count_active(wm.generated_path.read_text(), HYPR_START), 1)
+        self.assertFalse(needs_sync(wm.name))
+
+    def test_migration_keeps_the_require_where_the_user_moved_it(self):
+        wm = self.make_wm(HyprlandWM)
+        wm.config_path.write_text(
+            "-- zenith keybinds, gaps, borders and rules\n"
+            f"{HYPR_REQUIRE}\n-- my override\n"
+            f"-- zenith startup\n{HYPR_START}\n"
+        )
+        wm.bootstrap(can_edit_user_wm_config=True)
+        self.assertEqual(
+            wm.config_path.read_text(),
+            f"-- Zenith Shell\n{HYPR_REQUIRE}\n-- my override\n",
+        )
+
+    def test_update_may_edit_a_v0_4_hyprland_config(self):
+        wm = self.make_wm(HyprlandWM)
+        wm.config_path.write_text(f"-- mine\n{HYPR_V04_HOOKS}")
+        self.assertEqual(install.get_editable_wms("update", ["hyprland"]), ["hyprland"])
+
+    def test_startup_before_migration_does_not_start_it_twice(self):
+        wm = self.make_wm(HyprlandWM)
+        wm.config_path.write_text(f"-- mine\n{HYPR_V04_HOOKS}")
+        self.run_startup(wm)
+        self.assertEqual(count_active(wm.generated_path.read_text(), HYPR_START), 0)
+
+    def test_autostart_steps_aside_for_the_users_own_exec(self):
+        wm = self.make_wm(HyprlandWM)
+        own = 'hl.on("hyprland.start", function() hl.exec_cmd("uwsm app -- zenith-shell") end)'
+        wm.config_path.write_text(f"{own}\n{HYPR_REQUIRE}\n")
+        self.run_startup(wm)
+        generated = wm.generated_path.read_text()
+        self.assertEqual(count_active(generated, HYPR_START), 0)
+        self.assertIn(f"-- {HYPR_START}\n", generated)
 
     def test_install_never_creates_lua_next_to_a_conf(self):
         wm = self.make_wm(HyprlandWM)
@@ -270,12 +330,13 @@ class HyprlandConfigTests(TempHome):
         wm.bootstrap(can_edit_user_wm_config=True)
         self.assertFalse(wm.config_path.exists())
 
-    def test_has_autostart_ignores_binds_and_comments(self):
+    def test_has_autostart_only_counts_an_active_require(self):
         wm = self.make_wm(HyprlandWM)
         cases = {
-            f"{HYPR_START}\n": True,
-            f"-- {HYPR_START}\n": False,
-            'hl.bind("SUPER + x", hl.dsp.exec_cmd("zenith-shell settings"))\n': False,
+            f"{HYPR_REQUIRE}\n": True,
+            'require("zenith")\n': True,
+            f"-- {HYPR_REQUIRE}\n": False,
+            f"{HYPR_START}\n": False,
         }
         for text, expected in cases.items():
             with self.subTest(text=text):
@@ -310,7 +371,7 @@ class InstallerHandoffTests(TempHome):
         (old_dir / "general.conf").write_text(f"{LEGACY_HEADER}\nstuff\n")
         for editable, label in (
             ([], "Writing sway config"),
-            (["sway"], "Moving sway config to zenith.d"),
+            (["sway"], "Updating your sway config"),
         ):
             with self.subTest(editable=editable), mock.patch.object(steps, "run") as run:
                 steps.step_bootstrap(["sway"], editable_wms=editable)
