@@ -190,6 +190,8 @@ class Dashboard(Box):
             children=[
                 Box(
                     orientation="h",
+                    # or the stack clips the handle's top on redraw
+                    style="margin-top: 3px",
                     children=[
                         CenterBox(
                             style_classes="scale-icon-container",
