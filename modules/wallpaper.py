@@ -93,6 +93,27 @@ def generate_wallpaper_preview(image_path: str | Path) -> Path | None:
         return None
 
 
+def get_session_swaybg_pids() -> list[int]:
+    ours = (os.environ.get("XDG_RUNTIME_DIR"), os.environ.get("WAYLAND_DISPLAY"))
+    pids = subprocess.run(
+        ["pgrep", "-x", "swaybg"], check=False, capture_output=True, text=True
+    ).stdout.split()
+    session_pids = []
+    for pid in pids:
+        try:
+            environ = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        env = dict(
+            entry.decode(errors="replace").split("=", 1)
+            for entry in environ
+            if b"=" in entry
+        )
+        if (env.get("XDG_RUNTIME_DIR"), env.get("WAYLAND_DISPLAY")) == ours:
+            session_pids.append(int(pid))
+    return session_pids
+
+
 def save_wallpaper_history(full_path: str) -> None:
     WP_HISTORY.parent.mkdir(parents=True, exist_ok=True)
     WP_HISTORY.write_text(full_path)
@@ -167,9 +188,7 @@ class WallpaperService(Service):
                 )
                 return
 
-            old_pids = subprocess.run(
-                ["pgrep", "-x", "swaybg"], check=False, capture_output=True, text=True
-            ).stdout.split()
+            old_pids = get_session_swaybg_pids()
             proc = subprocess.Popen(
                 [swaybg_bin, "-i", full_path, "-m", "fill"],
                 stdout=subprocess.DEVNULL,
@@ -196,13 +215,13 @@ class WallpaperService(Service):
             )
 
     @staticmethod
-    def _stop_old_swaybg(proc: subprocess.Popen, old_pids: list[str]) -> bool:
+    def _stop_old_swaybg(proc: subprocess.Popen, old_pids: list[int]) -> bool:
         # if the new one failed (a bad image), keep the old wallpaper up
         if proc.poll() is None:
             for pid in old_pids:
                 try:
-                    os.kill(int(pid), signal.SIGTERM)
-                except (ProcessLookupError, ValueError):
+                    os.kill(pid, signal.SIGTERM)
+                except ProcessLookupError:
                     pass
         return False
 
