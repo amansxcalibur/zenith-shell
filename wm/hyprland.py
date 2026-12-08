@@ -14,6 +14,8 @@ from config.config import config
 from config.wm_conflicts import find_wm_conflicts
 from config.info import CONFIG_FILE, ROOT_DIR, SHELL_NAME
 
+from services.game_mode import GameModeService
+
 from wm.base import WindowManager
 from wm.detect import has_autostart
 from wm.common import get_configured_keybindings, get_theme_color, write_atomic
@@ -252,8 +254,34 @@ class HyprlandWM(WindowManager):
             *self.build_keybind_lines(),
             *self.build_rule_lines(),
             *self.build_general_lines(),
+            *self.build_game_mode_lines(),
         ]
         return "\n".join(lines)
+
+    @staticmethod
+    def build_game_mode_lines() -> list[str]:
+        if not GameModeService().is_enabled:
+            return []
+        # last, so it wins over glass
+        return [
+            "-- game mode",
+            "hl.config({",
+            "    animations = { enabled = false },",
+            "    general = { gaps_in = 0, gaps_out = 0 },",
+            "    decoration = {",
+            "        rounding = 0,",
+            "        blur = { enabled = false },",
+            "        shadow = { enabled = false },",
+            "        active_opacity = 1.0,",
+            "        inactive_opacity = 1.0,",
+            "        fullscreen_opacity = 1.0,",
+            "    },",
+            "})",
+            'if hl.get_config("general.border_size") > 1 then',
+            "    hl.config({ general = { border_size = 1 } })",
+            "end",
+            "",
+        ]
 
     def _write_config(self):
         try:

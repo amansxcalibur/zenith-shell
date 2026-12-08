@@ -10,16 +10,14 @@ import icons
 from config.config import config
 from config.info import IS_WAYLAND
 
-from modules.tile import TileSpecial
 from modules.network import Network
 from modules.agenda import AgendaApp
-from modules.weather import WeatherPill
+from modules.tile import TileSpecial
 from modules.bluetooth import Bluetooth
+from modules.weather import WeatherPill
 from modules.wavy_clock import WavyClock
-from modules.theme.tile import ThemeSwitchTile
-from modules.quick_toggles import CaffeineTile, AirplaneModeTile
+from modules.toggle_tiles import ToggleTiles
 from modules.player_mini import PlayerContainerMini
-from modules.notifications.notification import NotificationTile
 
 from utils.helpers import open_settings
 from utils.cursor import add_hover_cursor
@@ -43,7 +41,6 @@ class Dashboard(Box):
         self.wifi = Network()
         self.bluetooth = Bluetooth()
         self.mini_player = PlayerContainerMini()
-        self.silent = NotificationTile()
         self.mini_player_tile = TileSpecial(
             props=self.mini_player, mini_props=self.mini_player.get_mini_view()
         )
@@ -96,33 +93,15 @@ class Dashboard(Box):
 
         self.update_dots()
 
-        self.caffeine_tile = CaffeineTile()
-        self.airplane_tile = AirplaneModeTile()
-        self.dark_theme_tile = ThemeSwitchTile()
-
-        self.tiles = Box(
+        self.top_tile_row = Box(
             spacing=3,
-            orientation="v",
             children=[
-                Box(
-                    spacing=3,
-                    children=[
-                        PopSlot(self.wifi, overlay=self.flying_overlay),
-                        PopSlot(self.bluetooth, overlay=self.flying_overlay),
-                        self.mini_player_tile,
-                    ],
-                ),
-                Box(
-                    spacing=3,
-                    children=[
-                        self.silent,
-                        self.dark_theme_tile,
-                        self.airplane_tile,
-                        self.caffeine_tile,
-                    ],
-                ),
+                PopSlot(self.wifi, overlay=self.flying_overlay),
+                PopSlot(self.bluetooth, overlay=self.flying_overlay),
+                self.mini_player_tile,
             ],
         )
+        self.toggle_tiles = ToggleTiles(top_row=self.top_tile_row)
 
         agenda = AgendaApp(on_choosing_image=self.set_choosing_image)
         agenda_container = Box(
@@ -164,11 +143,17 @@ class Dashboard(Box):
                         children=[
                             Box(
                                 h_align="end",
-                                spacing=2,
+                                spacing=6,
                                 children=[
-                                    VariableIconLabel(
-                                        icon_text=icons.material.edit_material.symbol(),
-                                        style="font-size:28px; color:var(--foreground)",
+                                    add_hover_cursor(
+                                        Button(
+                                            tooltip_text="Edit toggles",
+                                            child=VariableIconLabel(
+                                                icon_text=icons.material.edit_tiles.symbol(),
+                                                style="font-size:28px; color:var(--foreground)",
+                                            ),
+                                            on_clicked=self.start_tile_editing,
+                                        )
                                     ),
                                     add_hover_cursor(
                                         Button(
@@ -217,7 +202,7 @@ class Dashboard(Box):
                         self.brightness_revealer_mui,
                     ],
                 ),
-                Box(children=self.tiles),
+                Box(children=self.toggle_tiles),
                 Box(
                     children=[
                         self.notification_container,
@@ -239,11 +224,17 @@ class Dashboard(Box):
         self.view_stack = Stack(
             transition_type="crossfade",
             transition_duration=150,
-            children=[self.main_view, self.image_picker_indicator],
+            children=[
+                self.main_view,
+                self.image_picker_indicator,
+                self.toggle_tiles.editor,
+            ],
             interpolate_size=True,
         )
         self.view_stack.set_homogeneous(False)
-        self.children = self.view_stack
+        self.toggle_tiles.editor.connect("done", lambda *_: self.stop_tile_editing())
+        # outside the stack, or it clips the dots
+        self.children = self.toggle_tiles.add_page_dots_over(self.view_stack)
 
         self.connect("unmap", lambda *_: self.close_all())
 
@@ -253,14 +244,24 @@ class Dashboard(Box):
                 self.image_picker_indicator if is_choosing else self.main_view
             )
 
+    def start_tile_editing(self, *_):
+        allocation = self.main_view.get_allocation()
+        self.toggle_tiles.editor.set_size_request(allocation.width, allocation.height)
+        _, tiles_y = self.toggle_tiles.translate_coordinates(self.main_view, 0, 0)
+        self.toggle_tiles.editor.place_tiles_at(tiles_y)
+        self.toggle_tiles.start_editing()
+        self.view_stack.set_visible_child(self.toggle_tiles.editor)
+
+    def stop_tile_editing(self):
+        self.view_stack.set_visible_child(self.main_view)
+
     def close_all(self):
         self.notification_container.set_reveal_child(True)
-        rows = self.tiles.get_children()
-        for row in rows:
-            elems = row.get_children()
-            for elem in elems:
-                if hasattr(elem, "close"):
-                    elem.close()
+        self.stop_tile_editing()
+        self.toggle_tiles.close()
+        for elem in self.top_tile_row.get_children():
+            if hasattr(elem, "close"):
+                elem.close()
 
     def update_dots(self):
         current_widget = self.widget_stack.get_visible_child()

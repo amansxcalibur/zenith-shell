@@ -23,8 +23,8 @@ from config.info import DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
 
 from services.animator import CubicBezierCurves
 
-from utils.colors import bind_theme
 from utils.file_chooser import fit_to_monitor
+from utils.colors import bind_theme, is_glass_shown
 from utils.text_view import add_undo, keep_cursor_visible
 
 from widgets.graphs import rounded_rect
@@ -372,7 +372,7 @@ class AgendaItem(Gtk.ListBoxRow):
         alloc = self.card.get_allocation()
         surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, alloc.width, alloc.height)
         cr = cairo.Context(surface)
-        if glass_mode():
+        if is_glass_shown():
             # the card is a translucent pane, and the drag icon is its own
             # surface with no blur behind it: lay it on the glass tint, solid
             context = self.card.get_style_context()

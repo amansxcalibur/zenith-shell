@@ -52,7 +52,7 @@ import icons
 from config.config import config
 from config.info import IS_WAYLAND
 
-from modules.tile import TileSimple
+from modules.tile import ToggleTile
 
 from services.animator import Animator
 from services.notification_service import Notification, Notifications
@@ -82,38 +82,17 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, Gdk, GLib  # type: ignore
 
 
-class NotificationTile(TileSimple):
-    def __init__(self, **kwargs):
-        self.label = Label(
-            style_classes=["desc-label", "off"],
-            label="Off",
-            h_align="start",
-        )
-        self.state = None
-        super().__init__(
-            markup=icons.material.do_not_disturb_on.symbol(),
-            label="Silent",
-            status_label_widget=self.label,
-            style_classes=["off"],
-            **kwargs,
-        )
-        self.update_visual()
+class NotificationTile(ToggleTile):
+    ICON = icons.material.do_not_disturb_on
 
-    def update_visual(self):
-        if config.SILENT:
-            self.remove_style_class("off")
-            self.add_style_class("on")
-            self.props.set_label("On")
-        else:
-            self.remove_style_class("on")
-            self.add_style_class("off")
-            self.props.set_label("Off")
+    def __init__(self, **kwargs):
+        super().__init__("Silent", **kwargs)
+        self.set_state(config.SILENT)
 
     def handle_state_toggle(self, *_):
         # CHANGES CONFIG
         config.SILENT = not config.SILENT
-        self.update_visual()
-        return super().handle_state_toggle(*_)
+        self.set_state(config.SILENT)
 
 
 class ActiveNotificationWidget(EventBox):

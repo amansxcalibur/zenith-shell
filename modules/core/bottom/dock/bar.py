@@ -20,14 +20,14 @@ from modules.calendar_popup import CalendarPopup
 from modules.power_profiles import PowerProfilesSelector
 from modules.metrics.metrics import MetricsSmall, Battery
 
-from utils.colors import bind_theme
 from utils.helpers import keep_window
 from utils.cursor import add_hover_cursor
+from utils.colors import bind_glass, bind_theme
 
 from widgets.edge_clip_viewport import EdgeClipViewport
 from widgets.popup_window.shared_popup_window import SharedPopupWindow
 
-from wm import get_wm, glass_mode
+from wm import get_wm
 
 from .hole_controller import HoleController
 from .surface import EDGE, HOLE_FLARE, DockSurface
@@ -188,17 +188,14 @@ class DockBar(Window):
                 style=self.placement.module_padding_style,
                 children=widget,
             )
-            # dock modules raise their content on hover; anchor popups to the
-            # module box, which stays put, so they don't bob with the raise
+            # modules lift on hover, so anchor popups to the box or they bob along
             module.is_popup_anchor = True
             modules.append(module)
         return modules
 
     def build_bar(self):
         self.surface = DockSurface(self.placement)
-        if glass_mode():
-            # glass mode: swayfx blurs behind the dock (layer_effects)
-            self.surface.add_style_class("glass")
+        bind_glass(self.surface)
 
         # holes are drawn in the order they're added, so this order matters
         self.holes_start = HoleController(
@@ -212,10 +209,6 @@ class DockBar(Window):
         self.holes_end = HoleController(
             self.surface, self.placement, self.modules_end, side="end"
         )
-
-        # the module rows may shrink below their natural size: when the pill
-        # hole (size-grouped with the pill) needs more room than is free,
-        # it slides over the inner ends of the rows instead of overflowing
         self.start_clip = self._clip_row(self.holes_start, edge="start")
         self.end_clip = self._clip_row(self.holes_end, edge="end")
 
@@ -225,7 +218,6 @@ class DockBar(Window):
                 self._build_pill_slot(),
                 self.end_clip,
             ]
-            # equal sides keep the hole centred
             size_group = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
             size_group.add_widget(self.start_clip)
             size_group.add_widget(self.end_clip)
@@ -247,8 +239,8 @@ class DockBar(Window):
         return clip
 
     def _build_pill_slot(self) -> Stack:
-        # transparent spacer that takes the pill's width; the surface cuts the
-        # hole around it. The pads keep the hole's flares clear of the rows.
+        # invisible spacer the size of the pill, the surface cuts the hole around it.
+        # the pads keep the hole's flares off the rows
         self.pill_dock = Box(name="dock-pill-slot")
         pad_style = f"min-width: {HOLE_FLARE + PILL_HOLE_EXTRA}px;"
         self.pill_slot = Box(
@@ -303,7 +295,7 @@ class DockBar(Window):
         insets = self.insets
         if insets != self._last_insets:
             self._last_insets = insets
-            # other windows move in response; not during this allocation
+            # other windows move in response, so not mid-allocation
             GLib.idle_add(self._emit_insets_changed)
 
     def _emit_insets_changed(self) -> bool:
@@ -344,7 +336,7 @@ class DockBar(Window):
     def set_pill_docked(self, docked: bool):
         self._pill_is_docked = docked
 
-    # both run on every pill drag motion and resize; act only on a change
+    # these run on every pill drag and resize, so only act on a change
     def override_close(self):
         if not self.placement.seats_pill or not self._pill_is_docked:
             return

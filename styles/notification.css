@@ -52,14 +52,6 @@
   padding: 10px;
 }
 
-#notification-source {
-  color: var(--outline);
-}
-
-.light #notification-source {
-  color: var(--on-surface-variant);
-}
-
 #notification-icon {
   font-size: 36px;
   margin-right: 7px;
@@ -400,6 +392,43 @@
   font-size: 15px;
 }
 
-.light #notif-banner-msg {
+/* banners under the pill */
+#banner-headline {
+  font-weight: 600;
   color: var(--foreground);
+}
+
+#banner-message {
+  font-size: 13px;
+  color: alpha(var(--foreground), 0.7);
+}
+
+#banner-icon {
+  font-size: 24px;
+  border-radius: 999px;
+  color: var(--foreground);
+  background-color: var(--surface-semi-bright);
+}
+
+#notification-box.banner.critical {
+  background-color: var(--error-container);
+}
+
+#notification-box.banner.critical #banner-headline,
+#notification-box.banner.critical #banner-message {
+  color: var(--on-error-container);
+}
+
+#notification-box.banner.critical #close-button-small {
+  background-color: alpha(var(--on-error-container), 0.12);
+}
+
+#notification-box.banner.critical #close-button-small:hover,
+#notification-box.banner.critical #close-button-small:focus {
+  background-color: alpha(var(--on-error-container), 0.22);
+}
+
+#banner-icon.critical {
+  color: var(--on-error);
+  background-color: var(--error);
 }

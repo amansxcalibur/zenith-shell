@@ -134,7 +134,7 @@
 .glass .tile.on .tile-clipper,
 .glass .tile.off .tile-clipper,
 .glass .tile.simple.off .tile-clipper,
-.glass .tile.small,
+.glass .tile-edit-chip,
 .glass .tile-menu,
 .glass #dashabord-center-tile,
 .glass #weather-tile,
@@ -277,8 +277,8 @@
 .light .glass .tile.off .tile-clipper,
 .light.glass .tile.simple.off .tile-clipper,
 .light .glass .tile.simple.off .tile-clipper,
-.light.glass .tile.small,
-.light .glass .tile.small,
+.light.glass .tile-edit-chip,
+.light .glass .tile-edit-chip,
 .light.glass .tile-menu,
 .light .glass .tile-menu,
 .light.glass #dashabord-center-tile,
@@ -354,7 +354,6 @@
 .glass #app-slot-btn:active,
 .glass #close-button:active,
 .glass #close-button-small:active,
-.glass .tile.small.on,
 .glass #notif-expander-btn.critical,
 .glass #notif-group-toggle-btn.critical,
 .glass #img-expander.critical {
@@ -702,6 +701,10 @@
 /* the low battery banner, matched to the OSD next to it */
 #notification-popup.glass #notification-box {
   box-shadow: inset 0 1px 0 0 var(--glass-highlight);
+}
+
+#notification-popup.glass #notification-box.banner.critical {
+  background-color: alpha(var(--error-container), 0.85);
 }
 
 .glass #control-slider trough {

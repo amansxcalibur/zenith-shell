@@ -12,6 +12,8 @@ import icons
 from services.metrics import IoRates, MetricsProvider
 from services.power_profiles import power_profiles_service
 
+from utils.colors import is_glass_shown
+
 from widgets.page_tabs import PageTabs
 from widgets.clipping_box import ClippingBox
 from widgets.gapped_slider import cut_slider_gap
@@ -23,8 +25,6 @@ from widgets.graphs import (
     MirroredBarGraph,
     SegmentedBar,
 )
-
-from wm import glass_mode
 
 from gi.repository import GLib, Gtk  # type: ignore
 
@@ -623,7 +623,7 @@ class Metrics(Box):
 
     def _update_cpu(self, cpu: float) -> None:
         self.cpu_label.set_label(f"{cpu:.0f}%")
-        # expressive type: the headline gets heavier as the machine works harder
+        # headline gets heavier as the machine works harder
         self.cpu_label.set_variations(wght=300 + 100 * round(cpu / 100 * 5))
 
         is_hot = cpu >= (USAGE_ALERT_CLEAR if self._is_cpu_hot else USAGE_ALERT)
@@ -640,8 +640,9 @@ class Metrics(Box):
 
         used, cache, free, total = self.service.get_mem_breakdown()
         self.mem_ratio_label.set_label(format_gb_ratio(used, total))
-        # glass mode: a frosted track, like the panes around it
-        free_color = ("on-surface", 0.12) if glass_mode() else ("surface-bright", 1.0)
+        free_color = (
+            ("on-surface", 0.12) if is_glass_shown() else ("surface-bright", 1.0)
+        )
         self.mem_bar.set_segments(
             [
                 (used / total, "primary", 1.0),

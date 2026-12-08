@@ -13,8 +13,10 @@ from config.info import IS_WAYLAND
 
 from modules.notifications.notification import NotificationManager
 
+from services.game_mode import GameModeService
+
+from utils.colors import bind_glass, bind_theme
 from utils.pill_focus import take_focus, release_focus
-from utils.colors import bind_theme
 from utils.helpers import keep_window, get_absolute_wayland_widget_position
 
 import gi
@@ -25,7 +27,7 @@ from widgets.clipping_box import ClippingBox
 from widgets.variable_font_label import VariableIconLabel
 from widgets.elastic.elastic_stack import ElasticStack
 
-from wm import get_wm, glass_mode
+from wm import get_wm
 
 if IS_WAYLAND:
     from gi.repository import GtkLayerShell  # type: ignore
@@ -63,8 +65,8 @@ class TopPill(Window, Service):
                 visible=True,
                 all_visible=True,
             )
-            # margins count from the screen edge; ShellTopWindowManager adds
-            # the room a side dock takes
+            # margins count from the screen edge, ShellTopWindowManager adds
+            # room for a side dock
             GtkLayerShell.set_exclusive_zone(self, -1)
         else:
             super().__init__(
@@ -77,9 +79,8 @@ class TopPill(Window, Service):
                 all_visible=True,
             )
         self.set_role(self.WIN_ROLE)
-        if glass_mode():
-            self.add_style_class("glass")
 
+        bind_glass(self)
         bind_theme(self)
 
         self._drag_state = {
@@ -90,8 +91,8 @@ class TopPill(Window, Service):
         }
         self._current_compact_mode = None
         self._dock_is_visible = True
-        # set by the bar window itself; called directly, not through
-        # `fabric-cli exec` (a subprocess + D-Bus round trip back into us)
+        # set by the bar itself, so we call it directly instead of a
+        # `fabric-cli exec` round trip
         self.dock_bar: TopBar | None = None
         # for custom geometry handle in ShellWindowManager
         self._pos = pill_config_node.get("POSITION")
@@ -126,12 +127,16 @@ class TopPill(Window, Service):
             transition_type="crossfade",
             transition_duration=250,
             interpolate_size=True,
+            bounce=not GameModeService().is_enabled,
             children=[
                 self.pill_compact,
                 self.notification,
             ],
         )
         self.stack.get_inner_stack().set_homogeneous(False)
+        GameModeService().connect(
+            "changed", lambda _, is_on: self.stack.set_bounce(not is_on)
+        )
 
         self.pill_container = ClippingBox(
             name="top-pill-container", orientation="v", children=[self.stack]

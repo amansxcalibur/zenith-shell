@@ -5,10 +5,8 @@ from fabric.widgets.box import Box
 from config import namespaces
 from config.info import IS_WAYLAND
 
-from utils.colors import bind_theme
 from utils.helpers import keep_window
-
-from wm import glass_mode
+from utils.colors import bind_glass, bind_theme
 
 import gi
 
@@ -164,8 +162,7 @@ class FlyingOverlay(Window):
             geometry = Gdk.Display.get_default().get_primary_monitor().get_geometry()
             self.set_default_size(geometry.width, geometry.height)
 
-        if glass_mode():
-            self.add_style_class("glass")
+        bind_glass(self)
         bind_theme(self)
 
         # don't close me :(

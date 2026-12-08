@@ -162,7 +162,7 @@ class ShellTopWindowManager:
                 GtkLayerShell.set_anchor(self.top_bar, GtkLayerShell.Edge.LEFT, False)
                 GtkLayerShell.set_anchor(self.top_bar, GtkLayerShell.Edge.RIGHT, False)
 
-            # the bar is at its new side from here on; only the pill slides there
+            # the bar is already on its new side, only the pill slides over
             self._apply_bar_padding()
 
             # if target_y_name == "top":

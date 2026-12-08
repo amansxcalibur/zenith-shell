@@ -73,7 +73,7 @@ class ShellWindowManager:
         return self.pill.monitor_geometry
 
     def _bottom_offset(self) -> int:
-        # room above a bottom dock; 0 when the dock is hidden or on a side
+        # room above a bottom dock, 0 if it's hidden or on a side
         bottom = self.dockBar.insets.bottom
         return bottom + self.DOCK_GAP if bottom else 0
 
@@ -89,7 +89,7 @@ class ShellWindowManager:
         # dragging and the snap animation move the pill themselves
         if self._is_dragging() or self.animator.playing:
             return None
-        return self.pill.to_canvas(
+        return self.pill.get_root_to_canvas_coords(
             *self._target_position(
                 win_w, win_h, self.pill._pos["x"], self.pill._pos["y"]
             )
@@ -98,7 +98,7 @@ class ShellWindowManager:
     def _on_pill_resized(self, widget, allocation):
         if self._is_dragging() or self.animator.playing:
             return
-        # the canvas has placed it already; only the dock needs to know
+        # the canvas already placed it, just tell the dock
         self._set_dock_state(None, None, *self.pill.get_current_position())
 
     def _set_dock_state(self, source, drag_state, x: int, y: int):
@@ -108,7 +108,7 @@ class ShellWindowManager:
         geo = self._get_monitor_geometry()
         win_w, win_h = self.pill.get_pill_size()
 
-        # x and y are root coordinates; the monitor may not start at 0,0
+        # root coordinates, the monitor might not start at 0,0
         dock_top = geo.y + geo.height - self.dockBar.surface.thickness - self.DOCK_GAP
         pill_is_in_dock_zone = (y + win_h) > dock_top and (
             # judge by the pill's centre: a wide centred pill has its left
@@ -145,8 +145,8 @@ class ShellWindowManager:
         x_targets, y_targets = self._snap_targets(win_w, win_h)
         target_x, target_y = x_targets[x_name], y_targets[y_name]
 
-        # bottom center sits INSIDE the dock; the dock's module rows clip
-        # under the hole when the pill is wider than the free space
+        # bottom center sits inside the dock, and the rows tuck under the
+        # hole if the pill is too wide
         if self.dockBar.placement.seats_pill and (x_name, y_name) == (
             "center",
             "bottom",

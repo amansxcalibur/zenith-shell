@@ -64,6 +64,15 @@ DEFAULTS = {
         },
     },
     "pill": {"POSITION": {"x": "center", "y": "bottom"}, "TRANSITION_MS": 150},
+    "dashboard": {
+        "tiles": [
+            {"id": "silent", "view": "maxi"},
+            {"id": "dark_theme", "view": "maxi"},
+            {"id": "airplane", "view": "mini"},
+            {"id": "caffeine", "view": "mini"},
+            {"id": "game_mode", "view": "mini"},
+        ]
+    },
     "network": {"wifi": {"enabled": True}},
     "bluetooth": {"enabled": False},
     "weather": {
@@ -94,7 +103,9 @@ _RENAMED_KEYS = [
 _OBSOLETE_KEYS = [
     ("system", "ALLOWED_PLAYERS"),
     ("system", "WEATHER_LOCATION"),
-    ("dashboard",),
+    ("dashboard", "WIDGETS_ENABLED"),
+    ("dashboard", "REFRESH_INTERVAL"),
+    ("dashboard", "SHOW_NOTIFICATIONS"),
     ("bar", "HEIGHT"),
     ("bar", "SPACING"),
     ("top_bar",),
@@ -103,6 +114,35 @@ _OBSOLETE_KEYS = [
 _SAVE_DEBOUNCE_SECONDS = 0.5
 
 PILL_TRANSITION_MS_RANGE = (50, 1000)
+
+DASHBOARD_TILES = {
+    "silent": "Silent",
+    "dark_theme": "Dark theme",
+    "airplane": "Airplane",
+    "caffeine": "Caffeine",
+    "game_mode": "Game mode",
+}
+TILE_VIEWS = ("mini", "maxi")
+
+
+def clean_dashboard_tiles(entries: list) -> list[dict]:
+    tiles = []
+    for entry in entries:
+        tile = clean_tile_entry(entry)
+        if tile is not None and all(t["id"] != tile["id"] for t in tiles):
+            tiles.append(tile)
+    return tiles
+
+
+def clean_tile_entry(entry) -> dict | None:
+    if isinstance(entry, str):
+        entry = {"id": entry}
+    tile_id = entry.get("id") if isinstance(entry, dict) else None
+    if not isinstance(tile_id, str) or tile_id not in DASHBOARD_TILES:
+        return None
+    view = entry.get("view")
+    is_view = isinstance(view, str) and view in TILE_VIEWS
+    return {"id": tile_id, "view": view if is_view else "mini"}
 
 
 # TODO: Config shouldn't really create the 'paths'. It should point to the expected path.

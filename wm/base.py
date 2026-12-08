@@ -41,6 +41,9 @@ class WindowManager(ABC):
     @abstractmethod
     def reload(self): ...
 
+    def keep_game_mode_applied(self):
+        pass
+
     @abstractmethod
     def exit_session(self): ...
 

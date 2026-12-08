@@ -14,13 +14,11 @@ from config import namespaces
 from config.config import config
 from config.info import IS_WAYLAND
 
-from utils.colors import bind_theme
-from utils.helpers import keep_window, toggle_class
 from utils.cursor import add_hover_cursor
+from utils.colors import bind_glass, bind_theme
+from utils.helpers import keep_window, toggle_class
 
 from widgets.clipping_box import ClippingBox
-
-from wm import glass_mode
 
 import gi
 
@@ -70,8 +68,7 @@ class TopBar(Window):
             )
         self._pill_ref = pill
         pill.dock_bar = self  # lets the pill open/close us directly
-        if glass_mode():
-            self.add_style_class("glass")
+        bind_glass(self)
 
         bind_theme(self)
 
@@ -312,7 +309,7 @@ class TopBar(Window):
             is_right = geometry == X11WindowGeometry.TOP_RIGHT
 
         if is_left != is_right:
-            # closing at the centre hides this too; it holds the pill's place
+            # keep it, it holds the pill's place even when closing at the centre
             self.pill_clip.set_visible(True)
 
         if is_left and not is_right:

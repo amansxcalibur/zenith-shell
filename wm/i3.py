@@ -13,6 +13,7 @@ from config.info import SHELL_NAME
 from modules.core.bottom.dock.placement import DOCK_THICKNESS
 
 from services.i3 import I3, get_i3_connection
+from services.game_mode import GameModeService
 
 from utils.colors import hex_to_rgb01
 
@@ -226,7 +227,7 @@ class I3WM(WindowManager):
         bar_position = config.get("bar.POSITION")
         if bar_position not in ("left", "right"):
             return []
-        outer = gaps_config.get("props.outer") if gaps_config.get("enabled") else 0
+        outer = gaps_config.get("props.outer") if self._is_gaps_on(gaps_config) else 0
         return [
             "# side dock",
             f"gaps {bar_position} {DOCK_THICKNESS + (outer or 0)}px",
@@ -243,13 +244,23 @@ class I3WM(WindowManager):
     def _rule_lines(self) -> list[str]:
         return []
 
+    def _game_mode_lines(self) -> list[str]:
+        return []
+
+    @staticmethod
+    def _is_gaps_on(gaps_config: ConfigNode) -> bool:
+        # only our gaps, a reload can't restore anyone else's
+        return gaps_config.get("enabled") and not GameModeService().is_enabled
+
     def build_general_text(self) -> str:
         lines = []
 
         gaps_config: ConfigNode = config.get_node("i3.gaps")
         if gaps_config.get("enabled"):
-            lines.append("# gaps")
+            is_gaps_on = self._is_gaps_on(gaps_config)
+            lines.append("# gaps" if is_gaps_on else "# gaps, none in game mode")
             for prop, val in gaps_config.get_node("props").get_all().items():
+                val = val if is_gaps_on else 0
                 lines.append(f"gaps {prop} {val}px")
                 self._live(f"gaps {prop} all set {val}")
             lines.append("")
@@ -272,6 +283,7 @@ class I3WM(WindowManager):
                 lines.append("")
 
         lines.extend(self._rule_lines())
+        lines.extend(self._game_mode_lines())
 
         return "\n".join(lines)
 

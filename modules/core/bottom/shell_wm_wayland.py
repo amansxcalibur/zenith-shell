@@ -82,7 +82,7 @@ class ShellWindowManager:
         return monitor.get_geometry()
 
     def _bottom_offset(self) -> int:
-        # room above a bottom dock; 0 when the dock is hidden or on a side
+        # room above a bottom dock, 0 if it's hidden or on a side
         bottom = self.dockBar.insets.bottom
         return bottom + self.DOCK_GAP if bottom else 0
 
@@ -92,7 +92,7 @@ class ShellWindowManager:
         self._snap_pill()
 
     def _sync_pill_slot_size_group(self):
-        # a hidden dock stays mapped; keep the pill from relayouting it
+        # a hidden dock is still mapped, so don't let the pill relayout it
         slot = self.dockBar.pill_dock
         if slot is None:
             return
@@ -195,8 +195,8 @@ class ShellWindowManager:
             target_x = x_targets[target_x_name]
             target_y = y_targets[target_y_name]
 
-        # bottom center sits INSIDE the dock; the dock's module rows clip
-        # under the hole when the pill is wider than the free space
+        # bottom center sits inside the dock, and the rows tuck under the
+        # hole if the pill is too wide
         should_sit_inside_dock = (
             self.dockBar.placement.seats_pill
             and target_y_name == "bottom"

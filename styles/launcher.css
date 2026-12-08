@@ -84,6 +84,12 @@
   min-width: 24px;
 }
 
+/* the glyph is wider than tall */
+#close-button #close-label {
+  min-width: 34px;
+  min-height: 34px;
+}
+
 /* App slot */
 #app-slot-btn {
   border-radius: 16px;

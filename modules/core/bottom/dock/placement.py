@@ -95,7 +95,7 @@ class DockPlacement:
         if DOCK_PADDING == COMPACT_PADDING:
             return None  # the stylesheet's, which changes when raised
 
-        # equal all around a module; the band is extra on the screen's side
+        # same gap all around, plus the band on the screen's side
         gap, outer = DOCK_PADDING, DOCK_PADDING + DOCK_EDGE_BAND
         top, right, bottom, left = {
             DockEdge.BOTTOM: (gap, gap, outer, gap),

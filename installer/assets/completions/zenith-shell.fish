@@ -8,12 +8,14 @@ complete -c zenith-shell -n __fish_use_subcommand -a restart -d 'Restart the she
 complete -c zenith-shell -n __fish_use_subcommand -a status -d 'Show whether the shell is running'
 complete -c zenith-shell -n __fish_use_subcommand -a lock -d 'Lock the screen'
 complete -c zenith-shell -n __fish_use_subcommand -a settings -d 'Open the settings window'
+complete -c zenith-shell -n __fish_use_subcommand -a game-mode -d 'Strip the eye candy for games'
 complete -c zenith-shell -n __fish_use_subcommand -a setup -d 'Install, update or remove Zenith Shell'
 complete -c zenith-shell -n __fish_use_subcommand -a help -d 'Show help'
 complete -c zenith-shell -n __fish_use_subcommand -l help -d 'Show help'
 complete -c zenith-shell -n __fish_use_subcommand -l version -d 'Show the installed version'
 
 complete -c zenith-shell -n '__fish_seen_subcommand_from lock' -s f -d 'Return once locked'
+complete -c zenith-shell -n '__fish_seen_subcommand_from game-mode; and not __fish_seen_subcommand_from on off toggle' -a 'on off toggle'
 
 set -l in_setup "__fish_seen_subcommand_from setup; and not __fish_seen_subcommand_from $setup_commands"
 complete -c zenith-shell -n $in_setup -a install -d 'Full install'

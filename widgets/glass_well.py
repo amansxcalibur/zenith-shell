@@ -2,6 +2,8 @@ import cairo
 import functools
 from collections.abc import Callable, Iterable
 
+from utils.colors import is_glass_shown
+
 from widgets.graphs import rounded_rect
 
 import gi
@@ -55,6 +57,7 @@ def _box(widget: Gtk.Widget, well: Gtk.Widget):
     coords = widget.translate_coordinates(well, 0, 0)
     if coords is None:
         return None
+
     context = widget.get_style_context()
     state = widget.get_state_flags()
     m = context.get_margin(state)  # inside the allocation in GTK3
@@ -77,6 +80,9 @@ def _css_hole(cr, hole: Gtk.Widget, box) -> None:
 
 
 def _draw_well(well, cr, holes, color_name, clip, css_holes) -> bool:
+    if not is_glass_shown():
+        return False
+
     context = well.get_style_context()
     if color_name is None:
         color = context.get_property("outline-color", well.get_state_flags())
@@ -84,6 +90,7 @@ def _draw_well(well, cr, holes, color_name, clip, css_holes) -> bool:
         found, color = context.lookup_color(color_name)
         if not found:
             return False
+
     cr.save()  # children inherit the source otherwise
     cr.push_group()
     rounded_rect(cr, *_box(well, well))

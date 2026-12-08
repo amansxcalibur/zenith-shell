@@ -32,6 +32,7 @@ LAUNCHER_COMMANDS = [
     "status",
     "lock",
     "settings",
+    "game-mode",
     "setup",
     "help",
 ]
@@ -121,6 +122,7 @@ class LauncherTests(unittest.TestCase):
         for name, body in (
             ("pgrep", 'echo pgrep >> "$CALLS"; [ -e "$RUNNING" ] && echo 42'),
             ("pkill", 'echo pkill >> "$CALLS"; [ -e "$RUNNING" ] && rm "$RUNNING"'),
+            ("fabric-cli", 'echo "fabric-cli $*" >> "$CALLS"; printf "$FABRIC_OUT"'),
         ):
             self.stub(self.bin / name, body)
         self.stub(
@@ -138,7 +140,7 @@ class LauncherTests(unittest.TestCase):
         path.write_text(f"#!/bin/sh\n{body}\n")
         path.chmod(0o755)
 
-    def run_launcher(self, *args: str, running: bool = False):
+    def run_launcher(self, *args: str, running: bool = False, fabric_out: str = ""):
         marker = self.root / "running"
         if running:
             marker.touch()
@@ -146,6 +148,7 @@ class LauncherTests(unittest.TestCase):
             "PATH": f"{self.bin}:{os.environ['PATH']}",
             "CALLS": str(self.calls),
             "RUNNING": str(marker),
+            "FABRIC_OUT": fabric_out,
         }
         result = subprocess.run(
             ["bash", str(self.launcher), *args],
@@ -172,6 +175,28 @@ class LauncherTests(unittest.TestCase):
         result, calls = self.run_launcher("restart", running=True)
         self.assertEqual(result.returncode, 0)
         self.assertLess(calls.index("pkill"), calls.index("python main.py"))
+
+    def test_game_mode_defaults_to_toggle(self):
+        result, calls = self.run_launcher("game-mode")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("GameModeService().toggle()", calls)
+
+    def test_game_mode_on_and_off_are_explicit(self):
+        for word, call in (("on", "set_enabled(True)"), ("off", "set_enabled(False)")):
+            _, calls = self.run_launcher("game-mode", word)
+            self.assertIn(f"GameModeService().{call}", calls)
+
+    def test_game_mode_fails_when_the_call_raises(self):
+        result, _ = self.run_launcher(
+            "game-mode", "on", fabric_out="exception: NameError('x')"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("NameError", result.stderr)
+
+    def test_game_mode_refuses_unknown_words(self):
+        result, calls = self.run_launcher("game-mode", "status")
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("fabric-cli", calls)
 
     def test_setup_exports_the_install_dir(self):
         _, calls = self.run_launcher("setup", "doctor")

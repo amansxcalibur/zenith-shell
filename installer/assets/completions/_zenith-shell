@@ -40,6 +40,7 @@ _zenith_shell() {
             'status:show whether the shell is running'
             'lock:lock the screen'
             'settings:open the settings window'
+            'game-mode:strip the eye candy for games'
             'setup:install, update or remove Zenith Shell'
             'help:show help'
             '--help:show help'
@@ -51,6 +52,7 @@ _zenith_shell() {
 
     case $words[2] in
         lock) (( CURRENT == 3 )) && compadd -- -f ;;
+        game-mode) (( CURRENT == 3 )) && compadd -- on off toggle ;;
         setup)
             shift words
             (( CURRENT-- ))

@@ -24,9 +24,10 @@ from modules.core.bottom.dock.placement import (
     current_placement,
 )
 
+from services.game_mode import GameModeService
 from services.power_profiles import power_profiles_service
 
-from utils.colors import bind_theme
+from utils.colors import bind_glass, bind_theme
 from utils.pill_focus import take_focus, release_focus
 from utils.helpers import (
     keep_window,
@@ -37,7 +38,7 @@ from utils.helpers import (
 from widgets.clipping_box import BorderedClippingBox, ClippingBox
 from widgets.elastic.elastic_stack import ElasticStack
 
-from wm import get_wm, glass_mode
+from wm import get_wm
 
 
 import gi
@@ -62,8 +63,8 @@ MAX_OVERSHOOT = 0.20
 
 class Pill(Window, Service):
     WIN_ROLE = "bottom-pill"
-    # the compact pill overlaps the dock by 4px; the dock is taller by the
-    # border room kept below it
+    # the compact pill overlaps the dock by 4px, and the dock is taller by
+    # the border room below it
     LIFTED_HEIGHT = DOCK_THICKNESS + EDGE - 4
 
     @Signal
@@ -99,9 +100,8 @@ class Pill(Window, Service):
             )
         if not IS_WAYLAND:
             self.set_role(self.WIN_ROLE)
-        if glass_mode():
-            self.add_style_class("glass")
-
+        
+        bind_glass(self)
         bind_theme(self)
 
         self._current_compact_mode = None
@@ -118,11 +118,7 @@ class Pill(Window, Service):
             "last_x": 0,
             "last_y": 0,
         }
-        self._animations_enabled = (
-            True
-            if IS_WAYLAND
-            else (power_profiles_service.active_profile != "power-saver")
-        )
+        self._animations_enabled = self._should_animate()
 
         # pill-compact
         self.active_window = get_wm().build_active_window()
@@ -192,8 +188,8 @@ class Pill(Window, Service):
         if IS_WAYLAND:
             self.children = self.pill_container
         else:
-            # the window covers the monitor and never resizes; the pill moves
-            # and resizes inside it (see AnchorCanvas)
+            # the window covers the monitor and never resizes, the pill moves
+            # around inside it (see AnchorCanvas)
             geo = Gdk.Display.get_default().get_primary_monitor().get_geometry()
             self.monitor_geometry = geo
             self._canvas_origin = (geo.x, geo.y)
@@ -212,7 +208,8 @@ class Pill(Window, Service):
         self.connect("motion-notify-event", self.on_motion)
         self.connect("button-release-event", self.on_button_release)
 
-        power_profiles_service.connect("changed", self._on_power_profile_changed)
+        power_profiles_service.connect("changed", self._update_animations)
+        GameModeService().connect("changed", self._update_animations)
         self.connect("delete-event", self.on_delete_event)
 
         if IS_WAYLAND:
@@ -251,12 +248,15 @@ class Pill(Window, Service):
             case self.clipboard:
                 GLib.idle_add(self.clipboard.focus_search)
 
-    def _on_power_profile_changed(self, *_):
-        if not IS_WAYLAND:
-            self._animations_enabled = (
-                power_profiles_service.active_profile != "power-saver"
-            )
-            self.stack.set_bounce(self._animations_enabled)
+    @staticmethod
+    def _should_animate() -> bool:
+        if GameModeService().is_enabled:
+            return False
+        return IS_WAYLAND or power_profiles_service.active_profile != "power-saver"
+
+    def _update_animations(self, *_):
+        self._animations_enabled = self._should_animate()
+        self.stack.set_bounce(self._animations_enabled)
 
     def focus_pill(self):
         take_focus(self)
@@ -361,8 +361,8 @@ class Pill(Window, Service):
         match mode:
             case AppCommands.WALLPAPERS:
                 self.stack.set_visible_child(self.wallpaper)
-                # Gtk.Stack moves focus into the new child itself (first
-                # focusable widget) when the old child had it; take it back
+                # Gtk.Stack hands focus to the new child's first focusable widget,
+                # take it back
                 self.wallpaper.focus_search()
             case AppCommands.CLIPBOARD:
                 self.stack.set_visible_child(self.clipboard)
@@ -489,9 +489,7 @@ class Pill(Window, Service):
 
     def set_current_position(self, x, y):
         if self.canvas is not None:
-            self.canvas.move_child(
-                int(x) - self._canvas_origin[0], int(y) - self._canvas_origin[1]
-            )
+            self.canvas.move_child(*self.get_root_to_canvas_coords(int(x), int(y)))
         elif IS_WAYLAND:
             GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, int(x))
             GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, int(y))
@@ -504,9 +502,9 @@ class Pill(Window, Service):
             return nat.width, nat.height
         return self.get_size()
 
-    def to_canvas(self, x: int, y: int) -> tuple[int, int]:
-        """Root coordinates to the canvas's own (X11 only)."""
-        return x - self._canvas_origin[0], y - self._canvas_origin[1]
+    def get_root_to_canvas_coords(self, root_x: int, root_y: int) -> tuple[int, int]:
+        # X11 only, wayland has no canvas
+        return root_x - self._canvas_origin[0], root_y - self._canvas_origin[1]
 
     def get_position_config(self) -> dict:
         return config.get("pill.POSITION")

@@ -2,6 +2,7 @@ from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 from fabric.widgets.button import Button
 from fabric.widgets.revealer import Revealer
+from fabric.widgets.eventbox import EventBox
 
 import icons
 
@@ -11,6 +12,7 @@ from config.config import DEFAULTS, config
 
 from modules.controls import ControlsManager
 
+from services.game_mode import GameModeService
 from services.update_check import UpdateChecker
 from services.metrics import (
     MetricsProvider,
@@ -18,12 +20,14 @@ from services.metrics import (
     is_battery_critical,
 )
 
-from utils.colors import bind_theme
-from utils.helpers import keep_window, get_absolute_wayland_widget_position
+from utils.colors import bind_glass, bind_theme
+from utils.helpers import (
+    keep_window,
+    set_style_class,
+    get_absolute_wayland_widget_position,
+)
 
 from widgets.variable_font_label import VariableIconLabel
-
-from wm import glass_mode
 
 if IS_WAYLAND:
     from gi.repository import GtkLayerShell  # type: ignore
@@ -35,10 +39,12 @@ from gi.repository import Gdk, GLib  # type: ignore
 
 
 class Banner(Revealer):
-    MESSAGE_MAX_CHARS = 34
-    MESSAGE_MAX_LINES = 3
+    WIDTH = 400
+    MESSAGE_MAX_CHARS = 44
+    MESSAGE_MAX_LINES = 2
+    ICON_CHIP = 48
 
-    def __init__(self, source: str, icon, actions=(), **kwargs):
+    def __init__(self, icon, actions=(), can_close: bool = True, **kwargs):
         super().__init__(
             name="notification-revealer",
             style="padding-top:6px",
@@ -48,53 +54,52 @@ class Banner(Revealer):
             style_classes="vertical" if config.VERTICAL else "horizontal",
             **kwargs,
         )
+        self.headline = Label(
+            name="banner-headline", h_align="start", ellipsization="end"
+        )
         self.message = Label(
-            name="notif-banner-msg",
+            name="banner-message",
             h_align="start",
-            line_wrap="word-char",
+            line_wrap="word",  # word-char splits zenith-shell at its hyphen
             ellipsization="end",
             max_chars_width=self.MESSAGE_MAX_CHARS,
         )
         self.message.set_xalign(0)
         self.message.set_lines(self.MESSAGE_MAX_LINES)
+        self.message.set_no_show_all(True)
+
+        self.icon_chip = Box(
+            name="banner-icon",
+            v_align="start",
+            children=VariableIconLabel(icon_text=icon.symbol(), h_expand=True),
+        )
+        self.icon_chip.set_size_request(self.ICON_CHIP, self.ICON_CHIP)
 
         row = Box(
-            spacing=8,
+            spacing=12,
             children=[
-                VariableIconLabel(
-                    name="notification-icon",
-                    h_align="start",
-                    v_align="start",
-                    icon_text=icon.symbol(),
-                ),
+                self.icon_chip,
                 Box(
+                    orientation="v",
+                    v_align="center",
                     h_expand=True,
-                    children=Box(
-                        orientation="v",
-                        children=[
-                            Label(
-                                name="notification-source",
-                                label=source,
-                                h_align="start",
-                            ),
-                            self.message,
-                        ],
-                    ),
-                ),
-                Box(
-                    children=Button(
-                        name="close-button-small",
-                        v_align="start",
-                        child=VariableIconLabel(
-                            name="close-label-small",
-                            icon_text=icons.material.close.symbol(),
-                        ),
-                        tooltip_text="Close",
-                        on_clicked=lambda *_: self.close(),
-                    )
+                    children=[self.headline, self.message],
                 ),
             ],
         )
+        if can_close:
+            row.add(
+                Button(
+                    name="close-button-small",
+                    v_align="start",
+                    child=VariableIconLabel(
+                        name="close-label-small",
+                        icon_text=icons.material.close.symbol(),
+                    ),
+                    tooltip_text="Close",
+                    on_clicked=lambda *_: self.close(),
+                )
+            )
 
         content = Box(orientation="v", h_expand=True, children=row)
         if actions:
@@ -114,15 +119,28 @@ class Banner(Revealer):
                 )
             )
 
-        self.children = Box(
+        self.card = Box(
             name="notification-box",
-            style_classes="vertical" if config.VERTICAL else "horizontal",
+            style_classes=[
+                "banner",
+                "vertical" if config.VERTICAL else "horizontal",
+            ],
             children=content,
         )
+        self.card.set_size_request(self.WIDTH, -1)
+        clickable = EventBox(events="button-press", child=self.card)
+        clickable.connect("button-press-event", lambda *_: self.close())
+        self.children = clickable
 
-    def announce(self, markup: str) -> None:
-        self.message.set_markup(markup)
+    def announce(self, headline: str, message: str = "") -> None:
+        self.headline.set_markup(headline)
+        self.message.set_markup(message)
+        self.message.set_visible(bool(message))
         self.set_reveal_child(True)
+
+    def set_critical(self, is_critical: bool) -> None:
+        for widget in (self.card, self.icon_chip):
+            set_style_class(widget, "critical", is_critical)
 
     def close(self) -> None:
         self.set_reveal_child(False)
@@ -130,7 +148,7 @@ class Banner(Revealer):
 
 class LowBatteryBanner(Banner):
     def __init__(self):
-        super().__init__("Zenith Battery", icons.material.blur)
+        super().__init__(icons.material.battery_alert)
         self.level = None
         self.dismissed_level = None
         MetricsProvider().connect("battery-changed", self.check_low_bat)
@@ -153,7 +171,10 @@ class LowBatteryBanner(Banner):
                 config.get(f"battery.{self.level}.message")
                 or DEFAULTS["battery"][self.level]["message"]
             )
-            self.announce(f"{GLib.markup_escape_text(message)} ({percent}%)")
+            self.set_critical(self.level == "critical")
+            self.announce(
+                f"Battery {self.level} · {percent}%", GLib.markup_escape_text(message)
+            )
 
     def close(self) -> None:
         super().close()
@@ -163,7 +184,6 @@ class LowBatteryBanner(Banner):
 class UpdateBanner(Banner):
     def __init__(self):
         super().__init__(
-            "Zenith Updates",
             icons.material.update,
             actions=(
                 ("Dismiss", lambda: self.dismiss()),
@@ -174,14 +194,48 @@ class UpdateBanner(Banner):
         self.checker.connect(
             "update-available",
             lambda _, title: self.announce(
+                "Update available",
                 f"{GLib.markup_escape_text(title)}\n"
-                "Run <b>zenith-shell setup update</b> to get it"
+                "Run <b>zenith-shell setup update</b> to get it",
             ),
         )
 
     def dismiss(self) -> None:
         self.checker.dismiss()
         self.close()
+
+
+class GameModeBanner(Banner):
+    SHOWN_MS = 2500
+    REMINDER_DELAY_MS = 1500
+
+    def __init__(self):
+        super().__init__(icons.material.sports_esports, can_close=False)
+        self._hide_id = 0
+        GameModeService().connect("changed", lambda _, is_on: self.on_changed(is_on))
+        if GameModeService().is_enabled:
+            GLib.timeout_add(self.REMINDER_DELAY_MS, self.remind)
+
+    def remind(self) -> bool:
+        self.show_for_a_bit("Game mode still on", "Left on from last time")
+        return False
+
+    def on_changed(self, is_enabled: bool):
+        if is_enabled:
+            self.show_for_a_bit("Game mode on", "Eye candy is off")
+        else:
+            self.show_for_a_bit("Game mode off", "Your usual look is back")
+
+    def show_for_a_bit(self, headline: str, message: str):
+        self.announce(headline, message)
+        if self._hide_id:
+            GLib.source_remove(self._hide_id)
+        self._hide_id = GLib.timeout_add(self.SHOWN_MS, self.hide)
+
+    def hide(self) -> bool:
+        self._hide_id = 0
+        self.close()
+        return False
 
 
 class TransientWindow(Window):
@@ -218,8 +272,7 @@ class TransientWindow(Window):
                 self._size_allocate_hook = None
 
         bind_theme(self)
-        if glass_mode():
-            self.add_style_class("glass")
+        bind_glass(self)
 
         self.connect("delete-event", lambda *_: keep_window(self))
 
@@ -228,6 +281,7 @@ class TransientWindow(Window):
         self.revealers = [
             LowBatteryBanner(),
             UpdateBanner(),
+            GameModeBanner(),
             self.controls.get_volume_revealer(),
             self.controls.get_volume_overflow_revealer(),
             self.controls.get_brightness_revealer(),

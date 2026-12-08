@@ -10,14 +10,13 @@ from config.info import IS_WAYLAND
 from modules.core.bottom.dock.placement import DockEdge, current_placement
 
 from services.animator import Animator
+from services.game_mode import GameModeService
 from services.power_profiles import power_profiles_service
 
-from utils.colors import bind_theme
+from utils.colors import bind_glass, bind_theme
 from utils.helpers import keep_window, get_absolute_wayland_widget_position
 
 from widgets.clipping_box import ClippingBox
-
-from wm import glass_mode
 
 import gi
 
@@ -90,9 +89,7 @@ class SharedPopupWindow(Window):
         self._initialized = True
         self.set_role(namespaces.POPUP)
 
-        if glass_mode():
-            self.add_style_class("glass")
-
+        bind_glass(self)
         bind_theme(self)
 
         self.pointing_widget = None
@@ -124,7 +121,8 @@ class SharedPopupWindow(Window):
         self.child_pointing_widget_dict = {}
 
         self._animations_enabled = self._should_animate()
-        power_profiles_service.connect("changed", self._on_power_profile_changed)
+        power_profiles_service.connect("changed", self._update_animations)
+        GameModeService().connect("changed", self._update_animations)
 
         self._initialize_animators()
         self._initialize_ui(transition_duration, transition_type)
@@ -159,10 +157,12 @@ class SharedPopupWindow(Window):
 
     @staticmethod
     def _should_animate() -> bool:
+        if GameModeService().is_enabled:
+            return False
         # X11 keeps gliding and interpolating its size in power-saver
         return not IS_WAYLAND or power_profiles_service.active_profile != "power-saver"
 
-    def _on_power_profile_changed(self, *_):
+    def _update_animations(self, *_):
         self._animations_enabled = self._should_animate()
         duration = self.DEFAULT_TRANSITION_DURATION if self._animations_enabled else 0
         self.stack.set_transition_duration(duration)

@@ -124,6 +124,7 @@ if __name__ == "__main__":
     get_wm().write_autostart()
     get_wm().write_keybinds()
     get_wm().write_general()
+    get_wm().keep_game_mode_applied()
 
     pill = Pill()
     dockBar = DockBar(pill=pill)

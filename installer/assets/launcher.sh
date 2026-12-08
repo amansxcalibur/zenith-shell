@@ -2,7 +2,7 @@
 cd "@INSTALL_DIR@" || exit 1
 
 PROCESS='@PROCESS@'
-COMMANDS=(start stop restart status lock settings setup help)
+COMMANDS=(start stop restart status lock settings game-mode setup help)
 
 running() { pgrep -f "$PROCESS" >/dev/null; }
 
@@ -52,6 +52,8 @@ Usage:
     zenith-shell status           show whether the shell is running
     zenith-shell lock [-f]        lock the screen (-f: return once locked)
     zenith-shell settings         open the settings window
+    zenith-shell game-mode [on|off|toggle]
+                                  strip the eye candy for games (default: toggle)
     zenith-shell setup <cmd>      install | sync | update | doctor | uninstall | logs
                                   (zenith-shell setup --help for details)
     zenith-shell -V, --version    show the installed version
@@ -72,6 +74,20 @@ EOF
         ;;
     settings)
         exec "@VENV@/bin/python" -m settings
+        ;;
+    game-mode)
+        case "${2:-toggle}" in
+            on) call="set_enabled(True)" ;;
+            off) call="set_enabled(False)" ;;
+            toggle) call="toggle()" ;;
+            *)
+                echo "Usage: zenith-shell game-mode [on|off|toggle]" >&2
+                exit 2
+                ;;
+        esac
+        # fabric-cli exits 0 even when the call raises, its output is the error
+        out=$(fabric-cli exec zenith "__import__('services.game_mode', fromlist=['_']).GameModeService().$call")
+        [[ -z $out ]] || { echo "$out" >&2; exit 1; }
         ;;
     setup)
         shift

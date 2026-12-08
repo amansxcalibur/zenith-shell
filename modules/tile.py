@@ -1,3 +1,4 @@
+from typing import ClassVar
 from collections.abc import Callable
 
 from fabric.widgets.box import Box
@@ -8,6 +9,7 @@ from fabric.widgets.overlay import Overlay
 from fabric.widgets.revealer import Revealer
 
 import icons
+from icons.icons_material import MaterialIcon
 
 from services.theme import ThemeService
 
@@ -22,6 +24,25 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
+
+
+TILE_WIDTHS = {"mini": 118, "maxi": 164}
+TILE_SPACING = 3
+
+
+def paginate(tiles: list[dict], row_width: int) -> list[list[dict]]:
+    pages, page, used = [], [], 0
+    for tile in tiles:
+        width = TILE_WIDTHS[tile["view"]]
+        needed = used + TILE_SPACING + width if page else width
+        if page and needed > row_width:
+            pages.append(page)
+            page, needed = [], width
+        page.append(tile)
+        used = needed
+    if page:
+        pages.append(page)
+    return pages
 
 
 class TileSimple(ClippingBox):
@@ -43,6 +64,7 @@ class TileSimple(ClippingBox):
         super().__init__(style_classes=merged_classes, v_align="start", **kwargs)
 
         self.state = False
+        self.view = "maxi"
         self.props = status_label_widget
         self.status_label_widget_revealer = Revealer(
             transition_duration=250, transition_type="slide-down", child=self.props
@@ -83,15 +105,11 @@ class TileSimple(ClippingBox):
             h_expand=True,
         )
 
+        self.view_box = Box(children=[self.icon_wrapper, self.content_revealer])
         self.normal_view = TrueClippingBox(
             style_classes="tile-clipper",
             max_width=164,
-            children=Box(
-                children=[
-                    self.icon_wrapper,
-                    self.content_revealer,
-                ]
-            ),
+            children=self.view_box,
         )
         box_shadow_overlay = Box(style_classes="tile-overlay")
         self.overlay = Overlay(
@@ -124,11 +142,22 @@ class TileSimple(ClippingBox):
 
     def close(self):
         self.toggle = False
-        self.maxi_view()
+        self.set_view(self.view)
+
+    def set_view(self, view: str):
+        self.view = view
+        self.set_h_expand(False)
+        self.set_size_request(TILE_WIDTHS[view], -1)
+        if view == "mini":
+            self.mini_view()
+        else:
+            self.maxi_view()
 
     def mini_view(self):
         self.content_revealer.set_reveal_child(False)
         self.icon_wrapper.set_h_expand(True)
+        self.view_box.set_hexpand(True)
+        self.view_box.set_halign(Gtk.Align.CENTER)
         self.content_revealer.set_h_expand(False)
         self.add_style_class("mini")
         # self.icon.add_style_class("mini")
@@ -137,6 +166,7 @@ class TileSimple(ClippingBox):
     def maxi_view(self):
         self.content_revealer.set_reveal_child(True)
         self.icon_wrapper.set_h_expand(False)
+        self.view_box.set_halign(Gtk.Align.FILL)
         self.content_revealer.set_h_expand(True)
         self.remove_style_class("mini")
         # self.icon.add_style_class("maxi")
@@ -149,37 +179,27 @@ class TileSimple(ClippingBox):
         self.status_label_widget_revealer.reveal()
 
 
-class TileSmall(Button):
-    def __init__(self, markup: str, label: str, **kwargs):
-        self.icon = VariableIconLabel(style_classes="tile-icon", icon_text=markup)
+class ToggleTile(TileSimple):
+    ICON: ClassVar[MaterialIcon]  # set by each tile
+
+    def __init__(self, label: str, **kwargs):
+        self.title = label
         super().__init__(
-            style_classes=["tile", "small", "off"],
-            h_expand=True,
-            child=self.icon,
-            on_clicked=self.handle_state_toggle,
+            markup=self.ICON.symbol(),
+            label=label,
+            status_label_widget=Label(
+                style_classes=["desc-label", "off"], label="Off", h_align="start"
+            ),
             **kwargs,
         )
-        self.label = label
-        self.state = False
         self.set_state(False)
-        add_hover_cursor(self)
 
-    def set_state(self, active: bool, status: str | None = None):
-        self.state = active
-        if active:
-            self.add_style_class("on")
-            self.remove_style_class("off")
-        else:
-            self.add_style_class("off")
-            self.remove_style_class("on")
-        self.set_tooltip_text(f"{self.label}: {status or ('On' if active else 'Off')}")
-
-    def handle_state_toggle(self, *_):
-        # overridden
-        self.set_state(not self.state)
-
-    def close(self):
-        pass
+    def set_state(self, is_active: bool, status: str | None = None):
+        self.state = is_active
+        self.set_active_style(is_active)
+        status = status or ("On" if is_active else "Off")
+        self.props.set_label(status)
+        self.set_tooltip_text(f"{self.title}: {status}")
 
 
 class TileSimpleWithMenu(ClippingBox):

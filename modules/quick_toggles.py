@@ -5,8 +5,12 @@ import os
 from loguru import logger
 
 import icons
+
 from config.info import IS_WAYLAND, SHELL_NAME
-from modules.tile import TileSmall
+
+from modules.tile import ToggleTile
+
+from services.game_mode import GameModeService
 from services.rfkill import RfkillService, TYPE_ALL
 
 import gi
@@ -48,7 +52,7 @@ class X11ScreenSaver:
             self._display = None
 
 
-class CaffeineTile(TileSmall):
+class CaffeineTile(ToggleTile):
     """Keeps the screen from idling (dimming, locking, blanking) while on.
 
     - logind idle lock: swayidle, hypridle and logind's own IdleAction respect
@@ -60,12 +64,11 @@ class CaffeineTile(TileSmall):
     Sleep is left alone, so suspending on purpose still works.
     """
 
+    ICON = icons.material.coffee
     X11_RESET_SECONDS = 10  # well under any realistic screensaver/DPMS timeout
 
     def __init__(self, **kwargs):
-        super().__init__(
-            markup=icons.material.coffee.symbol(), label="Caffeine", **kwargs
-        )
+        super().__init__("Caffeine", **kwargs)
         self._lock_fd: int | None = None
         self._x11_timer = None
         self._x11: X11ScreenSaver | None = None
@@ -126,11 +129,23 @@ class CaffeineTile(TileSmall):
         return True
 
 
-class AirplaneModeTile(TileSmall):
+class GameModeTile(ToggleTile):
+    ICON = icons.material.sports_esports
+
     def __init__(self, **kwargs):
-        super().__init__(
-            markup=icons.material.airplane.symbol(), label="Airplane mode", **kwargs
-        )
+        super().__init__("Game mode", **kwargs)
+        GameModeService().connect("changed", lambda _, is_on: self.set_state(is_on))
+        self.set_state(GameModeService().is_enabled)
+
+    def handle_state_toggle(self, *_):
+        GameModeService().toggle()
+
+
+class AirplaneModeTile(ToggleTile):
+    ICON = icons.material.airplane
+
+    def __init__(self, **kwargs):
+        super().__init__("Airplane", **kwargs)
         self.service = RfkillService()
         self._restore: set[int] | None = None
         self.service.connect("changed", lambda *_: self.update_visual())

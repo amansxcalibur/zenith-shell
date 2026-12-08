@@ -72,26 +72,6 @@
   transition: all;
 }
 
-/* icon-only quick toggles */
-.tile.small {
-  all: unset;
-  min-width: 62px;
-  min-height: 62px;
-  border-radius: 50px;
-  background-color: var(--surface-bright);
-  transition: border-radius 0.25s cubic-bezier(0.5, 0.25, 0, 1);
-}
-.light .tile.small {
-  background-color: var(--true-surface-bright);
-}
-.tile.small.on {
-  border-radius: 16px;
-  background-color: var(--primary);
-}
-.tile.small:disabled {
-  opacity: 0.5;
-}
-
 .tile-icon {
   font-size: 26px;
   padding: 0 4px;
@@ -159,7 +139,8 @@
 }
 
 /* widget stack */
-#widget_stack_paginator .stack-dot {
+#widget_stack_paginator .stack-dot,
+#toggle-page-dots .stack-dot {
   min-width: 8px;
   min-height: 8px;
   border-radius: 50%;
@@ -168,10 +149,29 @@
   transition: all 200ms ease;
 }
 
-#widget_stack_paginator .stack-dot.active {
+#widget_stack_paginator .stack-dot.active,
+#toggle-page-dots .stack-dot.active {
   background-color: var(--primary);
   min-width: 20px;
   border-radius: 4px;
+}
+
+#toggle-page-dots {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+#toggle-page-dots.shown {
+  opacity: 1;
+}
+
+#toggle-page-dots .stack-dot {
+  margin: 3px 0;
+}
+
+#toggle-page-dots .stack-dot.active {
+  min-width: 8px;
+  min-height: 20px;
 }
 
 #dashabord-center-tile {
@@ -199,4 +199,71 @@
   font-size: 14px;
   color: var(--on-surface-variant);
   background-color: var(--surface);
+}
+
+/* width comes from TILE_WIDTHS */
+.tile.simple.mini {
+  min-width: 0;
+  min-height: 62px;
+  border-radius: 50px;
+}
+.tile.simple:disabled {
+  opacity: 0.5;
+}
+
+/* tile editor */
+.tile-edit-chip {
+  border-radius: 50px;
+  color: var(--foreground);
+  background-color: var(--surface-bright);
+}
+.light .tile-edit-chip {
+  background-color: var(--true-surface-bright);
+}
+.tile-edit-chip.maxi {
+  padding-left: 6px;
+}
+.tile-edit-icon-button {
+  border-radius: 999px;
+  background-color: var(--surface-semi-bright);
+}
+.tile-edit-icon-art {
+  border-radius: 999px;
+  background-color: var(--surface-semi-bright);
+}
+.tile-edit-icon-art label {
+  margin: 0 6px 6px 0;
+}
+.tile-edit-art-badge {
+  margin: 6px;
+  padding: 1px;
+  border-radius: 999px;
+  color: var(--foreground);
+  background-color: var(--shadow);
+}
+.tile-edit-chip.pinned {
+  opacity: 0.4;
+}
+.tile-edit-chip.hidden {
+  background-color: var(--surface-semi-bright);
+}
+.tile-edit-chip.dragging {
+  box-shadow: 0 4px 12px alpha(black, 0.35);
+  border: 2px solid var(--primary);
+}
+#tile-editor-tray {
+  border-radius: 24px;
+  border: 1px dashed alpha(var(--foreground), 0.25);
+}
+#tile-editor-done {
+  all: unset;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 50px;
+  color: var(--background);
+  background-color: var(--primary);
+}
+#tile-editor-heading {
+  font-size: 12px;
+  color: alpha(var(--foreground), 0.6);
 }

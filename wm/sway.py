@@ -6,6 +6,7 @@ from config import namespaces
 from config.info import SHELL_NAME
 
 from services.i3 import I3, get_i3_connection
+from services.game_mode import GameModeService
 
 from wm.i3 import I3WM
 
@@ -15,6 +16,10 @@ GLASS_BLUR = (
     "blur_noise 0.02",
     "blur_saturation 1.15",
 )
+# these stay global even when sent over IPC
+GAME_MODE_FX = ("corner_radius 0", "animation_duration_ms 0")
+# over IPC these only reach the windows they name, so name them all
+GAME_MODE_WINDOW_FX = "blur disable, shadows disable"
 
 
 class SwayWM(I3WM):
@@ -71,8 +76,9 @@ class SwayWM(I3WM):
         return ["# swayfx", "# swayfx only", f"corner_radius {radius}", ""]
 
     def _rule_lines(self) -> list[str]:
-        from wm import glass_mode
+        from utils.colors import is_glass_shown
 
+        is_glass = is_glass_shown()
         lines = []
         config_block = [
             "# floating settings win",
@@ -80,7 +86,7 @@ class SwayWM(I3WM):
             "    floating enable",
             "    border none",
         ]
-        if glass_mode():
+        if is_glass:
             # no corner_radius here: swayfx only has the global one, and setting
             # it in for_window leaks to every window opened after
             config_block.extend(
@@ -108,12 +114,12 @@ class SwayWM(I3WM):
             "    floating enable",
             "    border none",
         ]
-        if glass_mode():
+        if is_glass:
             file_choosers += ["    shadows disable", "    blur enable"]
         file_choosers.append("}")
         lines.append("\n".join(file_choosers))
 
-        if glass_mode():
+        if is_glass:
             # ignore_transparent keeps the blur to what each surface paints, so
             # the dock's holes and the pill's corners stay clear
             lines.append("")
@@ -137,3 +143,32 @@ class SwayWM(I3WM):
                 I3.send_command(f"layer_effects \"{layer}\" 'blur disable'")
 
         return lines
+
+    def _game_mode_lines(self) -> list[str]:
+        if not GameModeService().is_enabled or not self.is_swayfx:
+            return []
+        # global, leaving game mode reloads the config to undo them
+        return [
+            "",
+            "# swayfx only: game mode",
+            "blur disable",
+            "shadows disable",
+            *GAME_MODE_FX,
+            f"for_window [all] {GAME_MODE_WINDOW_FX}",
+        ]
+
+    def keep_game_mode_applied(self):
+        if not self.is_swayfx:
+            return
+        # sway doesn't reload on its own when we write the config at startup
+        self._apply_game_mode_live()
+        # effects set after our include (like an fx.conf) would win otherwise
+        get_i3_connection().connect(
+            "event::workspace::reload", lambda *_: self._apply_game_mode_live()
+        )
+
+    @staticmethod
+    def _apply_game_mode_live():
+        if GameModeService().is_enabled:
+            for command in (f"[all] {GAME_MODE_WINDOW_FX}", *GAME_MODE_FX):
+                I3.send_command(command)

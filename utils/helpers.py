@@ -94,6 +94,14 @@ def toggle_class(widget, remove, add):
     widget.add_style_class(add)
 
 
+def set_style_class(widget, name: str, is_set: bool):
+    context = widget.get_style_context()
+    if is_set:
+        context.add_class(name)
+    else:
+        context.remove_class(name)
+
+
 _settings_process: subprocess.Popen | None = None
 
 
