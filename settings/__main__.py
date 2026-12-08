@@ -22,14 +22,6 @@ def main():
 
     app = Application(f"{SHELL_NAME}-settings", open_inspector=False)
 
-    win = SettingsWindow()
-    # `fabric-cli exec` evaluates in the outermost frame's globals, which under
-    # `python -m settings` is runpy's, so we gotta expose via builtins to make it visible.
-    builtins.settings_window = win
-    win.show_all()
-    logger.info("Settings opened")
-    app.add_window(win)
-
     def load_css(monitor_file, file, other_file, event_type):
         # no unnecessary bombardment in this house
         if event_type != Gio.FileMonitorEvent.CHANGES_DONE_HINT:
@@ -75,6 +67,15 @@ def main():
     app.style_monitor = monitor_file(get_relative_path("../styles"))
     app.style_monitor.connect("changed", load_css)
     load_css(None, None, None, Gio.FileMonitorEvent.CHANGES_DONE_HINT)
+
+    # after the stylesheet, so the fit measures styled sizes
+    win = SettingsWindow()
+    # `fabric-cli exec` evaluates in the outermost frame's globals, which under
+    # `python -m settings` is runpy's, so we gotta expose via builtins to make it visible.
+    builtins.settings_window = win
+    win.show_all()
+    logger.info("Settings opened")
+    app.add_window(win)
 
     app.run()
 

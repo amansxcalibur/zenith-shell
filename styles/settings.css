@@ -5,7 +5,6 @@
 #settings {
   background-color: var(--surface-dull);
   border-radius: 25px;
-  min-width: 1000px;
   padding: 12px;
   border: 2px solid var(--surface-bright);
 }
