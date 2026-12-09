@@ -485,6 +485,7 @@ class ModulePill(EventBox):
         self.internal_key = name
         self.name = ALL_MODULES_MAPPING[name]
         self.lifted = False  # picked up by a drag, its space closed
+        self._grab_point: tuple[float, float] | None = None
 
         self.targets = [Gtk.TargetEntry.new("text/plain", Gtk.TargetFlags.SAME_APP, 0)]
 
@@ -531,15 +532,24 @@ class ModulePill(EventBox):
             Gdk.ModifierType.BUTTON1_MASK, self.targets, Gdk.DragAction.MOVE
         )
 
+        self.connect("button-press-event", self.on_press)
         self.connect("drag-data-get", self.on_drag_data_get)
         self.connect("drag-begin", self.on_drag_begin)
         self.connect("drag-failed", self.on_drag_failed)
 
+    def on_press(self, _widget, event) -> bool:
+        self._grab_point = (event.x, event.y)
+        return False
+
     def on_drag_begin(self, widget, drag_context) -> None:
-        # set the module pill as drag icon, held by its middle
+        # set the module pill as drag icon, held where it was grabbed
         surface = self.create_cairo_surface()
         allocation = self.get_allocation()
-        surface.set_device_offset(-allocation.width / 2, -allocation.height / 2)
+        grab_x, grab_y = self._grab_point or (
+            allocation.width / 2,
+            allocation.height / 2,
+        )
+        surface.set_device_offset(-grab_x, -grab_y)
         Gtk.drag_set_icon_surface(drag_context, surface)
 
         # once the drag has its icon, close the space the module leaves

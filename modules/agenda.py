@@ -148,6 +148,7 @@ class AgendaItem(Gtk.ListBoxRow):
         self._order = order  # place in the list, see `_by_order`
         self._leaving = False
         self.lifted = False  # picked up by a drag, its space closed
+        self._grab_point: tuple[int, int] | None = None
 
         self._build_display()
         self._build_editor()
@@ -354,8 +355,15 @@ class AgendaItem(Gtk.ListBoxRow):
         self.grip.connect("drag-data-get", self._on_drag_data_get)
         self.grip.connect("drag-failed", self._on_drag_failed)
         self.grip.connect("drag-end", self._on_drag_end, on_end)
+        self.grip.connect("button-press-event", self._on_grip_pressed)
         for sig in ("button-press-event", "button-release-event"):
             self.grip.connect_after(sig, self._on_grip_button)
+
+    def _on_grip_pressed(self, _widget, event) -> bool:
+        self._grab_point = self.grip.translate_coordinates(
+            self.card, int(event.x), int(event.y)
+        )
+        return False
 
     def _on_grip_button(self, _widget, event) -> bool:
         return event.button == 1 and self.stack.get_visible_child_name() == "drag"
@@ -368,7 +376,7 @@ class AgendaItem(Gtk.ListBoxRow):
 
     def _on_drag_begin(self, _widget, ctx, on_begin):
         on_begin(self)
-        # the card as drag icon, held by its middle
+        # the card as drag icon, held where it was grabbed
         alloc = self.card.get_allocation()
         surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, alloc.width, alloc.height)
         cr = cairo.Context(surface)
@@ -393,7 +401,8 @@ class AgendaItem(Gtk.ListBoxRow):
                 Gdk.cairo_set_source_rgba(cr, base)
                 cr.paint()
         self.card.draw(cr)
-        surface.set_device_offset(-alloc.width / 2, -alloc.height / 2)
+        grab_x, grab_y = self._grab_point or (alloc.width / 2, alloc.height / 2)
+        surface.set_device_offset(-grab_x, -grab_y)
         Gtk.drag_set_icon_surface(ctx, surface)
         # once the drag has its icon, close the space the row leaves
         GLib.idle_add(self.set_lifted, True)

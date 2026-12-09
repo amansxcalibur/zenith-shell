@@ -56,10 +56,22 @@
   box-shadow: inset -16px 0 5px 0px var(--true-surface-bright);
 }
 
+/* half the 62px height: a pill already, and anything past it would animate unseen */
 .tile.off .tile-clipper,
 .tile.simple.off .tile-clipper,
 .tile.off .tile-overlay {
-  border-radius: 50px;
+  border-radius: 31px;
+}
+.tile.on .tile-clipper,
+.tile.on .tile-overlay {
+  border-radius: 16px;
+}
+/* same pill <-> rounded morph for every tile, both ways */
+.tile,
+.tile .tile-clipper,
+.tile .tile-overlay,
+.tile .tile-icon-btn {
+  transition: border-radius 0.15s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .tile.simple.on .desc-label,
@@ -102,7 +114,8 @@
 }
 .tile.off .tile-icon-btn {
   background-color: var(--surface-semi-bright);
-  border-radius: 999px;
+  /* half its 50px circle, like the tiles */
+  border-radius: 25px;
 }
 .tile.on .tile-icon-btn {
   background-color: var(--primary);
@@ -210,7 +223,10 @@
 .tile.simple.mini {
   min-width: 0;
   min-height: 62px;
-  border-radius: 50px;
+  border-radius: 31px;
+}
+.tile.simple.mini.on {
+  border-radius: 16px;
 }
 .tile.simple:disabled {
   opacity: 0.5;
