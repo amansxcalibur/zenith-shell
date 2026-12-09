@@ -61,6 +61,7 @@ from gi.repository import Gdk, Gtk, GLib  # type: ignore
 
 PAGE_WIDTH = 600
 PAGE_HEIGHT = 685
+PAGE_MIN_INSET = 16
 WINDOW_WIDTH = 1028
 SCREEN_MARGIN = 48
 
@@ -81,17 +82,15 @@ class SettingsWindow(Window):
             super().__init__(
                 title=f"{SHELL_NAME}-settings",
                 type="popup",
-                visible=True,
-                all_visible=True,
+                visible=False,
             )
         else:
             super().__init__(
                 layer="top",
                 geometry="center",
                 type_hint="normal",
-                visible=True,
+                visible=False,
                 sticky=False,
-                all_visible=True,
             )
 
         if glass_mode():
@@ -188,11 +187,8 @@ class SettingsWindow(Window):
         self._outside_click.connect("pressed", self._on_window_pressed)
 
         self.connect("delete-event", self.on_close)
-        # fabric's visible=True realizes it early
-        if self.get_realized():
-            self._fit_to_monitor()
-        else:
-            self.connect("realize", lambda *_: self._fit_to_monitor())
+        # before the first map, sway floats it at that size
+        self._fit_to_monitor()
 
     def _on_window_pressed(self, _gesture, _n_press, x, y):
         """A click outside the focused entry or recording shortcut drops its focus."""
@@ -215,11 +211,10 @@ class SettingsWindow(Window):
             self.set_focus(None)
 
     def _fit_to_monitor(self):
-        workarea = (
-            Gdk.Display.get_default()
-            .get_monitor_at_window(self.get_window())
-            .get_workarea()
-        )
+        display = Gdk.Display.get_default()
+        # wayland has no primary monitor
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        workarea = monitor.get_workarea()
         width = min(WINDOW_WIDTH, workarea.width - 2 * SCREEN_MARGIN)
         self.set_size_request(width, -1)
 
@@ -229,10 +224,10 @@ class SettingsWindow(Window):
         )
         available = workarea.height - chrome - 2 * SCREEN_MARGIN
         page_height = max(1, min(PAGE_HEIGHT, available))
-        self.scrollable_window.set_max_content_height(page_height)
-        # a cap, not a floor, so tiling can still shrink it
+        # a cap, not a floor; gtk refuses a max under the min
         self.scrollable_window.set_min_content_height(-1)
-        self.resize(width, chrome + page_height)
+        self.scrollable_window.set_max_content_height(page_height)
+        self.set_default_size(width, chrome + page_height)
 
     def _build_ui(self):
         main_box = Box(name="settings", orientation="v", spacing=10)
@@ -253,7 +248,9 @@ class SettingsWindow(Window):
         content_box.add(menu_box)
 
         self.scrollable_window = ElasticScrolledWindow(
-            child=MaxWidthBox(PAGE_WIDTH, h_align="center", children=self.stack),
+            child=MaxWidthBox(
+                PAGE_WIDTH + 2 * PAGE_MIN_INSET, h_align="center", children=self.stack
+            ),
             h_expand=True,
             h_scrollbar_policy="never",  # else it clips the tab
             min_content_size=(-1, PAGE_HEIGHT),
@@ -274,6 +271,8 @@ class SettingsWindow(Window):
         main_box.pack_start(self._create_footer(), False, False, 0)
 
         self.children = main_box
+        # hidden widgets measure 0
+        main_box.show_all()
 
     def _create_header(self) -> EventBox:
         close_button = Button(
@@ -373,6 +372,8 @@ class SettingsWindow(Window):
         self.stack.set_interpolate_size(True)
         self.stack.set_homogeneous(False)
         self.stack.set_size_request(PAGE_WIDTH, -1)  # narrow tabs don't shrink
+        self.stack.set_margin_start(PAGE_MIN_INSET)
+        self.stack.set_margin_end(PAGE_MIN_INSET)
 
         for section_name, tabs in self.tabs.items():
             switch_box.pack_start(

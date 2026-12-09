@@ -302,7 +302,6 @@ class Stepper(Box):
 
         self.entry = Entry(name="stepper-entry", text=str(self.value))
         self.entry.set_alignment(0.5)
-        self.entry.set_width_chars(0)
         self.entry.set_max_length(len(str(max_val)))
         self.value_box = Box(
             name="stepper-value",
@@ -360,8 +359,8 @@ class Stepper(Box):
         self._fit_entry_to_text()
 
     def _fit_entry_to_text(self):
-        text_width, _ = self.entry.get_layout().get_pixel_size()
-        self.entry.set_size_request(text_width + 1, -1)  # +1 for the cursor
+        # in chars, so gtk sizes it with the final font
+        self.entry.set_width_chars(max(1, len(self.entry.get_text())))
 
     def _update_sensitivity(self):
         self.minus.set_sensitive(self.value > self.min_val)
