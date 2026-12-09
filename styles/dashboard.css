@@ -1,7 +1,12 @@
+/* short on top, the brightness handle overhangs */
 #dashboard {
   background-color: var(--shadow);
   border-radius: 25px;
-  padding: 12px;
+  padding: 8px 12px 12px;
+}
+/* no handle here */
+#tile-editor-header {
+  margin-top: 4px;
 }
 
 .tile {

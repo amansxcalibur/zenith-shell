@@ -655,8 +655,8 @@
   border-radius: 8px 18px 18px 8px;
 }
 
-.glass .dock-left #tray-button.last,
-.glass .dock-right #tray-button.last {
+.glass.dock-left #tray-button.last,
+.glass.dock-right #tray-button.last {
   border-radius: 8px 8px 18px 18px;
 }
 

@@ -98,6 +98,7 @@ class TileEditor(Box):
         add_hover_cursor(self.drag_area, "grab")
 
         self.header = Box(
+            name="tile-editor-header",
             spacing=8,
             children=[
                 Label(
