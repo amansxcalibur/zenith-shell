@@ -84,6 +84,11 @@ DEFAULTS = {
         "low": {"percent": 15, "message": "Low Battery fam"},
         "critical": {"percent": 5, "message": "Battery critical fam, plug in now"},
     },
+    "clipboard": {
+        "save_history": True,
+        "auto_clear": False,
+        "clear_after_minutes": 60,
+    },
     "top_pill": {"POSITION": {"x": "center", "y": "top"}},
     "bindings": {"mod": "Super", "wm": {}, "modules": {}},
 }

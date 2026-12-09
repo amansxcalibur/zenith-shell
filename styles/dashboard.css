@@ -257,10 +257,7 @@
 }
 .tile-edit-art-badge {
   margin: 6px;
-  padding: 1px;
-  border-radius: 999px;
   color: var(--foreground);
-  background-color: var(--shadow);
 }
 .tile-edit-chip.pinned {
   opacity: 0.4;

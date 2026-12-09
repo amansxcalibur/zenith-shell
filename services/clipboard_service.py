@@ -1,12 +1,14 @@
 import os
+import time
 import json
 import hashlib
 import threading
-from dataclasses import dataclass, field
 from loguru import logger
+from dataclasses import dataclass, field
 
 from fabric.core.service import Service, Signal
 
+from config.config import config
 from config.info import CACHE_DIR
 
 import gi
@@ -36,6 +38,7 @@ class ClipEntry:
     width: int = 0
     height: int = 0
     uris: list[str] = field(default_factory=list)
+    copied_at: float = field(default_factory=time.time)
 
     @property
     def is_image(self) -> bool:
@@ -50,20 +53,27 @@ class ClipEntry:
         return [Gio.File.new_for_uri(u).get_path() or u for u in self.uris]
 
     def to_json(self) -> dict:
+        data = {"kind": self.kind, "key": self.key, "copied_at": self.copied_at}
         if self.is_files:
-            return {"kind": "files", "key": self.key, "uris": self.uris}
-        if self.is_image:
-            return {
-                "kind": "image",
-                "key": self.key,
-                "image_path": self.image_path,
-                "width": self.width,
-                "height": self.height,
-            }
-        return {"kind": "text", "key": self.key, "text": self.text}
+            data["uris"] = self.uris
+        elif self.is_image:
+            data.update(
+                image_path=self.image_path, width=self.width, height=self.height
+            )
+        else:
+            data["text"] = self.text
+        return data
 
     @classmethod
     def from_json(cls, data) -> "ClipEntry | None":
+        entry = cls._parse_json(data)
+        copied_at = data.get("copied_at") if isinstance(data, dict) else None
+        if entry is not None and isinstance(copied_at, (int, float)):
+            entry.copied_at = copied_at
+        return entry
+
+    @classmethod
+    def _parse_json(cls, data) -> "ClipEntry | None":
         if isinstance(data, str):  # history written before image support
             return cls.for_text(data)
         if not isinstance(data, dict):
@@ -159,6 +169,7 @@ class ClipboardService(Service):
     MAX_ENTRY_CHARS = 100_000
     MAX_IMAGE_BYTES = 64 * 1024 * 1024  # raw pixel data
     _SAVE_DELAY_MS = 500
+    _EXPIRY_CHECK_SECONDS = 60
 
     _instance = None
 
@@ -173,8 +184,14 @@ class ClipboardService(Service):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self._entries: list[ClipEntry] = self._load()
+        self._is_saving_history = bool(config.get("clipboard.save_history"))
+        self._clear_after_seconds = (
+            max(1, config.get("clipboard.clear_after_minutes")) * 60
+            if config.get("clipboard.auto_clear")
+            else 0
+        )
         self._save_source_id: int | None = None
+        self._entries: list[ClipEntry] = self._load()
         # set while our own copy() takes the selection, so the owner-change it
         # triggers isn't recorded a second time (an image may not round-trip
         # to identical pixels)
@@ -183,6 +200,10 @@ class ClipboardService(Service):
         self._clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         self._clipboard.connect("owner-change", self._on_owner_change)
         self._file_owner = _FileSelectionOwner(Gdk.SELECTION_CLIPBOARD)
+
+        if self._clear_after_seconds:
+            self._drop_expired()
+            GLib.timeout_add_seconds(self._EXPIRY_CHECK_SECONDS, self._drop_expired)
 
     @property
     def entries(self) -> list[ClipEntry]:
@@ -232,6 +253,8 @@ class ClipboardService(Service):
 
     def _push(self, entry: ClipEntry):
         if self._entries and self._entries[0].key == entry.key:
+            self._entries[0].copied_at = time.time()
+            self._schedule_save()
             return
         for old in self._entries:
             if old.key == entry.key:
@@ -239,6 +262,7 @@ class ClipboardService(Service):
                 # keep the stored file, drop the newly written duplicate
                 if entry.is_image and entry.image_path != old.image_path:
                     self._delete_image(entry)
+                old.copied_at = time.time()
                 entry = old
                 break
         self._entries.insert(0, entry)
@@ -251,6 +275,16 @@ class ClipboardService(Service):
     def _commit(self):
         self.changed()
         self._schedule_save()
+
+    def _drop_expired(self) -> bool:
+        cutoff = time.time() - self._clear_after_seconds
+        expired = [e for e in self._entries if e.copied_at < cutoff]
+        if expired:
+            self._entries = [e for e in self._entries if e.copied_at >= cutoff]
+            for entry in expired:
+                self._delete_image(entry)
+            self._commit()
+        return True
 
     # clipboard monitoring
     def _on_owner_change(self, clipboard: Gtk.Clipboard, event):
@@ -332,6 +366,9 @@ class ClipboardService(Service):
 
     # persistence
     def _load(self) -> list[ClipEntry]:
+        if not self._is_saving_history:
+            self._delete_saved_history()
+            return []
         try:
             with open(HISTORY_FILE) as f:
                 data = json.load(f)
@@ -353,6 +390,15 @@ class ClipboardService(Service):
         self._remove_orphan_images(entries)
         return entries
 
+    def _delete_saved_history(self):
+        try:
+            os.remove(HISTORY_FILE)
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            logger.warning(f"[Clipboard] couldn't delete saved history: {e}")
+        self._remove_orphan_images([])
+
     @staticmethod
     def _remove_orphan_images(entries: list[ClipEntry]):
         try:
@@ -368,6 +414,8 @@ class ClipboardService(Service):
                     pass
 
     def _schedule_save(self):
+        if not self._is_saving_history:
+            return
         if self._save_source_id is not None:
             GLib.source_remove(self._save_source_id)
         self._save_source_id = GLib.timeout_add(self._SAVE_DELAY_MS, self._save)

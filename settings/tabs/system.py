@@ -43,6 +43,7 @@ class SystemTab(BaseWidget):
         if has_battery():
             sections.add(self._create_battery_section())
         sections.add(self._create_notifications_section())
+        sections.add(self._create_clipboard_section())
         sections.add(self._create_weather_section())
 
         # floats over the page, so opening it doesn't push rows
@@ -191,6 +192,43 @@ class SystemTab(BaseWidget):
                     ),
                     "Apps that ask for their own duration keep it",
                 ),
+            ],
+        )
+
+    def _create_clipboard_section(self):
+        clear_switch = LayoutBuilder.switch(["clipboard", "auto_clear"])
+        clear_switch.set_valign(Gtk.Align.CENTER)
+        save_switch = LayoutBuilder.switch(["clipboard", "save_history"])
+        save_switch.set_valign(Gtk.Align.CENTER)
+
+        path = ["clipboard", "clear_after_minutes"]
+        durations = [(15, "15 min"), (60, "1 hour"), (1440, "1 day"), (10080, "1 week")]
+        if (selected := state.get(path)) not in dict(durations):
+            durations.append((selected, f"{selected} min"))  # set by hand
+        duration_row = self._create_row(
+            icons.material.schedule,
+            "Clear after",
+            self._create_button_group(durations, path),
+            "Copying an item again restarts its timer",
+        )
+        bind_group_toggle(clear_switch, [duration_row])
+
+        return self._create_section(
+            "Clipboard",
+            [
+                self._create_row(
+                    icons.material.history,
+                    "Keep history across restarts",
+                    save_switch,
+                    "Off forgets everything when the shell starts",
+                ),
+                self._create_row(
+                    icons.material.delete_sweep,
+                    "Auto clear",
+                    clear_switch,
+                    "Removes items from the history once they get old",
+                ),
+                duration_row,
             ],
         )
 
