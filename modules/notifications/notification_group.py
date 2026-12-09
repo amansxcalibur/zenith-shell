@@ -35,7 +35,12 @@ from widgets.variable_font_label import VariableIconLabel
 from widgets.clipping_box import AnimatedClippingBox
 from widgets.shapes.expressive.morphing_shapes import ExpressiveShape
 
-from .common import CollapsingBox, NotificationConfig, motion_scale
+from .common import (
+    CollapsingBox,
+    NotificationConfig,
+    motion_scale,
+    build_action_buttons,
+)
 
 import gi
 
@@ -185,6 +190,7 @@ class NotificationWidget(CollapsingBox):
         self.timestamp = notification.time
         self.urgency = notification.urgency
         self._expanded_page_toggle_state = False
+        self._timestamp_margin: int | None = None
 
         self._image_path = self._resolve_image_path(notification)
 
@@ -195,16 +201,7 @@ class NotificationWidget(CollapsingBox):
             spacing=4,
             orientation="h",
             style="margin-top: 10px;",
-            children=[
-                Button(
-                    style_classes="action-button",
-                    h_expand=True,
-                    v_expand=True,
-                    label=action.label,
-                    on_clicked=lambda *_, action=action: action.invoke(),
-                )
-                for action in self._notification.actions
-            ],
+            children=build_action_buttons(self._notification.actions),
         )
         self._actions_revealer = Revealer(
             transition_duration=250,
@@ -350,18 +347,18 @@ class NotificationWidget(CollapsingBox):
         )
 
         # expanded
+        summary_short = Label(
+            h_align="start",
+            ellipsization="end",
+            max_chars_width=max_c - 11,
+            style_classes=["notif-summary"],
+            label=summary,
+        )
+        # first measured before the window font applies
+        summary_short.connect("size-allocate", self._on_summary_short_allocated)
         self._expanded_summary_short = Box(
             spacing=6,
-            children=[
-                Label(
-                    h_align="start",
-                    ellipsization="end",
-                    max_chars_width=max_c - 11,
-                    style_classes=["notif-summary"],
-                    label=summary,
-                ),
-                self.separator,
-            ],
+            children=[summary_short, self.separator],
         )
         expanded_body_short = Label(
             h_align="start",
@@ -456,16 +453,28 @@ class NotificationWidget(CollapsingBox):
             self.separator.unreveal()
             self._actions_revealer.reveal()
             self._expanded_stack.set_visible_child(self._expanded_long)
+            self._timestamp_margin = None
             self.top_row.set_style("transition: all 0.15s linear; margin: 2px;")
         else:
             self.separator.reveal()
             self._actions_revealer.unreveal()
-            _, summary_w = self._expanded_summary_short.get_preferred_width()
-            left_margin = summary_w + 8
-            self.top_row.set_style(
-                f"transition: all 0.15s linear;margin: 2px 2px -23px {left_margin}px;"
-            )
+            self._place_timestamp_inline()
             self._expanded_stack.set_visible_child(self._expanded_short)
+
+    def _on_summary_short_allocated(self, *_):
+        if not self._expanded_page_toggle_state:
+            self._place_timestamp_inline()
+
+    def _place_timestamp_inline(self):
+        _, summary_width = self._expanded_summary_short.get_preferred_width()
+        margin = summary_width + 8
+        # restyling reallocates the summary
+        if margin == self._timestamp_margin:
+            return
+        self._timestamp_margin = margin
+        self.top_row.set_style(
+            f"transition: all 0.15s linear;margin: 2px 2px -23px {margin}px;"
+        )
 
     def _resolve_image_path(self, notification) -> str | None:
         try:
@@ -581,6 +590,8 @@ class NotificationGroup(AnimatedClippingBox):
         )
         self.app_name = app_name
         self._on_empty = on_empty
+        # own gap, so it shrinks with us on removal
+        self.set_margin_top(NotificationConfig.SPACING)
         self._widgets: list[NotificationWidget] = []
         self._max_urgency = 0
         self._latest_timestamp = 0.0
@@ -934,6 +945,7 @@ class NotificationGroup(AnimatedClippingBox):
             return
         self._entering = True
         self.set_opacity(0.0)
+        self._set_gap(0.0)
         self._forced_height = 0
         self.queue_resize()
 
@@ -951,6 +963,7 @@ class NotificationGroup(AnimatedClippingBox):
 
             def _fade(animator, _pspec) -> None:
                 self.set_opacity(max(0.0, min(1.0, animator.value / estimate * 1.5)))
+                self._set_gap(animator.value / estimate)
 
             fade_id = self.animator.connect("notify::value", _fade)
 
@@ -960,6 +973,7 @@ class NotificationGroup(AnimatedClippingBox):
                 self.animator.disconnect(fade_id)
                 self.animator.duration, self.animator.max_overshoot_value = prev
                 self.set_opacity(1.0)
+                self._set_gap(1.0)
 
             def _done() -> None:
                 _cleanup()
@@ -993,6 +1007,7 @@ class NotificationGroup(AnimatedClippingBox):
             if self._widgets and self.get_parent() is not None:
                 # something failed to close: bring the group back
                 self.set_opacity(1.0)
+                self._set_gap(1.0)
                 self._forced_height = None
                 self._snap_to_state()
 
@@ -1008,6 +1023,7 @@ class NotificationGroup(AnimatedClippingBox):
                 self.set_opacity(
                     max(0.0, min(1.0, animator.value / height * 1.6 - 0.6))
                 )
+                self._set_gap(animator.value / height)
 
             fade_id = self.animator.connect("notify::value", _fade)
             prev_duration = self.animator.duration
@@ -1025,6 +1041,10 @@ class NotificationGroup(AnimatedClippingBox):
             return GLib.SOURCE_REMOVE
 
         GLib.timeout_add(max(delay_ms, 1), _start)
+
+    def _set_gap(self, fraction: float) -> None:
+        fraction = max(0.0, min(1.0, fraction))
+        self.set_margin_top(round(NotificationConfig.SPACING * fraction))
 
     def _dismiss_all(self, *_) -> None:
         # one header sync + height update at the end instead of one per widget

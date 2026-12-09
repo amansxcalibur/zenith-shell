@@ -126,7 +126,6 @@
 }
 
 #notification-scrolled-window {
-  min-width: 364px;
   border-radius: 25px;
 }
 
@@ -134,7 +133,8 @@
   border-radius: 25px;
   border-top-left-radius: 0px;
   border-top-right-radius: 0px;
-  padding: 8px 0px 0px 0px;
+  /* + each group's 3px gap */
+  padding: 5px 0px 0px 0px;
 }
 
 .action-button {

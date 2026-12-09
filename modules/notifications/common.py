@@ -4,12 +4,28 @@ from collections.abc import Callable
 from enum import Enum, auto
 
 from fabric.widgets.box import Box
+from fabric.widgets.label import Label
+from fabric.widgets.button import Button
 
 from services.animator import Animator, CubicBezierCurves
 from widgets.clipping_box import TrueClippingBox
 from config.config import config
 
 from services.power_profiles import power_profiles_service
+
+
+def build_action_buttons(actions) -> list[Button]:
+    return [
+        Button(
+            style_classes="action-button",
+            h_expand=True,
+            v_expand=True,
+            tooltip_text=action.label,
+            child=Label(label=action.label, ellipsization="end"),
+            on_clicked=lambda *_, action=action: action.invoke(),
+        )
+        for action in actions
+    ]
 
 
 def motion_scale() -> float:
@@ -198,9 +214,9 @@ class NotificationConfig:
     REVEALER_TRANSITION_TYPE = "slide-down"
     MAX_ACTIVE_NOTIFS = 2
     WINDOW_MIN_HEIGHT = 10
-    WINDOW_MIN_WIDTH = 364
     WINDOW_MAX_HEIGHT = 700
-    WINDOW_MAX_WIDTH = 1900
+    SCREEN_MARGIN = 48
+    WINDOW_WIDTH = 420
     SPACING = 3
     MARGIN = 3
     IMAGE_BORDER_RADIUS = 18

@@ -68,6 +68,7 @@ from utils.notification_text import get_body_text
 from .notification_group import NotificationGroup, resolve_sender_icon
 from .common import (
     CollapsingBox,
+    build_action_buttons,
     NotificationConfig,
     NotificationNotifier,
     motion_scale,
@@ -79,7 +80,7 @@ if IS_WAYLAND:
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GdkPixbuf, Gdk, GLib  # type: ignore
+from gi.repository import GdkPixbuf, Gdk, GLib, Gtk  # type: ignore
 
 
 class NotificationTile(ToggleTile):
@@ -293,16 +294,7 @@ class ActiveNotificationWidget(EventBox):
                 Box(
                     spacing=4,
                     orientation="h",
-                    children=[
-                        Button(
-                            style_classes="action-button",
-                            h_expand=True,
-                            v_expand=True,
-                            label=action.label,
-                            on_clicked=lambda *_, action=action: action.invoke(),
-                        )
-                        for action in actions
-                    ],
+                    children=build_action_buttons(actions),
                 )
             )
         self.add(body_container)
@@ -643,6 +635,10 @@ class NotificationGroupCarousal(Box):
         self._animate_scroll_to(target)
         return False
 
+    def get_hidden_row_height(self) -> int:
+        row = self.scrolled_container_wrapper.get_preferred_height().natural_height
+        return max(0, row - self.stack.get_preferred_height().natural_height)
+
     def _set_has_overflow(self, has_overflow: bool) -> None:
         target_child = (
             self.scrolled_container_wrapper if has_overflow else self.dot_placeholder
@@ -707,9 +703,8 @@ class NotificationManager:
 
         self.viewport = Box(
             orientation="v",
-            size=2,
+            size=(NotificationConfig.WINDOW_WIDTH, 2),
             v_align="end",
-            spacing=NotificationConfig.SPACING,
         )
         self._groups: dict[str, NotificationGroup] = {}  # keyed by app_name
 
@@ -720,7 +715,7 @@ class NotificationManager:
                 h_scrollbar_policy="external",
                 v_scrollbar_policy="external",
                 max_content_size=(
-                    NotificationConfig.WINDOW_MAX_WIDTH,
+                    NotificationConfig.WINDOW_WIDTH,
                     NotificationConfig.WINDOW_MAX_HEIGHT,
                 ),
                 child=self.viewport,
@@ -732,7 +727,7 @@ class NotificationManager:
                 h_scrollbar_policy="external",
                 v_scrollbar_policy="external",
                 max_content_size=(
-                    NotificationConfig.WINDOW_MAX_WIDTH,
+                    NotificationConfig.WINDOW_WIDTH,
                     NotificationConfig.WINDOW_MAX_HEIGHT,
                 ),
                 child=self.viewport,
@@ -783,7 +778,7 @@ class NotificationManager:
 
         self.notification_history = Box(
             orientation="v",
-            style=f"min-height:{NotificationConfig.WINDOW_MIN_HEIGHT}px; min-width:{NotificationConfig.WINDOW_MIN_WIDTH}px",
+            style=f"min-height:{NotificationConfig.WINDOW_MIN_HEIGHT}px",
             h_expand=True,
             children=[
                 Box(
@@ -1028,12 +1023,11 @@ class NotificationManager:
         self._update_ui_state()
 
     def _scroll_to_group(self, group) -> None:
-        y = 0
-        for child in self.viewport.get_children():
-            if child is group:
-                self._main_scrolled_window_adjust(y)
-                return
-            y += child.get_allocation().height or 0
+        children = self.viewport.get_children()
+        if group not in children:
+            return
+        first_y = children[0].get_allocation().y
+        self._main_scrolled_window_adjust(group.get_allocation().y - first_y)
 
     def _main_scrolled_window_adjust(self, y: int) -> None:
         vadj = self.scrolled_window.get_vadjustment()
@@ -1083,8 +1077,29 @@ class NotificationManager:
 
     def open_notification_stack(self):
         self._is_open = True
+        self._fit_to_monitor()
         GLib.idle_add(self._drain_active_into_groups)
         self._update_ui_state()
+
+    def _fit_to_monitor(self):
+        # the list has no window until first shown
+        window = self.scrolled_window.get_toplevel().get_window()
+        if window is None:
+            return
+        monitor = Gdk.Display.get_default().get_monitor_at_window(window)
+        # the app row only shows once the cap makes the list overflow
+        around = (
+            get_height_around(self.scrolled_window)
+            + self.notification_carousal.get_hidden_row_height()
+        )
+        room = monitor.get_workarea().height - around - NotificationConfig.SCREEN_MARGIN
+        height = max(
+            NotificationConfig.WINDOW_MIN_HEIGHT,
+            min(NotificationConfig.WINDOW_MAX_HEIGHT, room),
+        )
+        # gtk refuses a max under the min
+        self.scrolled_window.set_min_content_height(-1)
+        self.scrolled_window.set_max_content_height(height)
 
     def close_notification_stack(self):
         self._is_open = False
@@ -1238,3 +1253,16 @@ class NotificationManager:
 
         self._close_all_now()
         super().destroy()
+
+
+def get_height_around(widget: Gtk.Widget) -> int:
+    height = 0
+    while (parent := widget.get_parent()) is not None:
+        # mid-transition stacks report the old page
+        if not isinstance(parent, Gtk.Stack):
+            height += (
+                parent.get_preferred_height().natural_height
+                - widget.get_preferred_height().natural_height
+            )
+        widget = parent
+    return height
