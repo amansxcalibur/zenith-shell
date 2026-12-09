@@ -23,6 +23,7 @@ from config.info import DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
 
 from services.animator import CubicBezierCurves
 
+from utils.images import run_image_job
 from utils.scale import scaled, scale_css
 from utils.file_chooser import fit_to_monitor
 from utils.colors import bind_theme, is_glass_shown
@@ -38,7 +39,7 @@ from wm import glass_mode
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, Gdk, Pango, GdkPixbuf, GLib  # type: ignore
+from gi.repository import Gtk, Gdk, Pango, GLib  # type: ignore
 
 DND_TARGET = "agenda-row"
 ANIMATION_MS = 180  # rows and drop gaps opening and closing
@@ -105,13 +106,6 @@ def _make_text_view(name="text-editor") -> Gtk.TextView:
     tv.set_pixels_above_lines(scaled(2))
     add_undo(tv)  # ctrl+z / ctrl+shift+z
     return tv
-
-
-def _crop_pixbuf(pixbuf: GdkPixbuf.Pixbuf, w: int, h: int) -> GdkPixbuf.Pixbuf:
-    scale = max(w / pixbuf.get_width(), h / pixbuf.get_height())
-    sw, sh = int(pixbuf.get_width() * scale), int(pixbuf.get_height() * scale)
-    resized = pixbuf.scale_simple(sw, sh, GdkPixbuf.InterpType.BILINEAR)
-    return resized.new_subpixbuf((sw - w) // 2, (sh - h) // 2, w, h)
 
 
 def _by_order(row_a, row_b, *_):
@@ -471,7 +465,9 @@ class AgendaItem(Gtk.ListBoxRow):
         dialog = self._make_file_dialog()
         self.on_choosing_image(True)
         if dialog.run() == Gtk.ResponseType.OK:
-            self._process_and_cache_image(dialog.get_filename())
+            GLib.Thread.new(
+                "agenda-background", self._crop_background, dialog.get_filename()
+            )
         dialog.destroy()
         self.on_choosing_image(False)
 
@@ -500,19 +496,24 @@ class AgendaItem(Gtk.ListBoxRow):
             "Change Background Image" if has_image else "Set Background Image"
         )
 
-    def _process_and_cache_image(self, original_path: str):
+    def _crop_background(self, original_path: str):
+        # off the main thread, a big image freezes the shell
+        cache_name = f"{BACKGROUND_PREFIX}{uuid.uuid4().hex}.png"
+        target_path = os.path.join(AGENDA_CACHE_DIR, cache_name)
         try:
-            cropped = _crop_pixbuf(
-                GdkPixbuf.Pixbuf.new_from_file(original_path), THUMB_W, THUMB_H
+            run_image_job(
+                "write_thumbnail", original_path, target_path, THUMB_W, THUMB_H
             )
-            cache_name = f"{BACKGROUND_PREFIX}{uuid.uuid4().hex}.png"
-            target_path = os.path.join(AGENDA_CACHE_DIR, cache_name)
-            cropped.savev(target_path, "png", [], [])
-            self.image_path = target_path
-            self.apply_background()
-            self.on_save()
         except Exception as e:
             logger.error(f"Failed to crop image: {e}")
+            return
+        GLib.idle_add(self._set_background, target_path)
+
+    def _set_background(self, image_path: str) -> bool:
+        self.image_path = image_path
+        self.apply_background()
+        self.on_save()
+        return False
 
     def _make_file_dialog(self) -> Gtk.FileChooserDialog:
         dialog = Gtk.FileChooserDialog(

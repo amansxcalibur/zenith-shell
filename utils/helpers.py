@@ -179,7 +179,7 @@ def restart_shell():
 def hash_file(file_path: Path) -> str:
     mtime = file_path.stat().st_mtime
     identity_string = f"{file_path.absolute()}_{mtime}"
-    file_hash = hashlib.md5(identity_string.encode("utf-8")).hexdigest()
+    file_hash = hashlib.md5(os.fsencode(identity_string)).hexdigest()
 
     return file_hash
 

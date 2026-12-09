@@ -16,9 +16,9 @@ import svg
 import icons
 
 from config.config import config
-from config.info import CACHE_DIR, ROOT_DIR
+from config.info import ROOT_DIR
 
-from modules.wallpaper import WallpaperService
+from modules.wallpaper import WP_PREVIEW_FILE, WallpaperService
 
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
@@ -138,9 +138,7 @@ class PlayerMini(Box):
         # )
 
         self.album_cover = Box(style_classes="album-image")
-        self.album_cover.set_style(
-            f"background-image:url('{CACHE_DIR}/walls/low_rez.png')"
-        )
+        self.album_cover.set_style(f"background-image:url('{WP_PREVIEW_FILE}')")
 
         self.children = [
             self.album_cover,

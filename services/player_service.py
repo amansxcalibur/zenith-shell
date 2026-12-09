@@ -7,12 +7,14 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from loguru import logger
-from PIL import Image, ImageFilter, ImageOps
 
 from fabric.core.service import Service, Signal, Property
 
 from config.config import config
 from config.info import TEMP_DIR
+
+from utils.helpers import hash_file
+from utils.images import run_image_job
 
 import gi
 
@@ -26,6 +28,10 @@ SEEK_SETTLE_MS = 2000  # how long a player gets to apply a seek before polling r
 # firefox sends the art ~200-300ms after the title, so wait before falling back
 # to the wallpaper or the card flashes it on every track change
 ARTWORK_CLEAR_DELAY_MS = 600
+
+ARTWORK_DIR = Path(TEMP_DIR) / "player-art"
+BLURRED_ARTWORK_DIR = ARTWORK_DIR / "blurred"
+MAX_CACHED_ARTWORK = 20  # the runtime dir is RAM
 
 
 def get_player_property(bus_name, prop, on_result, *, unpack=True):
@@ -364,7 +370,7 @@ class PlayerService(Service):
 
         self._cancel_artwork_clear()
         self._artwork_track = track
-        artwork_hash = hashlib.md5(art_url.encode()).hexdigest()
+        artwork_hash = self._hash_artwork(art_url)
 
         if artwork_hash == self._current_artwork_hash:
             logger.debug("Artwork unchanged, skipping processing")
@@ -389,6 +395,17 @@ class PlayerService(Service):
                 art_url,
                 artwork_hash,
             )
+
+    @staticmethod
+    def _hash_artwork(art_url: str) -> str:
+        parsed = urllib.parse.urlparse(art_url)
+        if parsed.scheme == "file":
+            try:
+                # by mtime too, some players reuse one file for every cover
+                return hash_file(Path(urllib.parse.unquote(parsed.path)))
+            except OSError:
+                pass
+        return hashlib.md5(art_url.encode()).hexdigest()
 
     def _schedule_artwork_clear(self):
         if not self._current_artwork_hash:
@@ -417,23 +434,10 @@ class PlayerService(Service):
         self.artwork_change("", "")
         return GLib.SOURCE_REMOVE
 
-    def _blur_image(self, source_path: Path, destination_path: Path, radius: int = 20):
+    def _blur_image(self, source_path: Path, destination_path: Path):
         try:
             logger.debug(f"Blurring and resizing image to: {destination_path}")
-            with Image.open(source_path) as img:
-                # convert to RGB if it's RGBA to avoid transparency issues
-                if img.mode in ("RGBA", "LA"):
-                    img = img.convert("RGB")
-
-                processed_img = img.filter(ImageFilter.GaussianBlur(radius=radius))
-
-                # fit, crop from center, scale to 240x60
-                target_size = (240, 60)
-                processed_img = ImageOps.fit(
-                    processed_img, target_size, centering=(0.5, 0.5)
-                )
-                processed_img.save(destination_path)
-
+            run_image_job("write_blurred_art", source_path, destination_path)
         except Exception as e:
             logger.error(f"Failed to blur and resize image: {e}")
 
@@ -443,15 +447,18 @@ class PlayerService(Service):
     def _with_image_suffix(self, path: Path, artwork_hash) -> Path:
         # matugen and Pillow's save pick the format from the extension, but Chrome
         # names its artwork /tmp/.com.google.Chrome.XXXXXX, so copy those under a real one
-        if path.suffix.lower() in Image.registered_extensions():
+        if (mimetypes.guess_type(path.name)[0] or "").startswith("image/"):
             return path
 
-        with Image.open(path) as img:
-            suffix = f".{img.format.lower()}"
+        with open(path, "rb") as f:
+            content_type, _ = Gio.content_type_guess(None, f.read(4096))
+        kind, _, subtype = content_type.partition("/")
+        if kind != "image":
+            raise OSError(f"not an image: {content_type}")
+        suffix = f".{subtype}"
 
-        cache_dir = Path(TEMP_DIR) / "player-art"
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        named_path = cache_dir / f"{artwork_hash}{suffix}"
+        ARTWORK_DIR.mkdir(parents=True, exist_ok=True)
+        named_path = ARTWORK_DIR / f"{artwork_hash}{suffix}"
         if not named_path.exists():
             shutil.copyfile(path, named_path)
         return named_path
@@ -468,11 +475,10 @@ class PlayerService(Service):
             return
 
         art_url = str(input_path)
-        blurred_dir = Path(TEMP_DIR) / "player-art" / "blurred"
-        blurred_dir.mkdir(parents=True, exist_ok=True)
+        BLURRED_ARTWORK_DIR.mkdir(parents=True, exist_ok=True)
 
         suffix = input_path.suffix or ".png"
-        blurred_artwork_path = blurred_dir / f"{artwork_hash}{suffix}"
+        blurred_artwork_path = BLURRED_ARTWORK_DIR / f"{artwork_hash}{suffix}"
 
         if not blurred_artwork_path.exists():
             self._blur_image(input_path, blurred_artwork_path)
@@ -486,6 +492,7 @@ class PlayerService(Service):
         self.artwork_change(
             self._current_artwork_path, self._current_blurred_artwork_path
         )
+        GLib.idle_add(self._prune_artwork)
 
         if artwork_hash in self._theme_cache:
             logger.debug("Using cached theme colors")
@@ -530,24 +537,42 @@ class PlayerService(Service):
         except (subprocess.SubprocessError, OSError) as e:
             logger.error(f"Matugen process failed: {e}")
 
+    @staticmethod
+    def _prune_artwork() -> bool:
+        in_use = set()
+        for service in PlayerManager().get_all_services().values():
+            in_use.add(str(service.get_artwork()))
+            in_use.add(str(service.get_blurred_240x60_artwork()))
+        for directory in (ARTWORK_DIR, BLURRED_ARTWORK_DIR):
+            # the .tmp ones are still being written
+            covers = [
+                path
+                for path in directory.iterdir()
+                if path.is_file() and ".tmp" not in path.suffixes
+            ]
+            covers.sort(key=lambda path: path.stat().st_mtime, reverse=True)
+            for path in covers[MAX_CACHED_ARTWORK:]:
+                if str(path) not in in_use:
+                    path.unlink(missing_ok=True)
+        return False
+
     def _download_and_process_artwork(self, art_url, artwork_hash):
         if self._is_cleaning_up:
             return
 
         try:
-            cache_dir = Path(TEMP_DIR) / "player-art"
-            cache_dir.mkdir(parents=True, exist_ok=True)
+            ARTWORK_DIR.mkdir(parents=True, exist_ok=True)
 
             parsed = urllib.parse.urlparse(art_url)
             filename_hash = hashlib.md5(art_url.encode()).hexdigest()
             local_arturl = None
             url_suffix = Path(parsed.path).suffix
             if url_suffix:
-                test_path = cache_dir / f"{filename_hash}{url_suffix}"
+                test_path = ARTWORK_DIR / f"{filename_hash}{url_suffix}"
                 if test_path.exists():
                     local_arturl = test_path
             else:
-                existing = list(cache_dir.glob(f"{filename_hash}.*"))
+                existing = list(ARTWORK_DIR.glob(f"{filename_hash}.*"))
                 if existing:
                     local_arturl = existing[0]
 
@@ -557,7 +582,7 @@ class PlayerService(Service):
                     content_type = response.info().get_content_type()
                     suffix = mimetypes.guess_extension(content_type) or ".png"
 
-                    local_arturl = cache_dir / f"{filename_hash}{suffix}"
+                    local_arturl = ARTWORK_DIR / f"{filename_hash}{suffix}"
 
                     temp_file = local_arturl.with_suffix(".tmp")
                     temp_file.write_bytes(data)

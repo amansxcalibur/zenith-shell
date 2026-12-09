@@ -6,8 +6,7 @@ import subprocess
 from pathlib import Path
 from loguru import logger
 from functools import partial
-from PIL import Image, ImageOps
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from expressive_shapes.shapes import sunny, pill
 
@@ -35,8 +34,10 @@ from services.theme import ThemeService
 
 from utils.colors import bind_theme
 from utils.helpers import hash_file
+from utils.memory import release_free_memory
 from utils.file_chooser import fit_to_monitor
 from utils.scale import UI_SCALE, scaled, scale_css
+from utils.images import run_image_job, run_image_jobs
 from utils.lock import (
     generate_lockscreen_image,
     LOCKSCREEN_IMG_FILE,
@@ -61,10 +62,12 @@ WP_PREVIEW_DIR = WP_CACHE / "previews"
 WP_HISTORY = Path(CACHE_DIR) / "current_wallpaper.txt"
 WP_RECENT = Path(CACHE_DIR) / "recent_wallpapers.txt"
 WP_PREVIEW_FILE = WP_PREVIEW_DIR / "low_rez.png"
-WP_PREVIEW_TEMP = WP_PREVIEW_DIR / "low_rez.tmp.png"
 
 # how long the old swaybg stays up under the new one while it loads the image
 SWAYBG_HANDOVER_MS = 1500
+
+# copying a folder in fires per file, so they go as one batch
+CHANGED_FILES_DELAY_MS = 300
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")
 
@@ -85,12 +88,7 @@ def generate_wallpaper_preview(image_path: str | Path) -> Path | None:
     try:
         ensure_wallpaper_dirs()
 
-        with Image.open(image_path) as img:
-            img.thumbnail((400, 200))
-            # atomic save
-            img.save(WP_PREVIEW_TEMP, "PNG")
-
-        WP_PREVIEW_TEMP.replace(WP_PREVIEW_FILE)
+        run_image_job("write_preview", image_path, WP_PREVIEW_FILE)
         return WP_PREVIEW_FILE
     except Exception as e:
         logger.error(f"Preview generation failed for {image_path}: {e}")
@@ -120,12 +118,12 @@ def get_session_swaybg_pids() -> list[int]:
 
 def save_wallpaper_history(full_path: str) -> None:
     WP_HISTORY.parent.mkdir(parents=True, exist_ok=True)
-    WP_HISTORY.write_text(full_path)
+    WP_HISTORY.write_bytes(os.fsencode(full_path))
 
 
 def load_recent_wallpapers() -> list[str]:
     try:
-        lines = WP_RECENT.read_text().splitlines()
+        lines = os.fsdecode(WP_RECENT.read_bytes()).splitlines()
     except OSError:
         return []
     return [path for path in lines if path and os.path.isfile(path)]
@@ -133,14 +131,15 @@ def load_recent_wallpapers() -> list[str]:
 
 def save_recent_wallpapers(paths: list[str]) -> None:
     WP_RECENT.parent.mkdir(parents=True, exist_ok=True)
-    WP_RECENT.write_text("\n".join(paths))
+    WP_RECENT.write_bytes(os.fsencode("\n".join(paths)))
 
 
 class WallpaperService(Service):
     _instance = None
 
+    # object: gchararray rejects undecodable filenames
     @Signal
-    def wallpaper_changed(self, full_path: str, preview_path: str) -> None: ...
+    def wallpaper_changed(self, full_path: object, preview_path: str) -> None: ...
 
     def __new__(cls):
         if cls._instance is None:
@@ -170,7 +169,7 @@ class WallpaperService(Service):
             return
 
         try:
-            full_path = WP_HISTORY.read_text().strip()
+            full_path = os.fsdecode(WP_HISTORY.read_bytes()).strip()
 
             if not full_path or not Path(full_path).exists():
                 logger.warning(f"Wallpaper not found: {full_path}")
@@ -306,6 +305,7 @@ class WallpaperSelector(Box):
         self.executor = ThreadPoolExecutor(max_workers=5)
         self.file_monitor = None
         self._scan_generation = 0
+        self._changed_files: set[str] = set()
         self._current_path: str | None = None
 
         # main thread only. _names is kept sorted and mirrors FlowBox order,
@@ -734,31 +734,47 @@ class WallpaperSelector(Box):
             return
 
         self._prune_thumbnails(files)
+        self._load_thumbnails(files, generation)
+        # after the last thumbnail, frees what startup left over
+        GLib.idle_add(release_free_memory)
 
-        for file_name in files:
+    def _load_thumbnails(self, files: list[str], generation: int):
+        """Worker thread. Does all disk IO, hands bytes to the UI thread."""
+        sources = [os.path.join(config.WALLPAPERS_DIR, f) for f in files]
+        for source, image_bytes in self._read_thumbnails(sources):
             if generation != self._scan_generation:
                 return
-            self.executor.submit(self._process_thumbnail_task, file_name, generation)
-
-    def _process_thumbnail_task(self, file_name: str, generation: int | None = None):
-        """Worker thread. Does all disk IO, hands bytes to the UI thread."""
-        generation = self._scan_generation if generation is None else generation
-        try:
-            image_bytes = self._read_thumbnail(
-                os.path.join(config.WALLPAPERS_DIR, file_name)
+            GLib.idle_add(
+                self._add_thumbnail_to_ui,
+                os.path.basename(source),
+                image_bytes,
+                generation,
             )
-        except Exception as e:
-            logger.error(f"Thumbnail task failed for {file_name}: {e}")
-            return
-        GLib.idle_add(self._add_thumbnail_to_ui, file_name, image_bytes, generation)
 
     @classmethod
-    def _read_thumbnail(cls, src: str) -> bytes:
-        cache = get_thumbnail_cache_path(src)
-        # regenerate when missing or older than the source
-        if not cache.exists() or cache.stat().st_mtime < os.path.getmtime(src):
-            cls._write_thumbnail(src, cache)
-        return cache.read_bytes()
+    def _read_thumbnails(cls, sources: list[str]) -> Iterator[tuple[str, bytes]]:
+        """Cached ones first, the rest as they get made."""
+        missing = {}
+        for source in sources:
+            try:
+                cache = get_thumbnail_cache_path(source)
+                if cache.exists():
+                    yield source, cache.read_bytes()
+                else:
+                    missing[source] = cache
+            except OSError as e:
+                logger.error(f"Thumbnail failed for {source}: {e}")
+
+        side = cls.IMG_THUMB_SIZE
+        jobs = {
+            source: ("write_thumbnail", source, cache, side, side)
+            for source, cache in missing.items()
+        }
+        for source, error in run_image_jobs(jobs):
+            if error:
+                logger.error(f"Thumbnail failed for {source}: {error}")
+            else:
+                yield source, missing[source].read_bytes()
 
     def _prune_thumbnails(self, files: list[str]):
         """Drop cached thumbnails no file in the current folder or the recent list
@@ -778,13 +794,6 @@ class WallpaperSelector(Box):
                 removed += 1
         if removed:
             logger.debug(f"Pruned {removed} stale wallpaper thumbnails")
-
-    @classmethod
-    def _write_thumbnail(cls, src, cache):
-        size = (cls.IMG_THUMB_SIZE, cls.IMG_THUMB_SIZE)
-        with Image.open(src) as img:
-            # center square crop + resize in one step
-            ImageOps.fit(img, size, Image.Resampling.LANCZOS).save(cache, "PNG")
 
     def _add_thumbnail_to_ui(self, file_name, image_bytes, generation):
         if generation != self._scan_generation:
@@ -831,12 +840,8 @@ class WallpaperSelector(Box):
         )
 
     def _load_recent_thumbnails(self, paths: list[str], generation: int):
-        loaded = []
-        for path in paths:
-            try:
-                loaded.append((path, self._read_thumbnail(path)))
-            except Exception as e:
-                logger.error(f"Recent thumbnail failed for {path}: {e}")
+        thumbnails = dict(self._read_thumbnails(paths))
+        loaded = [(path, thumbnails[path]) for path in paths if path in thumbnails]
         GLib.idle_add(self._add_recent_to_ui, loaded, generation)
 
     def _add_recent_to_ui(self, loaded: list[tuple[str, bytes]], generation: int):
@@ -889,7 +894,15 @@ class WallpaperSelector(Box):
             Gio.FileMonitorEvent.CHANGES_DONE_HINT,
             Gio.FileMonitorEvent.MOVED_IN,
         ):
-            self.executor.submit(self._process_thumbnail_task, file_name)
+            if not self._changed_files:
+                GLib.timeout_add(CHANGED_FILES_DELAY_MS, self._load_changed_files)
+            self._changed_files.add(file_name)
+
+    def _load_changed_files(self) -> bool:
+        files = sorted(self._changed_files)
+        self._changed_files.clear()
+        self.executor.submit(self._load_thumbnails, files, self._scan_generation)
+        return False
 
     @staticmethod
     def _build_badge() -> Box:

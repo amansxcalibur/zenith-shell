@@ -3,12 +3,13 @@ import shutil
 import subprocess
 from pathlib import Path
 from loguru import logger
-from PIL import Image, ImageFilter
 
 from fabric.utils.helpers import exec_shell_command_async
 
 from config.config import config
 from config.info import ROOT_DIR, CACHE_DIR as cache_dir_str, IS_WAYLAND
+
+from utils.images import run_image_job
 
 from wm import get_wm
 
@@ -84,53 +85,18 @@ def get_available_external_locker() -> str | None:
 
 
 def generate_lockscreen_image(image_path: str | Path) -> Path | None:
-    tmp = LOCKSCREEN_IMG_FILE.with_suffix(".tmp")
-    tmp_blurred = LOCKSCREEN_BLURRED_IMG_FILE.with_suffix(".tmp")
     try:
         LOCKSCREEN_RESOURCE_DIR.mkdir(parents=True, exist_ok=True)
-
-        width, height = get_wm().get_screen_size()
-
-        with Image.open(image_path) as img:
-            img = img.convert("RGB")
-            iw, ih = img.size
-
-            scale = max(width / iw, height / ih)
-            new_size = (int(iw * scale), int(ih * scale))
-            img = img.resize(new_size, Image.Resampling.LANCZOS)
-
-            # Center crop
-            left = (img.width - width) // 2
-            top = (img.height - height) // 2
-            right = left + width
-            bottom = top + height
-
-            img = img.crop((left, top, right, bottom))
-
-            # blurred
-            scale_factor = 0.5
-            small_size = (int(width * scale_factor), int(height * scale_factor))
-            blurred_img = img.resize(small_size, Image.Resampling.BILINEAR)
-            blurred_img = blurred_img.filter(
-                ImageFilter.GaussianBlur(radius=10 * scale_factor)
-            )
-            blurred_img = blurred_img.resize((width, height), Image.Resampling.BILINEAR)
-
-            LOCKSCREEN_IMG_FILE.parent.mkdir(parents=True, exist_ok=True)
-            img.save(tmp, "PNG")
-            blurred_img.save(tmp_blurred, "PNG")
-
-        tmp.replace(LOCKSCREEN_IMG_FILE)
-        tmp_blurred.replace(LOCKSCREEN_BLURRED_IMG_FILE)
-
+        run_image_job(
+            "write_lockscreen",
+            image_path,
+            LOCKSCREEN_IMG_FILE,
+            LOCKSCREEN_BLURRED_IMG_FILE,
+            *get_wm().get_screen_size(),
+        )
         # returning in case we do hashing and caching later
         return LOCKSCREEN_IMG_FILE
 
     except Exception as e:
         logger.error(f"Lockscreen generation failed for {image_path}: {e}")
-        for leftover in (tmp, tmp_blurred):
-            try:
-                leftover.unlink(missing_ok=True)
-            except OSError:
-                pass
         return None

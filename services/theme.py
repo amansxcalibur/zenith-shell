@@ -462,8 +462,10 @@ class ThemeService(Service):
         )
 
         try:
-            if self._matugen_proc is not None:
-                self._matugen_proc.force_exit()
+            # cleared first, or stopping it gets logged as a failure
+            superseded, self._matugen_proc = self._matugen_proc, None
+            if superseded is not None:
+                superseded.force_exit()
             process, _ = exec_shell_command_async(command)
             self._matugen_proc = process
 
