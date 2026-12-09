@@ -3,6 +3,8 @@ from typing import Any, ClassVar
 
 from fabric.widgets.label import Label
 
+from utils.scale import scaled_font
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -82,7 +84,7 @@ class BaseVariableFontLabel(Label, VariableFontMixin):
         font_desc_str = f"{self.FONT_FAMILY}"
 
         if self._font_size is not None:
-            font_desc_str += f" {self._font_size}"
+            font_desc_str += f" {scaled_font(self._font_size)}"
 
         font_desc = Pango.FontDescription.from_string(font_desc_str)
 

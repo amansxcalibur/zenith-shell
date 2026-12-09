@@ -11,6 +11,7 @@ from fabric.widgets.eventbox import EventBox
 
 import icons
 
+from utils.scale import scaled
 from utils.cursor import add_hover_cursor
 
 from widgets.clipping_box import ClippingBox
@@ -46,7 +47,7 @@ class LayoutBuilder:
         orientation: str = "v",
         switch: Gtk.Switch | None = None,
     ) -> EventBox:
-        box = Box(orientation=orientation, spacing=5)
+        box = Box(orientation=orientation, spacing=scaled(5))
 
         heading_label = VariableFontLabel(
             text=heading,
@@ -162,7 +163,7 @@ class LayoutBuilder:
             text.add(LayoutBuilder.hint(hint))
         return Box(
             style_classes=["settings-item", "settings-row"],
-            spacing=10,
+            spacing=scaled(10),
             children=[text, control],
         )
 
@@ -185,7 +186,8 @@ class LayoutBuilder:
         if label_group:
             label_group.add_widget(name_label)
         else:
-            name_label.set_size_request(label_width, -1)  # fabric drops width_request
+            # fabric drops width_request
+            name_label.set_size_request(scaled(label_width), -1)
         name_label.set_xalign(0)
 
         scale = AnimatedScale(
@@ -212,7 +214,7 @@ class LayoutBuilder:
 
         return Box(
             h_expand=True,
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 name_label,
                 scale,
@@ -276,7 +278,7 @@ class LayoutBuilder:
         container = ClippingBox(
             style_classes="settings-list-container",
             orientation="v",
-            spacing=3,
+            spacing=scaled(3),
         )
 
         for binding in bindings:
@@ -295,7 +297,7 @@ class Stepper(Box):
         initial_val: int,
         unit: str = "",
     ):
-        super().__init__(spacing=4, v_align="center")
+        super().__init__(spacing=scaled(4), v_align="center")
         self.min_val, self.max_val = min_val, max_val
         self.callback = callback
         self.value = max(min_val, min(max_val, initial_val))
@@ -306,7 +308,7 @@ class Stepper(Box):
         self.value_box = Box(
             name="stepper-value",
             children=Box(
-                spacing=4,
+                spacing=scaled(4),
                 h_align="center",
                 h_expand=True,
                 children=[self.entry, Label(label=unit)],
@@ -390,7 +392,7 @@ class SectionBuilderMixin:
         section_box = Box(
             style_classes="settings-section-container",
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
         )
 
         if title:

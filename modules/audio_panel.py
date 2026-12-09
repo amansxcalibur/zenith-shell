@@ -7,6 +7,9 @@ from fabric.widgets.scrolledwindow import ScrolledWindow
 
 import icons
 from services.volume_service import AppStream, SoundDevice, VolumeService
+
+from utils.scale import scaled
+
 from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel
 
@@ -15,8 +18,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
-PANEL_WIDTH = 250  # px
-APP_ICON_SIZE = 24  # px
+PANEL_WIDTH = scaled(250)  # px
+APP_ICON_SIZE = scaled(24)  # px
 NAME_CHARS = 26
 
 DEVICE_ICONS = {
@@ -60,7 +63,7 @@ def _name_label(name: str, **kwargs) -> Label:
 def _heading(icon, title: str) -> Box:
     return Box(
         name="panel-heading",
-        spacing=8,
+        spacing=scaled(8),
         children=[
             VariableIconLabel(name="heading-icon", icon_text=icon.symbol()),
             Label(name="heading-title", label=title),
@@ -104,7 +107,7 @@ class DeviceCard(Box):
         self.header = Button(
             name="card-header",
             child=Box(
-                spacing=12,
+                spacing=scaled(12),
                 children=[
                     Box(name="card-icon-shape", v_align="center", children=self.icon),
                     Box(
@@ -118,7 +121,7 @@ class DeviceCard(Box):
             ),
             on_clicked=lambda *_: self.set_open(not self.dropdown.get_reveal_child()),
         )
-        self.options = Box(name="card-options", orientation="v", spacing=2)
+        self.options = Box(name="card-options", orientation="v", spacing=scaled(2))
         self.dropdown = Revealer(
             child=self.options,
             transition_type="slide-down",
@@ -171,7 +174,7 @@ class DeviceCard(Box):
             name="device-option",
             tooltip_text=device.full_name,
             child=Box(
-                spacing=10,
+                spacing=scaled(10),
                 children=[
                     VariableIconLabel(
                         name="option-icon",
@@ -191,7 +194,7 @@ class DeviceCard(Box):
 
 class StatusRow(Box):
     def __init__(self, on_more=None, more_tooltip: str | None = None):
-        super().__init__(name="status-row", spacing=12)
+        super().__init__(name="status-row", spacing=scaled(12))
         self.icon = VariableIconLabel(
             name="status-icon", icon_text=icons.material.mic.symbol()
         )
@@ -237,7 +240,7 @@ class StatusRow(Box):
 
 class UserRow(Box):
     def __init__(self, stream: AppStream):
-        super().__init__(name="user-row", spacing=12)
+        super().__init__(name="user-row", spacing=scaled(12))
         detail = stream.title or "Recording"
         self.set_tooltip_text(detail)
         self.children = [
@@ -256,7 +259,7 @@ class UserRow(Box):
 
 class AppCard(Box):
     def __init__(self, stream: AppStream, service: VolumeService):
-        super().__init__(name="app-card", spacing=12)
+        super().__init__(name="app-card", spacing=scaled(12))
         self.index = stream.index
         self.dragging = False
 
@@ -284,10 +287,10 @@ class AppCard(Box):
                 orientation="v",
                 h_expand=True,
                 v_align="center",
-                spacing=2,
+                spacing=scaled(2),
                 children=[
                     self.name,
-                    Box(spacing=10, children=[self.slider, self.level]),
+                    Box(spacing=scaled(10), children=[self.slider, self.level]),
                 ],
             ),
         ]
@@ -332,7 +335,7 @@ class AudioPanel(Box):
 
         main = Box(
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
             children=[
                 _heading(icons.material.mic, "Microphone"),
                 self.input_card,
@@ -344,8 +347,8 @@ class AudioPanel(Box):
         )
 
         # each list a page of its own, as tall as the panel
-        self.users = Box(name="user-list", orientation="v", spacing=2)
-        self.apps = Box(name="app-list", orientation="v", spacing=2)
+        self.users = Box(name="user-list", orientation="v", spacing=scaled(2))
+        self.apps = Box(name="app-list", orientation="v", spacing=scaled(2))
 
         # pages share one size, so the popup doesn't jump between them
         self.stack = Gtk.Stack(
@@ -378,11 +381,11 @@ class AudioPanel(Box):
     def _page(self, title: str, content: Gtk.Widget) -> Box:
         return Box(
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
             children=[
                 Box(
                     name="page-header",
-                    spacing=8,
+                    spacing=scaled(8),
                     children=[
                         Button(
                             name="page-back",

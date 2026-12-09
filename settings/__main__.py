@@ -7,6 +7,8 @@ from fabric.utils import get_relative_path, monitor_file
 
 from config.info import SHELL_NAME, ROOT_DIR
 from utils.log import setup_logging
+from utils.scale import set_scaled_stylesheet
+
 from .window import SettingsWindow
 
 from gi.repository import Gio, GLib  # type: ignore
@@ -27,7 +29,8 @@ def main():
         if event_type != Gio.FileMonitorEvent.CHANGES_DONE_HINT:
             return
 
-        app.set_stylesheet_from_file(
+        set_scaled_stylesheet(
+            app,
             get_relative_path("../main.css"),
             # feast on juggad
             exposed_functions={

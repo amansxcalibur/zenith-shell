@@ -23,6 +23,7 @@ from services.network.ethernet import EthernetDevice
 from services.network.common import ConnectionResult, DeviceStatus, NetworkConstants
 from services.network.network_service import NetworkService, ConnectionType
 
+from utils.scale import scaled
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 from utils.helpers import format_accel_to_keybind
@@ -46,11 +47,11 @@ if IS_WAYLAND:
 
 
 class UIConstants:
-    WINDOW_MAX_WIDTH = 250
-    WINDOW_MAX_HEIGHT = 260
+    WINDOW_MAX_WIDTH = scaled(250)
+    WINDOW_MAX_HEIGHT = scaled(260)
     MAX_SSID_DISPLAY_LENGTH = 8
-    DIALOG_DEFAULT_WIDTH = 350
-    UPDATE_DIALOG_WIDTH = 350
+    DIALOG_DEFAULT_WIDTH = scaled(350)
+    UPDATE_DIALOG_WIDTH = scaled(350)
     MAX_ROW_LABEL_CHARS = 26
     FAILURE_DISPLAY_MS = 6000
 
@@ -69,7 +70,7 @@ class BaseDialog(Gtk.Dialog):
         self.set_default_size(width, -1)
         self.set_visual(self.get_screen().get_rgba_visual())
         self.set_position(Gtk.WindowPosition.CENTER)
-        self.get_content_area().set_spacing(10)
+        self.get_content_area().set_spacing(scaled(10))
         self.get_content_area().set_name("password-dialog-box")
         if IS_WAYLAND:
             self._raise_above_shell(parent_widget.get_toplevel())
@@ -142,7 +143,9 @@ class PasswordDialog(BaseDialog):
         self.show_all()
 
     def _build_ui(self, error_message: str | None) -> None:
-        content_box = Box(name="password-dialog-box", orientation="v", spacing=10)
+        content_box = Box(
+            name="password-dialog-box", orientation="v", spacing=scaled(10)
+        )
         self.get_content_area().add(content_box)
 
         if error_message:
@@ -220,7 +223,7 @@ class ConfirmDialog(BaseDialog):
         self.show_all()
 
     def _build_ui(self, message: str, secondary: str, confirm_label: str) -> None:
-        box = Box(name="confirm-dialog-box", orientation="v", spacing=10)
+        box = Box(name="confirm-dialog-box", orientation="v", spacing=scaled(10))
         self.get_content_area().add(box)
 
         box.add(Label(label=message, h_align="start"))
@@ -251,12 +254,14 @@ class BasePropertiesDialog(BaseDialog):
         raise NotImplementedError("Subclasses must implement get_properties")
 
     def _build_ui(self, properties: dict) -> None:
-        content_box = Box(name="password-dialog-box", orientation="v", spacing=10)
+        content_box = Box(
+            name="password-dialog-box", orientation="v", spacing=scaled(10)
+        )
         self.get_content_area().add(content_box)
 
         for label, value in properties.items():
             row = Box(
-                spacing=10,
+                spacing=scaled(10),
                 children=[
                     Label(
                         label=label,
@@ -269,7 +274,7 @@ class BasePropertiesDialog(BaseDialog):
             )
             content_box.add(row)
 
-        buttons = Box(orientation="h", spacing=8, h_align="end")
+        buttons = Box(orientation="h", spacing=scaled(8), h_align="end")
         close_btn = Button(name="dialog-btn", label="Close")
         close_btn.connect("clicked", lambda *_: self.destroy())
         buttons.add(close_btn)
@@ -412,7 +417,7 @@ class WifiButton(EventBox):
 
         children += [self.edit_button, self.disconnect_button]
 
-        self.content = Box(name="ap-button", spacing=10, children=children)
+        self.content = Box(name="ap-button", spacing=scaled(10), children=children)
         self.children = self.content
 
     def _idle_status(self) -> str:
@@ -673,7 +678,7 @@ class EthernetButton(EventBox):
             self.disconnect_button,
         ]
 
-        self.content = Box(name="ap-button", spacing=10, children=children)
+        self.content = Box(name="ap-button", spacing=scaled(10), children=children)
         self.children = self.content
         self._show_status(self.state)
 
@@ -921,7 +926,7 @@ class Network(TileSimpleWithMenu):
         )
 
         self.connection_container = Box(
-            name="connection-container", orientation="v", spacing=2, children=[]
+            name="connection-container", orientation="v", spacing=scaled(2), children=[]
         )
 
         self.scrolled_container = ClippingBox(
@@ -941,7 +946,7 @@ class Network(TileSimpleWithMenu):
 
         # ethernet
         self.ethernet_connection_container = Box(
-            name="connection-container", orientation="v", spacing=2, children=[]
+            name="connection-container", orientation="v", spacing=scaled(2), children=[]
         )
         self.ethernet_scrolled_container = ClippingBox(
             name="network-scrolled-window-container",
@@ -1013,7 +1018,7 @@ class Network(TileSimpleWithMenu):
         return Box(
             name="network-menu",
             orientation="v",
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 # ethernet
                 Box(

@@ -35,6 +35,9 @@ from expressive_shapes.shapes.shape_presets import (
 
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
+
+from utils.scale import scaled, scale_css
+
 from widgets.clipping_box import ClippingBox
 from widgets.shapes.expressive.morphing_shapes import ExpressiveShape
 
@@ -48,10 +51,10 @@ from gi.repository import Gtk  # type: ignore
 
 class ShapesTab(BaseWidget, SectionBuilderMixin):
     COLUMNS: int = 4
-    SHAPE_SIZE: int = 120
+    SHAPE_SIZE: int = scaled(120)
 
     def _build_ui(self):
-        self.container = Box(orientation="v", spacing=25)
+        self.container = Box(orientation="v", spacing=scaled(25))
 
         self.shapes = [
             {"name": "Circle", "obj": circle},
@@ -96,7 +99,7 @@ class ShapesTab(BaseWidget, SectionBuilderMixin):
                     children=[
                         Label(
                             style_classes="section-subheading",
-                            style="margin-bottom: 5px",
+                            style=scale_css("margin-bottom: 5px"),
                             h_align="start",
                             label="These are shrines of god. You may worship them",
                         ),
@@ -105,7 +108,7 @@ class ShapesTab(BaseWidget, SectionBuilderMixin):
                                 children=self.build_grid(),
                                 h_expand=True,
                                 v_expand=True,
-                                style="border-radius: 17px;",
+                                style=scale_css("border-radius: 17px;"),
                             ),
                             name="shapes-grid-frame",
                         ),

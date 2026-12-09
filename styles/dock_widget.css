@@ -33,6 +33,15 @@
   padding: 3px 3px 3px 0px;
 }
 
+/* icon font line boxes round up when scaled, don't let them thicken the dock */
+.dock-bottom #weather-refresh-label {
+  margin: -2px 0;
+}
+
+.dock-bottom #systray-notif-icon {
+  margin: -1px 0;
+}
+
 /*
  * Side docks: the rail stretches each module to 36px wide, as the bottom dock
  * does to its height. What is width on the bottom dock becomes height here.

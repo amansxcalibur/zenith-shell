@@ -21,6 +21,7 @@ from services.volume_service import VolumeService
 from services.theme import ThemeMode, ThemeService
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
+from utils.scale import scaled, scale_css
 from utils.colors import get_css_variable, hex_to_rgb01
 from utils.helpers import format_accel_to_keybind
 
@@ -124,7 +125,7 @@ class PlayerSource(Button):
 
         self.player_icon = Svg(
             name=self._player.props.player_name,
-            size=24,
+            size=scaled(24),
             style_classes="player-icon",
             svg_string=getattr(svg, self._player.props.player_name, svg.disc),
         )
@@ -133,13 +134,13 @@ class PlayerSource(Button):
             wght=600,
         )
         self.audio_device_label = Label(
-            style="font-size: 13px;",
+            style=scale_css("font-size: 13px;"),
             max_chars_width=MAX_AUDIO_DEVICE_NAME_CHARS,
             ellipsization="end",
         )
         self.audio_source = Box(
             name="source-name",
-            spacing=5,
+            spacing=scaled(5),
             children=[self.audio_device_icon, self.audio_device_label],
         )
 
@@ -150,13 +151,17 @@ class PlayerSource(Button):
         self.on_audio_device_changed()
         self.volume_scale = PlayerAudioScaleMaterial3(service_instance=service)
         self.image_container = Box(
-            style="background-position: center; background-size: cover; border-radius: 20px",
+            style=scale_css(
+                "background-position: center; background-size: cover; border-radius: 20px"
+            ),
             v_align="start",
-            size=90,
+            size=scaled(90),
         )
         self.menu_spacer = Box(
             h_expand=True,
-            style="min-height: 2px; border-radius: 10px; background-color: grey;",
+            style=scale_css(
+                "min-height: 2px; border-radius: 10px; background-color: grey;"
+            ),
         )
         # A wrapping label's natural width is its whole text on one line, which the
         # overlay would grow to fit. Capping it leaves the column's width in charge.
@@ -191,21 +196,21 @@ class PlayerSource(Button):
         self.player_menu = Box(
             name="audio-source-menu",
             orientation="v",
-            spacing=20,
+            spacing=scaled(20),
             children=[
                 Box(
-                    spacing=20,
+                    spacing=scaled(20),
                     children=[
                         self.image_container,
                         Box(
                             orientation="v",
                             v_expand=True,
-                            size=(196, -1),
+                            size=(scaled(196), -1),
                             children=[
                                 Box(
                                     name="source-icon-container",
                                     h_align="start",
-                                    spacing=6,
+                                    spacing=scaled(6),
                                     children=[
                                         self.player_icon,
                                         Label(label=self._player.props.player_name),
@@ -323,11 +328,13 @@ class PlayerSource(Button):
         self.artist.set_style(f"color: {foreground_color}")
         self.song.set_style(f"color: {foreground_color}")
         self.menu_spacer.set_style(
-            f"min-height: 2px; border-radius: 10px; background-color:{surface_bright_color};"
+            scale_css(
+                f"min-height: 2px; border-radius: 10px; background-color:{surface_bright_color};"
+            )
         )
         self.player_icon.set_style(f"color: {primary_color}")
         self.volume_scale.set_style(
-            f"""
+            scale_css(f"""
                 #control-slider-mui trough {{
                     background-color: {trough_color};
                 }}
@@ -343,7 +350,7 @@ class PlayerSource(Button):
                     background-color: {primary_color};
                     box-shadow: {highlight_gap};
                 }}
-            """,
+            """),
             compile=False,  # no macros/vars here, skip the regex passes
         )
 
@@ -354,13 +361,15 @@ class PlayerSource(Button):
     def update_artwork(self, art_path: str | None):
         image = f"background-image:url('{art_path}')" if art_path else ""
         self.image_container.set_style(
-            f"background-position: center; background-size: cover; border-radius: 20px; {image}"
+            f"background-position: center; background-size: cover; border-radius: {scaled(20)}px; {image}"
         )
 
 
 class Player(Box):
     def __init__(self, player_service: PlayerService, **kwargs):
-        super().__init__(style_classes="player", orientation="v", spacing=12, **kwargs)
+        super().__init__(
+            style_classes="player", orientation="v", spacing=scaled(12), **kwargs
+        )
 
         # vertical class binding from unknown source
         if not config.VERTICAL:
@@ -388,7 +397,7 @@ class Player(Box):
 
         self.player_icon = Svg(
             name=player.props.player_name,
-            size=24,
+            size=scaled(24),
             h_expand=True,
             v_expand=True,
             h_align="center",
@@ -443,7 +452,7 @@ class Player(Box):
             child=Svg(
                 name="shuffle",
                 style_classes=["material-icon"],
-                size=20,
+                size=scaled(20),
                 h_expand=True,
                 v_expand=True,
                 h_align="center",
@@ -514,19 +523,19 @@ class Player(Box):
                     PopSlot(
                         self.audio_source,
                         overlay=self._flying_overlay,
-                        target_size=(346, 360),
+                        target_size=(scaled(346), scaled(360)),
                     ),
                 ],
             ),
             Box(
                 name="details",
-                spacing=12,
+                spacing=scaled(12),
                 children=[self.music, self.play_pause_button],
             ),
             Box(
                 name="controls",
                 style_classes="horizontal" if not config.VERTICAL else "vertical",
-                spacing=8,
+                spacing=scaled(8),
                 children=(
                     [
                         self.prev_slot,
@@ -551,7 +560,7 @@ class Player(Box):
                                     v_expand=True,
                                     v_align="end",
                                     start_children=Box(
-                                        spacing=8,
+                                        spacing=scaled(8),
                                         children=[
                                             self.prev_slot,
                                             self.next_slot,

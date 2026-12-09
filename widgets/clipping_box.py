@@ -4,6 +4,9 @@ from typing import cast
 from collections.abc import Callable
 from fabric.widgets.box import Box
 from services.animator import Animator, CubicBezierCurves
+
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -186,7 +189,7 @@ class TrueClippingBox(Box):
 
 
 class AnimatedClippingBox(TrueClippingBox):
-    _COLLAPSED_HEIGHT_DEFAULT = 44
+    _COLLAPSED_HEIGHT_DEFAULT = scaled(44)
 
     @property
     def duration(self) -> float:

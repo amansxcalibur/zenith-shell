@@ -1,5 +1,7 @@
 import cairo
 
+from utils.scale import scaled
+
 from widgets.graphs import rounded_rect
 
 from wm import glass_mode
@@ -15,6 +17,8 @@ def cut_slider_gap(
 ) -> None:
     if not glass_mode():
         return
+    radius = scaled(radius)
+    gap = None if gap is None else scaled(gap)
     metrics: dict = {}  # css lookups per state cache
     scale.connect("style-updated", lambda *_: metrics.clear())
     scale.connect("draw", _begin)

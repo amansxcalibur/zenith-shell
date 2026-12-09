@@ -17,6 +17,7 @@ from config.bindings import (
     find_keybinding_conflicts,
 )
 
+from utils.scale import scaled, scale_css
 from utils.helpers import format_accel_to_keybind
 
 from widgets.variable_font_label import VariableIconLabel
@@ -37,7 +38,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
     """Display i3 and module keybindings"""
 
     def _build_ui(self):
-        self.container = Box(orientation="v", spacing=25)
+        self.container = Box(orientation="v", spacing=scaled(25))
 
         self.entries = {}
         self._rows = {}
@@ -66,7 +67,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
                         markup=self._get_note_markup(),
                         line_wrap="word",
                         h_align="start",
-                        style="margin-top: 6px;",
+                        style=scale_css("margin-top: 6px;"),
                     ),
                     self.build_section(
                         None,
@@ -119,7 +120,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
 
     def _create_mod_row(self, _):
         current = get_mod_choice(state.get(["bindings", "mod"]))
-        buttons = Box(spacing=4)
+        buttons = Box(spacing=scaled(4))
         for index, mod in enumerate(MOD_CHOICES):
             button = LayoutBuilder.group_button(
                 Label(label=mod),
@@ -133,7 +134,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
 
         return Box(
             style_classes=["settings-item", "settings-row"],
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 VariableIconLabel(
                     icon_text=icons.material.keyboard.symbol(),
@@ -235,7 +236,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
 
         row = Box(
             style_classes=["settings-item", "settings-row"],
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 VariableIconLabel(
                     icon_text=binding.icon or "\ue11f", font_size=17, h_expand=False
@@ -387,7 +388,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
 
 class LauncherTab(BaseWidget, SectionBuilderMixin):
     def _build_ui(self):
-        self.container = Box(orientation="v", spacing=25)
+        self.container = Box(orientation="v", spacing=scaled(25))
 
         modules = [
             {
@@ -424,7 +425,7 @@ class LauncherTab(BaseWidget, SectionBuilderMixin):
     def _create_binding_row(self, binding):
         return Box(
             style_classes=["settings-item", "settings-row"],
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 VariableIconLabel(
                     icon_text=binding["icon"] or "\ue11f", font_size=17, h_expand=False

@@ -27,6 +27,7 @@ from modules.core.bottom.dock.placement import (
 from services.game_mode import GameModeService
 from services.power_profiles import power_profiles_service
 
+from utils.scale import scaled
 from utils.colors import bind_glass, bind_theme
 from utils.pill_focus import take_focus, release_focus
 from utils.helpers import (
@@ -65,7 +66,7 @@ class Pill(Window, Service):
     WIN_ROLE = "bottom-pill"
     # the compact pill overlaps the dock by 4px, and the dock is taller by
     # the border room below it
-    LIFTED_HEIGHT = DOCK_THICKNESS + EDGE - 4
+    LIFTED_HEIGHT = DOCK_THICKNESS + EDGE - scaled(4)
 
     @Signal
     def on_drag(self, drag_state: object, new_x: int, new_y: int): ...

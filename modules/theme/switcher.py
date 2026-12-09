@@ -19,6 +19,8 @@ from services.theme import (
     get_custom_themes,
 )
 
+from utils.scale import scaled
+
 from widgets.growing_panel import Backdrop, GrowingPanel, ListPanel, build_button
 
 import gi
@@ -53,7 +55,7 @@ LIGHT_FLAVOR = "latte"
 
 class AccentPanel(GrowingPanel):
     COLUMNS = 4
-    SPACING = 8
+    SPACING = scaled(8)
 
     def _build_swatch(self, on_clicked, **kwargs) -> Button:
         return build_button(
@@ -126,7 +128,7 @@ class AccentPanel(GrowingPanel):
 
 class ThemeSwitcher(Box):
     REVEAL_MS = 200
-    OPTIONS_INSET = 4
+    OPTIONS_INSET = scaled(4)
 
     @Signal
     def scheme_picked(self, scheme: str) -> None: ...
@@ -164,7 +166,7 @@ class ThemeSwitcher(Box):
             name="theme-switcher",
             children=[self._options_revealer, self.source_panel],
         )
-        self.row = Box(spacing=8, children=[self.tray, self.mode_button])
+        self.row = Box(spacing=scaled(8), children=[self.tray, self.mode_button])
         self.add(self.row)
 
         for panel, on_picked in (

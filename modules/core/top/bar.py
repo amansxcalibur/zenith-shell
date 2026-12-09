@@ -14,6 +14,7 @@ from config import namespaces
 from config.config import config
 from config.info import IS_WAYLAND
 
+from utils.scale import scaled, scale_css
 from utils.cursor import add_hover_cursor
 from utils.colors import bind_glass, bind_theme
 from utils.helpers import keep_window, toggle_class
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
     from .pill import TopPill
 
 SPACING = 0
-CONTROLS_SPACING = 5
+CONTROLS_SPACING = scaled(5)
 TRANSITION_DURATION = 300
 CLEANUP_DELAY = 350
 
@@ -168,7 +169,7 @@ class TopBar(Window):
         self.hover_area = EventBox(
             events="enter-notify",
             h_expand=True,
-            child=Box(style="min-height:2px; min-width:500px"),
+            child=Box(style=scale_css("min-height:2px; min-width:500px")),
         )
         self.hover_area.connect("enter-notify-event", self._handle_hover_reveal)
 

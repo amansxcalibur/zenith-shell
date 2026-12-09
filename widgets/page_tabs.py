@@ -10,6 +10,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gtk  # type: ignore
 
+from utils.scale import scaled
+
 from widgets.graphs import rounded_rect, theme_color
 
 
@@ -25,7 +27,7 @@ class PageTabs(Box):
     TRAILING_STIFFNESS = 220.0
     DAMPING_RATIO = 0.85  # just under critical: a small overshoot as it lands
     SQUISH = 0.05  # px of height lost, per px stretched beyond the resting width
-    MAX_SQUISH = 4.0
+    MAX_SQUISH = scaled(4.0)
     SETTLE_DISTANCE = 0.3
     SETTLE_SPEED = 5.0
     MAX_STEP = 1 / 30
@@ -37,12 +39,12 @@ class PageTabs(Box):
         **kwargs,
     ):
         """`pages` is (page name, icon widget, title); `on_change` gets the page name."""
-        super().__init__(spacing=2, **kwargs)
+        super().__init__(spacing=scaled(2), **kwargs)
         self.buttons: dict[str, Button] = {}
         for name, icon, title in pages:
             button = Button(
                 style_classes=["metrics-sort", "metrics-page-tab"],
-                child=Box(spacing=5, children=[icon, Label(label=title)]),
+                child=Box(spacing=scaled(5), children=[icon, Label(label=title)]),
                 on_clicked=lambda _, page=name: on_change(page),
             )
             button.set_can_focus(False)

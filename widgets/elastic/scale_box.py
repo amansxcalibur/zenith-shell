@@ -104,14 +104,14 @@ class ScaleBox(RotateBox):
             return 0, 0
         # wayland sizes the window to our minimum and would cut the child off
         _, nat = self._child.get_preferred_size()
-        width = max(1, int(nat.width * self._scale_x))
+        width = max(1, round(nat.width * self._scale_x))
         return width, width
 
     def do_get_preferred_height(self) -> tuple[int, int]:
         if not self._child:
             return 0, 0
         _, nat = self._child.get_preferred_size()
-        height = max(1, int(nat.height * self._scale_y))
+        height = max(1, round(nat.height * self._scale_y))
         return height, height
 
     def do_size_allocate(self, allocation: cairo.RectangleInt):

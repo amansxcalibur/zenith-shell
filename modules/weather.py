@@ -24,6 +24,7 @@ from config.config import config
 
 from services.theme import ThemeMode, ThemeService
 
+from utils.scale import scaled
 from utils.cursor import add_hover_cursor
 from utils.colors import get_css_variable, hex_to_rgb01
 
@@ -269,7 +270,7 @@ class WeatherMini(EventBox):
 
         self.emoji_svg = Svg(
             name="weather-emoji",
-            size=(20, 20),
+            size=scaled(20),
             svg_string=self.current_data.get_emoji(self.dark),
         )
 
@@ -282,7 +283,7 @@ class WeatherMini(EventBox):
         )
         self.weather_box = Box(
             name="weather-mini",
-            spacing=2,
+            spacing=scaled(2),
             orientation="v" if vertical else "h",
             children=[self.emoji_svg, self.temperature],
         )
@@ -336,7 +337,7 @@ class WeatherMini(EventBox):
 
 class WeatherCard(Box):
     def __init__(self, dark: bool = True, **kwargs):
-        super().__init__(spacing=5, orientation="v", **kwargs)
+        super().__init__(spacing=scaled(5), orientation="v", **kwargs)
         self.dark = dark
 
         self.service = WeatherService()
@@ -368,7 +369,7 @@ class WeatherCard(Box):
             v_align="start",
             h_expand=True,
             v_expand=True,
-            size=(50, 50),
+            size=scaled(50),
             svg_string=self.current_data.get_emoji(
                 self.dark
                 if self.theme_service.theme == ThemeMode.DARK
@@ -413,7 +414,7 @@ class WeatherCard(Box):
         self.main_tile = Box(
             name="weather-tile",
             style_classes=["card"],
-            spacing=20,
+            spacing=scaled(20),
             children=[
                 Box(
                     orientation="v",
@@ -453,7 +454,7 @@ class WeatherCard(Box):
             ],
         )
 
-        self.loader = MaterialExpressiveLoader(name="weather-loader", size=100)
+        self.loader = MaterialExpressiveLoader(name="weather-loader", size=scaled(100))
         self.loader.set_visible(False)
         self.loader_container = Box(
             name="weather-loader-overlay",
@@ -494,7 +495,7 @@ class WeatherCard(Box):
     def _create_metric_row(self, label: Label, icon_symbol: str) -> Box:
         return Box(
             h_align="end",
-            spacing=5,
+            spacing=scaled(5),
             children=[
                 label,
                 VariableIconLabel(

@@ -9,6 +9,8 @@ if TYPE_CHECKING:
 
 from services.animator import Animator
 
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -16,7 +18,7 @@ from gi.repository import Gtk, Gdk  # type: ignore
 
 
 class ShellWindowManager:
-    DOCK_GAP = 3  # px between the dock and a pill floating above it
+    DOCK_GAP = scaled(3)  # px between the dock and a pill floating above it
 
     @property
     def pill_widget(self):

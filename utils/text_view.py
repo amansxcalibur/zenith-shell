@@ -6,6 +6,8 @@
 
 import time
 
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -123,7 +125,7 @@ def add_undo(text_view: Gtk.TextView, limit: int = 100) -> TextViewUndo:
     return text_view.undo
 
 
-CURSOR_MARGIN = 12  # px of breathing room kept around the cursor
+CURSOR_MARGIN = scaled(12)  # px of breathing room kept around the cursor
 
 
 def keep_cursor_visible(text_view: Gtk.TextView, margin: int = CURSOR_MARGIN) -> None:

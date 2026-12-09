@@ -12,6 +12,8 @@ if TYPE_CHECKING:
 
 from services.animator import Animator
 
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -19,7 +21,7 @@ from gi.repository import Gtk, Gdk  # type: ignore
 
 
 class ShellTopWindowManager:
-    DOCK_HEIGHT = 43
+    DOCK_HEIGHT = scaled(43)
 
     def __init__(self, pill: TopPill, dockBar: TopBar, main_dock: DockBar):
         if not pill or not dockBar:

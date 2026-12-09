@@ -7,6 +7,8 @@ from collections import deque
 from expressive_shapes.geometry.rounded_polygon import RoundedPolygon
 from expressive_shapes.morph.bezier_morph import Morph
 
+from utils.scale import UI_SCALE, scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -66,6 +68,8 @@ class AnimatedBarGraph(TickingArea):
 
     DEFAULT_HISTORY = 30
     MAX_HISTORY = 120
+    MAX_BAR_WIDTH = scaled(24.0)
+    BAR_RADIUS = scaled(4)
     GROWTH_DURATION = 0.5  # seconds for a bar to reach full height
 
     def __init__(
@@ -99,7 +103,7 @@ class AnimatedBarGraph(TickingArea):
     def _get_bar_geometry(self, width: int) -> tuple[float, float, float]:
         """(pixels per second, spacing right of a bar, bar width); fits any width."""
         pps = width / self._history_seconds
-        bar_width = min(24.0, max(1.5, pps * 0.32))
+        bar_width = min(self.MAX_BAR_WIDTH, max(1.5, pps * 0.32))
         return pps, max(1.0, pps - bar_width), bar_width
 
     def _iter_visible_bars(self, width: int):
@@ -129,12 +133,12 @@ class AnimatedBarGraph(TickingArea):
             self._draw_bar(cr, x, height - bar_height, bar_width, bar_height)
         return False
 
-    @staticmethod
-    def _draw_bar(cr, x: float, y: float, w: float, h: float) -> None:
+    @classmethod
+    def _draw_bar(cls, cr, x: float, y: float, w: float, h: float) -> None:
         """Rounded at the top, square at the baseline."""
         if h < 2:
             return
-        radius = min(4, w / 2, h)
+        radius = min(cls.BAR_RADIUS, w / 2, h)
         cr.new_sub_path()
         cr.arc(x + radius, y + radius, radius, math.pi, 3 * math.pi / 2)
         cr.arc(x + w - radius, y + radius, radius, 3 * math.pi / 2, 2 * math.pi)
@@ -165,7 +169,7 @@ class MirroredBarGraph(AnimatedBarGraph):
     MIN_PEAK = 64 * 1024  # keeps idle noise from filling the graph
     SMOOTHING = 0.08
     MIN_SPLIT = 0.2  # neither side gets less than this share of the height
-    BASELINE_GAP = 2
+    BASELINE_GAP = scaled(2)
 
     def __init__(self, format_value=str, **kwargs):
         super().__init__(**kwargs)
@@ -230,8 +234,8 @@ class CircularGraph(Gtk.DrawingArea):
 
     EPSILON = 0.001
     LERP_SPEED = 0.1
-    INNER_RADIUS = 56
-    LINE_WIDTH = 4
+    INNER_RADIUS = scaled(56)
+    LINE_WIDTH = scaled(4)
 
     def __init__(self, bar_count: int):
         super().__init__()
@@ -321,6 +325,7 @@ class LevelShape(TickingArea):
     MIN_SPEED = 0.04  # radians per second when idle
     MAX_SPEED = 0.9  # ...and at full speed
     STAGES_PER_SECOND = 2.0
+    OUTLINE_WIDTH = 1.5 * UI_SCALE
 
     def __init__(self, *shapes, name: str):
         super().__init__()
@@ -408,7 +413,7 @@ class LevelShape(TickingArea):
         Gdk.cairo_set_source_rgba(cr, context.get_color(flags))
         cr.fill_preserve()
         Gdk.cairo_set_source_rgba(cr, context.get_border_color(flags))
-        cr.set_line_width(1.5)
+        cr.set_line_width(self.OUTLINE_WIDTH)
         cr.stroke()
         return False
 
@@ -489,11 +494,12 @@ class LinearProgress(WavyProgress):
 class SegmentedBar(Gtk.DrawingArea):
     """Part-to-whole bar: `set_segments([(fraction, theme color, alpha), ...])`."""
 
-    GAP = 2.0
+    GAP = scaled(2.0)
+    RADIUS = scaled(4)
 
     def __init__(self, height: int = 10):
         super().__init__()
-        self.set_size_request(-1, height)
+        self.set_size_request(-1, scaled(height))
         self.set_hexpand(True)
         self._segments: list[tuple[float, str, float]] = []
         self.connect("draw", self._on_draw)
@@ -512,7 +518,7 @@ class SegmentedBar(Gtk.DrawingArea):
             if w >= 2:
                 color = theme_color(self, color_name)
                 cr.set_source_rgba(color.red, color.green, color.blue, alpha)
-                rounded_rect(cr, x, 0, max(1.0, w - self.GAP), height, 4)
+                rounded_rect(cr, x, 0, max(1.0, w - self.GAP), height, self.RADIUS)
                 cr.fill()
             x += w
         return False

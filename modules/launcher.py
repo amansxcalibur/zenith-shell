@@ -23,6 +23,8 @@ from widgets.variable_font_label import VariableIconLabel
 import icons
 from config.config import config
 
+from utils.scale import scaled
+
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # type: ignore
 
 
@@ -142,7 +144,7 @@ class AppLauncher(Box):
             ),
         )
 
-        self.launch_options_list = Box(spacing=5, name="launch-options-box")
+        self.launch_options_list = Box(spacing=scaled(5), name="launch-options-box")
         self.launcher_options_revealer = Revealer(
             child=self.launch_options_list,
             transition_type="slide-left",
@@ -164,7 +166,9 @@ class AppLauncher(Box):
 
     def _build_search_interface(self):
         # don't move below search_entry init - notify_text callback clears viewport
-        self.viewport = Box(name="viewport", spacing=6, v_align="end", orientation="v")
+        self.viewport = Box(
+            name="viewport", spacing=scaled(6), v_align="end", orientation="v"
+        )
 
         self.search_entry = Entry(
             name="search-entry",
@@ -183,17 +187,17 @@ class AppLauncher(Box):
 
         self.scrolled_window = ScrolledWindow(
             name="app-scrolled-window",
-            spacing=10,
+            spacing=scaled(10),
             style_classes="" if not config.VERTICAL else "vertical",
-            min_content_size=(450, 260),
-            max_content_size=(450, 260),
+            min_content_size=(scaled(450), scaled(260)),
+            max_content_size=(scaled(450), scaled(260)),
             child=self.viewport,
         )
 
     def _build_main_layout(self):
         self.header_box = Box(
             name="header-box",
-            spacing=2,
+            spacing=scaled(2),
             orientation="v",
             children=[
                 # TODO
@@ -227,12 +231,12 @@ class AppLauncher(Box):
                 #     ],
                 # ),
                 Box(
-                    spacing=8,
+                    spacing=scaled(8),
                     children=[
                         Box(
                             name="search-container",
                             h_expand=True,
-                            spacing=4,
+                            spacing=scaled(4),
                             children=[
                                 self.launch_mode_event_box,
                                 Box(name="search-container-item-seperator"),
@@ -255,7 +259,7 @@ class AppLauncher(Box):
 
         self.launcher_box = Box(
             name="launcher-box",
-            spacing=10,
+            spacing=scaled(10),
             h_expand=True,
             orientation="v",
             children=[self.scrolled_window, self.header_box],
@@ -517,11 +521,11 @@ class AppLauncher(Box):
             child=Box(
                 name="app-slot-box",
                 orientation="h",
-                spacing=12,
+                spacing=scaled(12),
                 children=[
                     Image(
                         name="app-icon",
-                        pixbuf=self._get_fixed_app_pixbuf(app, size=32),
+                        pixbuf=self._get_fixed_app_pixbuf(app, size=scaled(32)),
                         h_align="start",
                     ),
                     Box(
@@ -552,7 +556,7 @@ class AppLauncher(Box):
         )
 
     def _get_fixed_app_pixbuf(
-        self, app: DesktopApp, size: int = 32
+        self, app: DesktopApp, size: int
     ) -> GdkPixbuf.Pixbuf | None:
         icon_theme = Gtk.IconTheme.get_default()
         flags = Gtk.IconLookupFlags.FORCE_REGULAR | Gtk.IconLookupFlags.FORCE_SIZE
@@ -583,7 +587,7 @@ class AppLauncher(Box):
             child=Box(
                 name="app-slot-box",
                 orientation="h",
-                spacing=12,
+                spacing=scaled(12),
                 children=[
                     VariableIconLabel(
                         name="app-icon",
@@ -625,7 +629,7 @@ class AppLauncher(Box):
             self.selected_index = -1
 
     def _scroll_to_selected(self, button):
-        MARGIN_TOP = 12
+        MARGIN_TOP = scaled(12)
 
         def scroll_to_allocation(allocation):
             vadjustment = self.scrolled_window.get_vadjustment()

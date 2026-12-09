@@ -7,24 +7,27 @@ from dataclasses import dataclass
 
 from config.config import config
 
-MODULE_SIZE = 36  # px, a module's height (or width on a side dock)
-MODULE_RADIUS = 18  # px, the corners of a fully rounded module
+from utils.scale import scaled
+
+MODULE_SIZE = scaled(36)  # px, a module's height (or width on a side dock)
+MODULE_RADIUS = scaled(18)  # px, the corners of a fully rounded module
 # the compact dock: holes reach the screen edge and hovered modules rise, with
 # their padding in styles/dock_widget.css. Any other padding is equal all around.
-COMPACT_PADDING = 2
-COMPACT_MODULE_SIDE_PADDING = 3  # px, #dock-module's padding along the dock
-DOCK_PADDING: int = config.get("bar.PADDING")  # px around each module
+COMPACT_PADDING = 2  # as in the config, before scaling
+COMPACT_MODULE_SIDE_PADDING = scaled(3)  # px, #dock-module's padding along the dock
+CONFIG_PADDING: int = config.get("bar.PADDING")
+DOCK_PADDING = scaled(CONFIG_PADDING)  # px around each module
 
 
-def edge_band(padding: int) -> int:
+def edge_band(config_padding: int) -> int:
     """Px of dock left between a hole's floor and the screen edge."""
-    return 0 if padding == COMPACT_PADDING else 4
+    return 0 if config_padding == COMPACT_PADDING else scaled(4)
 
 
-DOCK_EDGE_BAND = edge_band(DOCK_PADDING)
+DOCK_EDGE_BAND = edge_band(CONFIG_PADDING)
 DOCK_THICKNESS = MODULE_SIZE + 2 * DOCK_PADDING + DOCK_EDGE_BAND
-PILL_RADIUS = 23  # px, the pill's corners
-PILL_WINDOW_PADDING = 2  # px, #pill-container's padding around the visible pill
+PILL_RADIUS = scaled(23)  # px, the pill's corners
+PILL_WINDOW_PADDING = scaled(2)  # px, #pill-container's padding around the visible pill
 # how far the pill's hole reaches past its window to leave DOCK_PADDING all around
 PILL_HOLE_EXTRA = DOCK_PADDING - PILL_WINDOW_PADDING
 
@@ -92,7 +95,7 @@ class DockPlacement:
 
     @property
     def module_padding_style(self) -> str | None:
-        if DOCK_PADDING == COMPACT_PADDING:
+        if CONFIG_PADDING == COMPACT_PADDING:
             return None  # the stylesheet's, which changes when raised
 
         # same gap all around, plus the band on the screen's side

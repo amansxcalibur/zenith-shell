@@ -20,6 +20,7 @@ from services.metrics import (
     is_battery_critical,
 )
 
+from utils.scale import scaled, scale_css
 from utils.colors import bind_glass, bind_theme
 from utils.helpers import (
     keep_window,
@@ -39,15 +40,15 @@ from gi.repository import Gdk, GLib  # type: ignore
 
 
 class Banner(Revealer):
-    WIDTH = 400
+    WIDTH = scaled(400)
     MESSAGE_MAX_CHARS = 44
     MESSAGE_MAX_LINES = 2
-    ICON_CHIP = 48
+    ICON_CHIP = scaled(48)
 
     def __init__(self, icon, actions=(), can_close: bool = True, **kwargs):
         super().__init__(
             name="notification-revealer",
-            style="padding-top:6px",
+            style=scale_css("padding-top:6px"),
             transition_duration=250,
             transition_type="slide-down",
             child_revealed=False,
@@ -76,7 +77,7 @@ class Banner(Revealer):
         self.icon_chip.set_size_request(self.ICON_CHIP, self.ICON_CHIP)
 
         row = Box(
-            spacing=12,
+            spacing=scaled(12),
             children=[
                 self.icon_chip,
                 Box(
@@ -105,8 +106,8 @@ class Banner(Revealer):
         if actions:
             content.add(
                 Box(
-                    spacing=4,
-                    style="margin-top: 10px;",
+                    spacing=scaled(4),
+                    style=scale_css("margin-top: 10px;"),
                     children=[
                         Button(
                             style_classes="action-button",
@@ -239,7 +240,7 @@ class GameModeBanner(Banner):
 
 
 class TransientWindow(Window):
-    MARGIN = 14
+    MARGIN = scaled(14)
 
     def __init__(self, shell_window=None, **kwargs):
         # the OSD hangs off this window

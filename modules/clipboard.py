@@ -16,6 +16,8 @@ from services.clipboard_service import ClipboardService, ClipEntry
 import icons
 from config.config import config
 
+from utils.scale import scaled, scale_css
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -25,9 +27,9 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # type: ignore
 
 
 class ClipboardHistory(Box):
-    PAGE_SIZE = (600, 380)
+    PAGE_SIZE = (scaled(600), scaled(380))
     PREVIEW_CHARS = 200
-    PREVIEW_IMAGE_SIZE = (440, 150)
+    PREVIEW_IMAGE_SIZE = (scaled(440), scaled(150))
     # copied files: how many image files a row previews side by side
     MAX_FILE_PREVIEWS = 4
     # ignores CapsLock, NumLock, etc.
@@ -94,20 +96,23 @@ class ClipboardHistory(Box):
 
     def _build_ui(self):
         # list page
-        self.viewport = Box(name="viewport", spacing=3, v_align="end", orientation="v")
+        self.viewport = Box(
+            name="viewport", spacing=scaled(3), v_align="end", orientation="v"
+        )
         # empty state, centred in the page: icon, title, hint
         self.empty_label = Label(name="clipboard-empty", label="Nothing copied yet")
         self.empty_box = Box(
             name="clipboard-empty-box",
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
             h_align="center",
             v_align="center",
             v_expand=True,
             children=[
                 VariableIconLabel(
                     name="clipboard-empty-icon",
-                    style="margin-top: 20px",  # cuz of the page spacing between the entry and list box
+                    # cuz of the page spacing between the entry and list box
+                    style=scale_css("margin-top: 20px"),
                     icon_text=icons.material.content_copy.symbol(),
                     h_align="center",
                 ),
@@ -149,7 +154,7 @@ class ClipboardHistory(Box):
         )
         detail_toolbar = Box(
             name="clipboard-detail-toolbar",
-            spacing=4,
+            spacing=scaled(4),
             children=[
                 self._icon_button(
                     icons.material.arrow_back,
@@ -174,7 +179,7 @@ class ClipboardHistory(Box):
         self.detail_page = Box(
             name="clipboard-detail",
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
             children=[detail_toolbar, self.detail_scroll],
         )
 
@@ -240,12 +245,12 @@ class ClipboardHistory(Box):
 
         header_box = Box(
             name="header-box",
-            spacing=8,
+            spacing=scaled(8),
             children=[
                 Box(
                     name="search-container",
                     h_expand=True,
-                    spacing=4,
+                    spacing=scaled(4),
                     children=[
                         mode_icon,
                         Box(name="search-container-item-seperator"),
@@ -259,7 +264,7 @@ class ClipboardHistory(Box):
 
         content = Box(
             name="launcher-box",
-            spacing=10,
+            spacing=scaled(10),
             h_expand=True,
             orientation="v",
             children=[self.pages, header_box],
@@ -385,9 +390,9 @@ class ClipboardHistory(Box):
     def _image_strip(self, entry: ClipEntry, images) -> Gtk.Widget:
         max_w, max_h = self.PREVIEW_IMAGE_SIZE
         if len(images) > 1:
-            max_w, max_h = max_w // len(images) - 6, 110
+            max_w, max_h = max_w // len(images) - scaled(6), scaled(110)
         return Box(
-            spacing=6,
+            spacing=scaled(6),
             h_align="start",
             children=[
                 ClippingBox(
@@ -441,7 +446,7 @@ class ClipboardHistory(Box):
                 else icons.material.description
             )
             title_row = Box(
-                spacing=6,
+                spacing=scaled(6),
                 children=[
                     VariableIconLabel(
                         name="clipboard-file-icon", icon_text=icon.symbol()
@@ -453,7 +458,7 @@ class ClipboardHistory(Box):
             preview = (
                 Box(
                     orientation="v",
-                    spacing=6,
+                    spacing=scaled(6),
                     children=[self._image_strip(entry, images), title_row],
                 )
                 if images
@@ -486,7 +491,7 @@ class ClipboardHistory(Box):
 
         actions = Box(
             name="clipboard-row-actions",
-            spacing=4,
+            spacing=scaled(4),
             v_align="start",
             children=[
                 self._icon_button(
@@ -504,11 +509,11 @@ class ClipboardHistory(Box):
         )
         row_box = Box(
             name="clipboard-row-box",
-            spacing=12,
+            spacing=scaled(12),
             children=[
                 Box(
                     orientation="v",
-                    spacing=4,
+                    spacing=scaled(4),
                     h_expand=True,
                     v_align="start",
                     children=[
@@ -577,7 +582,7 @@ class ClipboardHistory(Box):
     def _scroll_to(self, row: Gtk.Widget):
         def clamp(alloc):
             self.list_scroll.get_vadjustment().clamp_page(
-                alloc.y - 12, alloc.y + alloc.height
+                alloc.y - scaled(12), alloc.y + alloc.height
             )
 
         alloc = row.get_allocation()
@@ -613,7 +618,11 @@ class ClipboardHistory(Box):
             )
             self.detail_image.set_from_pixbuf(
                 self._load_scaled(
-                    path, w, h, self.PAGE_SIZE[0] - 12, self.PAGE_SIZE[1] - 68
+                    path,
+                    w,
+                    h,
+                    self.PAGE_SIZE[0] - scaled(12),
+                    self.PAGE_SIZE[1] - scaled(68),
                 )
             )
             self.detail_body.set_visible_child(self.detail_image)

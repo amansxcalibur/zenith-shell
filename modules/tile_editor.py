@@ -12,6 +12,7 @@ from config.config import DASHBOARD_TILES
 
 from modules.tile import TILE_WIDTHS, paginate
 
+from utils.scale import scaled
 from utils.cursor import add_hover_cursor
 from utils.helpers import set_style_class
 
@@ -23,13 +24,13 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # type: ignore
 
 DRAG_THRESHOLD = 6
-TILE_HEIGHT = 62
-TRAY_PADDING = 6
-SECTION_GAP = 8
-HEADING_GAP = 4
-EMPTY_TRAY_HEIGHT = 40
+TILE_HEIGHT = scaled(62)
+TRAY_PADDING = scaled(6)
+SECTION_GAP = scaled(8)
+HEADING_GAP = scaled(4)
+EMPTY_TRAY_HEIGHT = scaled(40)
 GLIDE_US = 220_000
-ICON_SLOT = 50
+ICON_SLOT = scaled(50)
 
 
 class TileEditor(Box):
@@ -40,7 +41,9 @@ class TileEditor(Box):
     def done(self) -> None: ...
 
     def __init__(self, tile_icons: dict, pinned: list, spacing: int, **kwargs):
-        super().__init__(name="tile-editor", orientation="v", spacing=6, **kwargs)
+        super().__init__(
+            name="tile-editor", orientation="v", spacing=scaled(6), **kwargs
+        )
         self.spacing = spacing
         self.tiles: list[dict] = []
         self.row_width = 0
@@ -99,7 +102,7 @@ class TileEditor(Box):
 
         self.header = Box(
             name="tile-editor-header",
-            spacing=8,
+            spacing=scaled(8),
             children=[
                 Label(
                     name="tile-editor-heading",
@@ -398,7 +401,7 @@ class TileChip(Box):
                 ),
             )
         self.content = Box(
-            spacing=6,
+            spacing=scaled(6),
             h_expand=True,
             children=[icon_slot, self.name_label],
         )

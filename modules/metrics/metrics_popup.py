@@ -12,6 +12,7 @@ import icons
 from services.metrics import IoRates, MetricsProvider
 from services.power_profiles import power_profiles_service
 
+from utils.scale import scaled
 from utils.colors import is_glass_shown
 
 from widgets.page_tabs import PageTabs
@@ -31,20 +32,20 @@ from gi.repository import GLib, Gtk  # type: ignore
 HISTORY_MIN = 5
 HISTORY_MAX = AnimatedBarGraph.MAX_HISTORY
 HISTORY_DEF = 30
-RING_MARGIN_MAX = 22
+RING_MARGIN_MAX = scaled(22)
 USAGE_ALERT = 90  # percent
 USAGE_ALERT_CLEAR = 80
 TEMP_CALM = 50  # celsius
 TEMP_WARM = 70  # celsius
 TEMP_ALERT = 90  # celsius
 
-DIAL_SIZE = (230, 230)
-TILE_GAP = 8
-SECTION_GAP = 10
-GRAPH_HEIGHT = 110
+DIAL_SIZE = scaled(230)
+TILE_GAP = scaled(8)
+SECTION_GAP = scaled(10)
+GRAPH_HEIGHT = scaled(110)
 PAGE_TRANSITION_MS = 250
 
-SHAPE_SIZE = 56
+SHAPE_SIZE = scaled(56)
 
 
 def format_bytes(value: float) -> str:
@@ -229,7 +230,7 @@ class Metrics(Box):
             h_expand=True,
             children=[
                 Box(
-                    spacing=4,
+                    spacing=scaled(4),
                     style_classes="metrics-tile-header",
                     children=[
                         icon,
@@ -266,7 +267,7 @@ class Metrics(Box):
 
         slider.connect("value-changed", _on_history_changed)
         return Box(
-            spacing=8,
+            spacing=scaled(8),
             children=[
                 VariableIconLabel(
                     icon_text=icons.material.history.symbol(), font_size=14
@@ -283,7 +284,7 @@ class Metrics(Box):
     @staticmethod
     def _make_stat(icon, label: Label, **kwargs) -> Box:
         return Box(
-            spacing=3,
+            spacing=scaled(3),
             children=[VariableIconLabel(icon_text=icon, font_size=13), label],
             **kwargs,
         )
@@ -291,7 +292,7 @@ class Metrics(Box):
     @staticmethod
     def _make_legend_item(dot_class: str, label: Label) -> Box:
         return Box(
-            spacing=5,
+            spacing=scaled(5),
             children=[
                 Box(style_classes=["metrics-dot", dot_class], v_align="center"),
                 label,
@@ -302,7 +303,7 @@ class Metrics(Box):
         self.cpu_title = Box(
             style_classes="metrics-sub-text",
             h_align="center",
-            spacing=4,
+            spacing=scaled(4),
             children=[
                 VariableIconLabel(icon_text=icons.material.cpu.symbol()),
                 Label(label="CPU"),
@@ -345,7 +346,7 @@ class Metrics(Box):
                     Box(
                         style_classes="metrics-sub-text",
                         h_align="center",
-                        spacing=4,
+                        spacing=scaled(4),
                         children=[
                             VariableIconLabel(icon_text=icons.material.disk.symbol()),
                             Label(label="Disk"),
@@ -379,7 +380,7 @@ class Metrics(Box):
 
     def _make_memory_legend(self) -> Box:
         return Box(
-            spacing=10,
+            spacing=scaled(10),
             h_align="center",
             children=[
                 self._make_legend_item("used", self.mem_used_label),
@@ -390,7 +391,7 @@ class Metrics(Box):
 
     def _make_network_legend(self) -> Box:
         return Box(
-            spacing=12,
+            spacing=scaled(12),
             h_align="center",
             children=[
                 self._make_legend_item("down", self.net_down_label),
@@ -428,7 +429,7 @@ class Metrics(Box):
         self.page_stack.add_named(
             Box(
                 orientation="v",
-                spacing=8,
+                spacing=scaled(8),
                 children=[self.mem_graph, self.mem_bar, self._make_memory_legend()],
             ),
             "memory",
@@ -436,7 +437,7 @@ class Metrics(Box):
         self.page_stack.add_named(
             Box(
                 orientation="v",
-                spacing=8,
+                spacing=scaled(8),
                 children=[self.net_graph, self._make_network_legend()],
             ),
             "network",
@@ -452,7 +453,7 @@ class Metrics(Box):
         self.summary_stack.add_named(
             Box(
                 h_align="end",
-                spacing=6,
+                spacing=scaled(6),
                 children=[self.mem_ratio_label, self.mem_value_label],
             ),
             "memory",
@@ -476,7 +477,7 @@ class Metrics(Box):
         self.footer_stack.add_named(
             Box(
                 style_classes="metrics-tile",
-                spacing=12,
+                spacing=scaled(12),
                 children=[self.cpu_name_label, self.swap_stat],
             ),
             "details",
@@ -492,10 +493,10 @@ class Metrics(Box):
             Box(
                 name="metrics-card",
                 orientation="v",
-                spacing=8,
+                spacing=scaled(8),
                 children=[
                     Box(
-                        spacing=8,
+                        spacing=scaled(8),
                         children=[
                             Box(name="metrics-page-tabs", children=self.page_tabs),
                             self.summary_stack,

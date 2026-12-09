@@ -6,6 +6,8 @@ from fabric.widgets.scale import Scale
 
 from icons.icon import Icon
 
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -15,13 +17,14 @@ from gi.repository import Gdk, Gtk, Pango, PangoCairo  # type: ignore
 ICON_FAMILY = "Material Symbols Rounded"
 
 # all px
-ICON_SIZE = 26
-ICON_PADDING = 8  # from the track's top, or the handle
-VALUE_SIZE = 12
-STOP_SIZE = 4
-BUBBLE_HEIGHT = 22
-BUBBLE_PADDING = 6
-BUBBLE_GAP = 12  # to the handle, so its gap shows
+ICON_SIZE = scaled(26)
+ICON_PADDING = scaled(8)  # from the track's top, or the handle
+VALUE_SIZE = scaled(12)
+STOP_SIZE = scaled(4)
+HANDLE_CLEARANCE = scaled(2)
+BUBBLE_HEIGHT = scaled(22)
+BUBBLE_PADDING = scaled(6)
+BUBBLE_GAP = scaled(12)  # to the handle, so its gap shows
 
 
 def _font(family: str | None, px: int, bold: bool = False, filled: bool = False):
@@ -130,7 +133,10 @@ class TrackDecor:
         handle_start, handle_end = self.scale.get_slider_range()
 
         def clear_of_handle(top: float, bottom: float) -> bool:
-            return bottom < handle_start - 2 or top > handle_end + 2
+            return (
+                bottom < handle_start - HANDLE_CLEARANCE
+                or top > handle_end + HANDLE_CLEARANCE
+            )
 
         for stop in self.stops:
             y = self._at(stop)

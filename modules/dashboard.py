@@ -20,6 +20,7 @@ from modules.toggle_tiles import ToggleTiles
 from modules.player_mini import PlayerContainerMini
 
 from utils.helpers import open_settings
+from utils.scale import scaled, scale_css
 from utils.cursor import add_hover_cursor
 
 from widgets.glass_well import cut_out_of_well
@@ -55,7 +56,7 @@ class Dashboard(Box):
             v_expand=True,
             h_align="fill",
             v_align="center",
-            children=WavyClock(dark=False),
+            children=WavyClock(size=(-1, scaled(160))),
         )
         self.weather_pill = Box(
             orientation="v",
@@ -63,8 +64,8 @@ class Dashboard(Box):
             v_expand=True,
             h_align="fill",
             v_align="center",
-            style="padding:8px",
-            children=WeatherPill(dark=False),
+            style=scale_css("padding:8px"),
+            children=WeatherPill(size=(-1, scaled(160))),
         )
         self.widget_stack = Stack(
             name="widget-stack",
@@ -94,7 +95,7 @@ class Dashboard(Box):
         self.update_dots()
 
         self.top_tile_row = Box(
-            spacing=3,
+            spacing=scaled(3),
             children=[
                 PopSlot(self.wifi, overlay=self.flying_overlay),
                 PopSlot(self.bluetooth, overlay=self.flying_overlay),
@@ -108,11 +109,13 @@ class Dashboard(Box):
             name="agenda-app-container",
             orientation="v",
             v_expand=True,
-            spacing=3,
+            spacing=scaled(3),
             children=[
                 Label(
                     label="SOSS Agenda",
-                    style="color:var(--foreground); margin-bottom:3px; font-family: Roboto Flex",
+                    style=scale_css(
+                        "color:var(--foreground); margin-bottom:3px; font-family: Roboto Flex"
+                    ),
                 ),
                 agenda,
             ],
@@ -133,7 +136,7 @@ class Dashboard(Box):
             child=Box(
                 h_expand=True,
                 v_expand=True,
-                spacing=3,
+                spacing=scaled(3),
                 children=[
                     agenda_container,
                     Box(
@@ -143,14 +146,16 @@ class Dashboard(Box):
                         children=[
                             Box(
                                 h_align="end",
-                                spacing=6,
+                                spacing=scaled(6),
                                 children=[
                                     add_hover_cursor(
                                         Button(
                                             tooltip_text="Edit toggles",
                                             child=VariableIconLabel(
                                                 icon_text=icons.material.edit_tiles.symbol(),
-                                                style="font-size:28px; color:var(--foreground)",
+                                                style=scale_css(
+                                                    "font-size:28px; color:var(--foreground)"
+                                                ),
                                             ),
                                             on_clicked=self.start_tile_editing,
                                         )
@@ -159,7 +164,9 @@ class Dashboard(Box):
                                         Button(
                                             child=VariableIconLabel(
                                                 icon_text=icons.material.settings.symbol(),
-                                                style="font-size:28px; color:var(--foreground);",
+                                                style=scale_css(
+                                                    "font-size:28px; color:var(--foreground);"
+                                                ),
                                             ),
                                             on_clicked=open_settings,
                                         )
@@ -186,12 +193,12 @@ class Dashboard(Box):
         )
         self.main_view = Box(
             orientation="v",
-            spacing=8,
+            spacing=scaled(8),
             children=[
                 Box(
                     orientation="h",
                     # or the stack clips the handle's top on redraw
-                    style="margin-top: 3px",
+                    style=scale_css("margin-top: 3px"),
                     children=[
                         CenterBox(
                             style_classes="scale-icon-container",
@@ -213,8 +220,8 @@ class Dashboard(Box):
             ],
         )
         self.image_picker_indicator = Box(
-            style="padding: 7px 17px; color: var(--foreground)",
-            spacing=8,
+            style=scale_css("padding: 7px 17px; color: var(--foreground)"),
+            spacing=scaled(8),
             children=[
                 VariableIconLabel(icon_text=icons.material.wallpaper.symbol()),
                 VariableFontLabel(

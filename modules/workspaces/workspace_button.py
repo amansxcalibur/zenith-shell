@@ -47,6 +47,8 @@ from fabric.widgets.box import Box
 from fabric.utils.helpers import FormattedString
 from fabric.core.widgets import WorkspaceButton as FabricWorkspaceButton
 
+from utils.scale import scale_css
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -338,7 +340,7 @@ class WorkspaceButton(FabricWorkspaceButton):
                 children=[
                     Box(
                         h_expand=True,
-                        style="padding:2px",
+                        style=scale_css("padding:2px"),
                         children=self.morphing_shape,
                     ),
                     # TODO

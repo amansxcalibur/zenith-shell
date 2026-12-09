@@ -8,6 +8,8 @@ from fabric.utils.helpers import invoke_repeater
 
 import icons
 from modules.wavy_clock import WavyClock
+
+from utils.scale import scaled
 from utils.cursor import add_hover_cursor
 from widgets.variable_font_label import Font, VariableFontLabel, VariableIconLabel
 
@@ -17,8 +19,8 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gtk  # type: ignore
 
 ROWS = 6
-CLOCK_SIZE = 200
-TILE_GAP = 8
+CLOCK_SIZE = scaled(200)
+TILE_GAP = scaled(8)
 
 
 class CalendarPopup(Box):
@@ -128,7 +130,7 @@ class CalendarPopup(Box):
             name="calendar-month-tile",
             style_classes="calendar-tile",
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
             children=[nav, grid_box],
         )
 

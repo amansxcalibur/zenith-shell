@@ -14,6 +14,7 @@ from config.config import DEFAULTS
 
 from services.metrics import has_battery
 
+from utils.scale import scaled
 from utils.cursor import add_hover_cursor
 from utils.helpers import bind_group_toggle
 from utils.lock import get_available_external_locker
@@ -38,7 +39,7 @@ def get_backlight_devices() -> list[str]:
 
 class SystemTab(BaseWidget):
     def _build_ui(self):
-        sections = Box(orientation="v", spacing=25)
+        sections = Box(orientation="v", spacing=scaled(25))
         sections.add(self._create_general_section())
         if has_battery():
             sections.add(self._create_battery_section())
@@ -139,7 +140,7 @@ class SystemTab(BaseWidget):
             Button(
                 name="battery-message",
                 h_align="start",
-                child=Box(spacing=4, children=[shown, pencil]),
+                child=Box(spacing=scaled(4), children=[shown, pencil]),
             )
         )
         entry = Entry(name="battery-message-entry", h_expand=True)
@@ -280,7 +281,7 @@ class SystemTab(BaseWidget):
 
     def _fit_location_anchor(self) -> bool:
         width, height = self.location_panel.get_rest_size()
-        inset = 2 * LocationPanel.PADDING
+        inset = 2 * scaled(LocationPanel.PADDING)
         self.location_anchor.set_size_request(width - inset, height - inset)
         return False
 
@@ -293,7 +294,7 @@ class SystemTab(BaseWidget):
         _, natural = widget.get_preferred_size()
         rect.width, rect.height = natural.width, natural.height
         # the panel's padding hangs over the slot's edge
-        pad = LocationPanel.PADDING
+        pad = scaled(LocationPanel.PADDING)
         rect.x = (
             coords[0] + self.location_anchor.get_allocated_width() + pad - rect.width
         )
@@ -322,7 +323,7 @@ class SystemTab(BaseWidget):
             text.add(Label(label=hint, style_classes="module-hint", h_align="start"))
         return Box(
             style_classes=["settings-item", "settings-row"],
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 VariableIconLabel(
                     icon_text=icon.symbol(), font_size=17, h_expand=False
@@ -334,7 +335,7 @@ class SystemTab(BaseWidget):
 
     def _create_button_group(self, options: list, path: list) -> Box:
         selected = state.get(path)
-        group = Box(spacing=4, v_align="center")
+        group = Box(spacing=scaled(4), v_align="center")
         for index, (value, text) in enumerate(options):
             button = LayoutBuilder.group_button(
                 Label(label=text),

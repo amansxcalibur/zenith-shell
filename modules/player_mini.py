@@ -22,6 +22,8 @@ from modules.wallpaper import WallpaperService
 
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
+from utils.scale import scaled, scale_css
+
 from widgets.overrides import Svg
 from widgets.variable_font_label import VariableIconLabel
 
@@ -156,8 +158,8 @@ class PlayerMini(Box):
                 orientation="v",
                 v_expand=True,
                 h_expand=True,
-                style="padding-left:10px;",
-                spacing=5,
+                style=scale_css("padding-left:10px;"),
+                spacing=scaled(5),
                 children=[
                     CenterBox(
                         name="details",
@@ -166,7 +168,7 @@ class PlayerMini(Box):
                     Box(
                         name="controls",
                         style_classes=["mini"],
-                        spacing=5,
+                        spacing=scaled(5),
                         h_expand=True,
                         children=[
                             CenterBox(
@@ -449,7 +451,7 @@ class PlaceholderMini(Box):
                 orientation="v",
                 v_expand=True,
                 h_expand=True,
-                style="padding-left:10px;",
+                style=scale_css("padding-left:10px;"),
                 v_align="center",
                 children=[
                     CenterBox(
@@ -509,7 +511,9 @@ class PlayerContainerMini(Box):
         self.mini_tile_view = Box(
             style_classes=["tile", "mini", "simple", "on"],
             children=Box(
-                style="padding: 10px", children=self.mini_tile_icon, h_expand=True
+                style=scale_css("padding: 10px"),
+                children=self.mini_tile_icon,
+                h_expand=True,
             ),
         )
 

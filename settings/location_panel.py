@@ -7,6 +7,7 @@ from fabric.widgets.button import Button
 
 import icons
 
+from utils.scale import scaled
 from utils.geocoding import search_places
 
 from widgets.tile_menu import TileMenuLoader
@@ -56,14 +57,14 @@ class LocationPanel(ListPanel):
         search = Box(
             name="location-search",
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
             children=[
                 self.loader,
                 self.status,
                 Box(
                     name="settings-entry-container",
                     style_classes="settings-value",
-                    spacing=8,
+                    spacing=scaled(8),
                     # gtk3 hides the placeholder on focus
                     children=[
                         VariableIconLabel(

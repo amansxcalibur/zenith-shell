@@ -4,14 +4,16 @@ import cairo
 from fabric.utils.helpers import clamp
 from fabric.widgets.circularprogressbar import CircularProgressBar
 
+from utils.scale import scaled
+
 from gi.repository import Gdk  # type: ignore
 
 
 class GappedCircularProgressBar(CircularProgressBar):
-    def __init__(self, gap: float = 3.0, **kwargs):
+    def __init__(self, size: int, line_width: int = 4, gap: float = 3.0, **kwargs):
         kwargs.setdefault("line_style", "round")
-        super().__init__(**kwargs)
-        self._gap = gap
+        super().__init__(size=scaled(size), line_width=scaled(line_width), **kwargs)
+        self._gap = scaled(gap)
 
     @property
     def gap(self) -> float:

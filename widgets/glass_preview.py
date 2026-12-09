@@ -5,6 +5,8 @@ import colorsys
 from expressive_shapes.geometry.rounded_polygon import RoundedPolygon
 from expressive_shapes.shapes.shape_presets import flower
 
+from utils.scale import scaled
+
 from widgets.graphs import rounded_rect, theme_color
 
 import gi
@@ -18,7 +20,7 @@ HIGHLIGHT_ALPHA = 0.6
 TINT_ALPHA = 0.18
 SHINE_ALPHA = 0.2
 SATURATION_BOOST = 1.8
-CARD_RADIUS = 16
+CARD_RADIUS = scaled(16)
 PANE_INSET = 0.14
 SHAPE_CENTER = (0.3, 0.78)
 SHAPE_SCALE = 0.95

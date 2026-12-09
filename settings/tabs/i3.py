@@ -1,6 +1,7 @@
 from fabric.widgets.box import Box
 from fabric.widgets.eventbox import EventBox
 
+from utils.scale import scaled
 from utils.helpers import bind_group_toggle
 
 from wm import get_wm, glass_mode
@@ -13,7 +14,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
-PREVIEW_SIZE = (432, 270)  # 16:10, like a screen
+PREVIEW_SIZE = (scaled(432), scaled(270))  # 16:10, like a screen
 UNMANAGED_GAP = 4
 
 
@@ -24,21 +25,21 @@ class I3Tab(BaseWidget):
 
         right = Box(
             orientation="v",
-            spacing=25,
+            spacing=scaled(25),
             children=[
                 self._create_gaps_group(gap_labels),
                 self._create_screen_corners_group(gap_labels),
             ],
         )
         columns = Box(
-            spacing=20,
+            spacing=scaled(20),
             children=[self._create_borders_group(), right],
         )
         columns.set_homogeneous(True)
 
         self.container = Box(
             orientation="v",
-            spacing=25,
+            spacing=scaled(25),
             children=[self._create_preview(), columns],
         )
         self._refresh_preview()
@@ -201,7 +202,8 @@ class I3Tab(BaseWidget):
         else:
             inner = outer = UNMANAGED_GAP
         has_corners = bool(state.get(["screen_corners", "enabled"]))
-        screen_radius = state.get(["screen_corners", "props", "radius"])
+        # only the corners are ours, the WM draws gaps and borders unscaled
+        screen_radius = scaled(state.get(["screen_corners", "props", "radius"]))
 
         self.preview.set_spacing(inner)
         self.preview_stack.set_spacing(inner)

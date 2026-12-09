@@ -16,6 +16,8 @@ from modules.core.bottom.dock.placement import DockEdge, current_placement
 from widgets.popup_window.shared_popup_window import SharedPopupWindow
 from widgets.variable_font_label import Font, VariableFontLabel, VariableIconLabel
 from services.animator import Animator
+
+from utils.scale import scaled
 from utils.helpers import restart_shell
 
 import gi
@@ -208,14 +210,14 @@ class ActionButton(EventBox):
         }
 
         self.action_options = Box(
-            spacing=4,
+            spacing=scaled(4),
             orientation="v",
             children=[
                 Button(
                     name="action-btn",
                     h_align=popup_align,
                     child=Box(
-                        spacing=2,
+                        spacing=scaled(2),
                         children=[
                             VariableIconLabel(
                                 name="orientation-label",

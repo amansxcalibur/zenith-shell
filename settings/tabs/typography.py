@@ -9,6 +9,7 @@ from fabric.widgets.button import Button
 
 import icons
 
+from utils.scale import scaled
 from utils.helpers import set_enabled
 
 from widgets.gapped_slider import cut_slider_gap
@@ -23,7 +24,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib  # type: ignore
 
 FONT_SAMPLE_SIZE = 78
-PREVIEW_SPACING = 8
+PREVIEW_SPACING = scaled(8)
 
 
 @dataclass(frozen=True)
@@ -97,7 +98,7 @@ class IconVariationsTab(BaseWidget):
         preview = create_preview(self.icon, self._create_icon_picker())
         self.container = Box(
             orientation="v",
-            spacing=20,
+            spacing=scaled(20),
             children=[
                 preview,
                 LayoutBuilder.settings_list([presets, *axis_rows], lambda row: row),
@@ -105,7 +106,7 @@ class IconVariationsTab(BaseWidget):
         )
 
     def _create_icon_picker(self) -> Box:
-        picker = Box(spacing=4, h_align="center")
+        picker = Box(spacing=scaled(4), h_align="center")
         for index, icon in enumerate(self.DEMO_ICONS):
             symbol = icon.symbol()
             button = LayoutBuilder.group_button(
@@ -124,7 +125,7 @@ class IconVariationsTab(BaseWidget):
         self.icon.set_icon(symbol)
 
     def _create_presets(self) -> Box:
-        group = Box(spacing=4, v_align="center")
+        group = Box(spacing=scaled(4), v_align="center")
         for index, (name, values) in enumerate(self.PRESETS.items()):
             group.add(
                 LayoutBuilder.group_button(
@@ -165,14 +166,14 @@ class FontVariationsTab(BaseWidget):
         self.picker.set_valign(Gtk.Align.CENTER)
         preview = create_preview(self.samples, self.picker, orientation="h")
         self.container = Box(
-            orientation="v", spacing=8, children=[preview, self.axis_lists]
+            orientation="v", spacing=scaled(8), children=[preview, self.axis_lists]
         )
         self.container.connect(
             "size-allocate", lambda *_: GLib.idle_add(self._fit_visible_sample)
         )
 
     def _create_font_picker(self) -> Box:
-        picker = Box(style_classes="vertical-group", orientation="v", spacing=4)
+        picker = Box(style_classes="vertical-group", orientation="v", spacing=scaled(4))
         for index, font in enumerate(FONT_AXES):
             button = LayoutBuilder.group_button(
                 Label(label=font),
@@ -251,7 +252,7 @@ class FontAxisControls:
         labels.add_widget(title)
         return Box(
             style_classes=["settings-item", "settings-row"],
-            spacing=10,
+            spacing=scaled(10),
             children=[title, self.master, switch],
         )
 
@@ -352,7 +353,7 @@ def create_axis_row(
     )
     row = Box(
         style_classes=["settings-item", "settings-row"],
-        spacing=10,
+        spacing=scaled(10),
         children=[text, scale, value_label],
     )
     return row, scale

@@ -13,6 +13,8 @@ from config.config import config
 
 from services.power_profiles import power_profiles_service
 
+from utils.scale import scaled
+
 
 def build_action_buttons(actions) -> list[Button]:
     return [
@@ -165,7 +167,7 @@ class CollapsingBox(Box):
                 return False
             self._natural = target
             # small, damped bounce (px)
-            self._run(CubicBezierCurves.EXPRESSIVE, duration, 0, target, 8)
+            self._run(CubicBezierCurves.EXPRESSIVE, duration, 0, target, scaled(8))
             return False
 
         self.add_tick_callback(_start)
@@ -208,16 +210,16 @@ class NotificationConfig:
     MAX_CHARS_PER_COLLAPSED_LINE = 38
     LINE_LIMIT = 3
     EXPANDED_LINE_LIMIT = 20
-    IMAGE_SIZE = 48
+    IMAGE_SIZE = scaled(48)
     MIN_TIMEOUT = 1000
     TRANSITION_DURATION = 250
     REVEALER_TRANSITION_TYPE = "slide-down"
     MAX_ACTIVE_NOTIFS = 2
-    WINDOW_MIN_HEIGHT = 10
-    WINDOW_MAX_HEIGHT = 700
-    SCREEN_MARGIN = 48
-    WINDOW_WIDTH = 420
-    SPACING = 3
+    WINDOW_MIN_HEIGHT = scaled(10)
+    WINDOW_MAX_HEIGHT = scaled(700)
+    SCREEN_MARGIN = scaled(48)
+    WINDOW_WIDTH = scaled(420)
+    SPACING = scaled(3)
     MARGIN = 3
     IMAGE_BORDER_RADIUS = 18
     SNAP_THRESHOLD = 50

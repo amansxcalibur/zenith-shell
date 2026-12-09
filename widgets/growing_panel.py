@@ -7,6 +7,8 @@ from fabric.widgets.button import Button
 
 from services.animator import Animator, CubicBezierCurves
 
+from utils.scale import scaled
+
 from widgets.clipping_box import ClippingBox
 
 import gi
@@ -53,13 +55,13 @@ class GrowingPanel(Box):
         self._cursor = 0
         self._landing: str | None = None
         self._landing_shift = (0, 0)
-        self._padding = padding
+        self._padding = scaled(padding)
         self._progress = 0.0
 
         self.resting = self._build_resting()
         self.extras: list[Gtk.Widget] = []
         self.content = self._build_content()
-        self.content.set_border_width(padding)
+        self.content.set_border_width(self._padding)
         self.add(self.content)
         for extra in self.extras:
             extra.set_no_show_all(True)

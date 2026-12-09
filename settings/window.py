@@ -19,6 +19,7 @@ import icons
 
 from modules.wiggle_bar import WigglyArrow
 
+from utils.scale import scaled
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 from utils.helpers import get_display_path, format_accel_to_keybind
@@ -59,11 +60,11 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gtk, GLib  # type: ignore
 
-PAGE_WIDTH = 600
-PAGE_HEIGHT = 685
-PAGE_MIN_INSET = 16
-WINDOW_WIDTH = 1028
-SCREEN_MARGIN = 48
+PAGE_WIDTH = scaled(600)
+PAGE_HEIGHT = scaled(685)
+PAGE_MIN_INSET = scaled(16)
+WINDOW_WIDTH = scaled(1028)
+SCREEN_MARGIN = scaled(48)
 
 
 class SquareFrame(Gtk.AspectFrame):
@@ -230,7 +231,7 @@ class SettingsWindow(Window):
         self.set_default_size(width, chrome + page_height)
 
     def _build_ui(self):
-        main_box = Box(name="settings", orientation="v", spacing=10)
+        main_box = Box(name="settings", orientation="v", spacing=scaled(10))
 
         # header
         main_box.pack_start(self._create_header(), False, False, 0)
@@ -239,7 +240,7 @@ class SettingsWindow(Window):
         content_box = Box(
             name="settings-content",
             orientation="h",
-            spacing=12,
+            spacing=scaled(12),
             h_expand=True,
             v_expand=True,
         )
@@ -340,7 +341,7 @@ class SettingsWindow(Window):
             Button(
                 name="version-pill",
                 child=Box(
-                    spacing=6,
+                    spacing=scaled(6),
                     children=[
                         VariableIconLabel(
                             icon_text=icons.material.info.symbol(), font_size=16
@@ -359,7 +360,7 @@ class SettingsWindow(Window):
         # the tab list scrolls instead of growing the window
         tab_list = FadingScrolledWindow(
             child=switch_box,
-            fade=56,
+            fade=scaled(56),
             v_expand=True,
             propagate_height=False,
             h_scrollbar_policy="never",
@@ -367,7 +368,7 @@ class SettingsWindow(Window):
         return Box(orientation="v", children=[tab_list, version_pill, aspect])
 
     def _create_tab_switcher(self) -> Box:
-        switch_box = Box(name="stack-switcher", orientation="v", spacing=2)
+        switch_box = Box(name="stack-switcher", orientation="v", spacing=scaled(2))
         self.stack = Stack(name="settings-stack")
         self.stack.set_interpolate_size(True)
         self.stack.set_homogeneous(False)
@@ -411,7 +412,7 @@ class SettingsWindow(Window):
 
     def _create_tab_button(self, tab_config: TabConfig) -> Button:
         box = Box(
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 VariableIconLabel(
                     icon_text=tab_config.icon, font_size=17, h_expand=False
@@ -456,13 +457,13 @@ class SettingsWindow(Window):
             children=Box(
                 name="config-path-box",
                 style_classes=["has-action"],
-                spacing=10,
+                spacing=scaled(10),
                 children=[
                     Label(
                         name="config-path-label", label=get_display_path(CONFIG_FILE)
                     ),
                     Box(
-                        size=(150, -1),
+                        size=(scaled(150), -1),
                         h_expand=True,
                         v_expand=True,
                         h_align="fill",
@@ -477,7 +478,7 @@ class SettingsWindow(Window):
 
         return Box(
             name="settings-footer",
-            spacing=5,
+            spacing=scaled(5),
             children=[config_path_box, Box(h_expand=True), cancel_btn, save_btn],
         )
 

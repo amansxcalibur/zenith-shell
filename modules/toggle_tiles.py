@@ -16,6 +16,7 @@ from modules.tile import TILE_SPACING, paginate
 from modules.notifications.notification import NotificationTile
 from modules.quick_toggles import CaffeineTile, GameModeTile, AirplaneModeTile
 
+from utils.scale import scaled
 from utils.helpers import set_style_class
 
 from gi.repository import Gdk, GLib  # type: ignore
@@ -27,8 +28,8 @@ TOGGLE_TILES = {
     "caffeine": CaffeineTile,
     "game_mode": GameModeTile,
 }
-FALLBACK_ROW_WIDTH = 574
-DOTS_OUTSET = 10  # into the dashboard's 13px padding
+FALLBACK_ROW_WIDTH = scaled(574)
+DOTS_OUTSET = scaled(10)  # into the dashboard's 13px padding
 DOTS_LINGER_MS = 1500
 
 

@@ -5,6 +5,8 @@ from fabric.widgets.shapes import Corner
 from fabric.widgets.shapes.corner import CornerOrientation
 
 from config.info import IS_WAYLAND
+
+from utils.scale import scaled
 from utils.helpers import keep_window
 
 if IS_WAYLAND:
@@ -53,6 +55,7 @@ class MyCorner(Box):
 
 class Corners(Window):
     def __init__(self, radius: int):
+        radius = scaled(radius)
         self._radius = radius
         self._shaped_size: tuple[int, int] | None = None
         if IS_WAYLAND:

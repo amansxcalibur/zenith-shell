@@ -13,6 +13,7 @@ from services.animator import Animator
 from services.game_mode import GameModeService
 from services.power_profiles import power_profiles_service
 
+from utils.scale import scaled, scale_css
 from utils.colors import bind_glass, bind_theme
 from utils.helpers import keep_window, get_absolute_wayland_widget_position
 
@@ -39,8 +40,8 @@ class SharedPopupWindow(Window):
     DEFAULT_TRANSITION_TYPE = "crossfade"
     UNHOVER_DELAY_MS = 250
     HIDE_DELAY_MS = 300
-    POPUP_OFFSET = 3
-    WINDOW_PADDING = 5
+    POPUP_OFFSET = scaled(3)
+    WINDOW_PADDING = scaled(5)  # #popup-frame's
     PAINT_TIMEOUT_MS = 200  # longest the contents stay hidden awaiting a paint
 
     ANIMATION_BEZIER = (0.15, 0.88, 0.68, 0.95)
@@ -63,10 +64,11 @@ class SharedPopupWindow(Window):
         self._placement = current_placement()
         if IS_WAYLAND:
             # no exclusive zone
+            offset = self.POPUP_OFFSET
             anchor, margin = {
-                DockEdge.BOTTOM: ("bottom left", (0, 0, 3, 0)),
-                DockEdge.LEFT: ("top left", (0, 0, 0, 3)),
-                DockEdge.RIGHT: ("top right", (0, 3, 0, 0)),
+                DockEdge.BOTTOM: ("bottom left", (0, 0, offset, 0)),
+                DockEdge.LEFT: ("top left", (0, 0, 0, offset)),
+                DockEdge.RIGHT: ("top right", (0, offset, 0, 0)),
             }[self._placement.edge]
             super().__init__(
                 layer="top",
@@ -189,7 +191,9 @@ class SharedPopupWindow(Window):
         self.event_box = EventBox(child=self.revealer)
         self.children = Box(
             name="popup-frame",
-            children=ClippingBox(style="border-radius:15px", children=self.event_box),
+            children=ClippingBox(
+                style=scale_css("border-radius:15px"), children=self.event_box
+            ),
         )
 
     def _initialize_animators(self):

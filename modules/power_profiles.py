@@ -9,6 +9,8 @@ from widgets.popup_window.shared_popup_window import SharedPopupWindow
 from widgets.variable_font_label import VariableIconLabel, VariableFontLabel
 from services.power_profiles import power_profiles_service
 
+from utils.scale import scaled
+
 import icons
 
 import gi
@@ -98,7 +100,7 @@ class PowerProfilesSelector(EventBox):
                 name="power-profiles",
                 orientation="v",
                 h_expand=True,
-                spacing=4,
+                spacing=scaled(4),
                 children=[
                     self.profile_label,
                     *(

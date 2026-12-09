@@ -13,6 +13,7 @@ from icons.icons_material import MaterialIcon
 
 from services.theme import ThemeService
 
+from utils.scale import scaled
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 
@@ -26,8 +27,8 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
 
-TILE_WIDTHS = {"mini": 118, "maxi": 164}
-TILE_SPACING = 3
+TILE_WIDTHS = {"mini": scaled(118), "maxi": scaled(164)}
+TILE_SPACING = scaled(3)
 
 
 def paginate(tiles: list[dict], row_width: int) -> list[list[dict]]:
@@ -108,7 +109,7 @@ class TileSimple(ClippingBox):
         self.view_box = Box(children=[self.icon_wrapper, self.content_revealer])
         self.normal_view = TrueClippingBox(
             style_classes="tile-clipper",
-            max_width=164,
+            max_width=TILE_WIDTHS["maxi"],
             children=self.view_box,
         )
         box_shadow_overlay = Box(style_classes="tile-overlay")
@@ -269,7 +270,7 @@ class TileSimpleWithMenu(ClippingBox):
             style_classes="tile-clipper",
             h_expand=True,
             children=TrueClippingBox(
-                max_width=164,
+                max_width=TILE_WIDTHS["maxi"],
                 h_expand=True,
                 children=Button(
                     h_expand=True,
@@ -485,7 +486,7 @@ class Tile(ClippingBox):
             h_expand=True,
             children=TrueClippingBox(
                 style_classes="tile-clipper",
-                max_width=164,
+                max_width=TILE_WIDTHS["maxi"],
                 h_expand=True,
                 children=[
                     self.icon_wrapper,

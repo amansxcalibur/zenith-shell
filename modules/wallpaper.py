@@ -36,6 +36,7 @@ from services.theme import ThemeService
 from utils.colors import bind_theme
 from utils.helpers import hash_file
 from utils.file_chooser import fit_to_monitor
+from utils.scale import UI_SCALE, scaled, scale_css
 from utils.lock import (
     generate_lockscreen_image,
     LOCKSCREEN_IMG_FILE,
@@ -75,7 +76,9 @@ def ensure_wallpaper_dirs():
 
 def get_thumbnail_cache_path(file_path: str) -> Path:
     file_hash = hash_file(Path(file_path))
-    return WP_THUMBS_DIR / f"{file_hash}.png"
+    # no suffix at 100%, so older caches stay valid
+    size = "" if UI_SCALE == 1.0 else f"_{WallpaperSelector.IMG_THUMB_SIZE}"
+    return WP_THUMBS_DIR / f"{file_hash}{size}.png"
 
 
 def generate_wallpaper_preview(image_path: str | Path) -> Path | None:
@@ -281,8 +284,8 @@ class WallpaperService(Service):
 
 class WallpaperSelector(Box):
     COLUMNS: int = 7
-    IMG_THUMB_SIZE: int = 96
-    GRID_SPACING: int = 5
+    IMG_THUMB_SIZE: int = scaled(96)
+    GRID_SPACING: int = scaled(5)
     # ignores CapsLock, NumLock, etc.
     _CORE_MODS = (
         Gdk.ModifierType.SHIFT_MASK
@@ -400,7 +403,7 @@ class WallpaperSelector(Box):
         )
         # override gtk entry 150px internal min width
         self.search_entry.set_width_chars(1)
-        self.search_entry.set_size_request(20, -1)
+        self.search_entry.set_size_request(scaled(20), -1)
         self.search_entry.props.xalign = 0.5
         self.search_entry.connect("notify::text", self._on_search_changed)
 
@@ -410,7 +413,7 @@ class WallpaperSelector(Box):
         self.theme_switcher_slot = ThemeSwitcherSlot(self.theme_switcher)
 
         self.wall_dir_path_label = Label(
-            style="color: var(--foreground); font-size: 14px",
+            style=scale_css("color: var(--foreground); font-size: 14px"),
             ellipsization="middle",
             max_chars_width=35,
             h_align="start",
@@ -418,12 +421,14 @@ class WallpaperSelector(Box):
         self.launcher_options_revealer = Revealer(
             child=Box(
                 orientation="v",
-                style="padding: 0 8px;",
+                style=scale_css("padding: 0 8px;"),
                 children=[
                     Label(
                         label="Current folder:",
                         h_align="start",
-                        style="color: var(--outline); font-size: 13px; margin-bottom: -4px",
+                        style=scale_css(
+                            "color: var(--outline); font-size: 13px; margin-bottom: -4px"
+                        ),
                     ),
                     self.wall_dir_path_label,
                 ],
@@ -436,7 +441,7 @@ class WallpaperSelector(Box):
             child=VariableIconLabel(
                 icon_text=icons.material.folder_open.symbol(),
                 FILL=1,
-                style="font-size: 20px; color: var(--primary)",
+                style=scale_css("font-size: 20px; color: var(--primary)"),
             ),
             on_clicked=lambda *_: self.prompt_for_dir(),
             tooltip_text="Open directory",
@@ -466,12 +471,12 @@ class WallpaperSelector(Box):
             name="header-box",
             orientation="h",
             h_expand=True,
-            spacing=8,
+            spacing=scaled(8),
             children=[
                 Box(
                     name="search-container",
                     h_expand=True,
-                    spacing=4,
+                    spacing=scaled(4),
                     children=[
                         launch_mode_event_box,
                         Box(name="search-container-item-seperator"),
@@ -485,11 +490,11 @@ class WallpaperSelector(Box):
 
     def _build_dir_chooser(self):
         btn = Button(
-            style="margin: 18px; padding: 52px;",
+            style=scale_css("margin: 18px; padding: 52px;"),
             child=VariableIconLabel(
                 icon_text=icons.material.add_material.symbol(),
                 FILL=0,
-                style="font-size: 120px; color: var(--on-primary)",
+                style=scale_css("font-size: 120px; color: var(--on-primary)"),
             ),
             on_clicked=lambda *_: self.prompt_for_dir(),
         )
@@ -515,7 +520,7 @@ class WallpaperSelector(Box):
                 VariableFontLabel(
                     text="Choose Wallpaper Directory",
                     font_family=Font.GOOGLE_SANS_FLEX,
-                    style="color: var(--foreground); font-size: 20px",
+                    style=scale_css("color: var(--foreground); font-size: 20px"),
                 ),
             ],
         )
@@ -540,7 +545,7 @@ class WallpaperSelector(Box):
             v_expand=True,
             child=Box(
                 name="wallpaper-selector",
-                spacing=10,
+                spacing=scaled(10),
                 orientation="v",
                 children=[self.stack, self.header_box],
             ),
@@ -549,8 +554,8 @@ class WallpaperSelector(Box):
         self.overlay.set_overlay_pass_through(shadow, True)
 
         self.dir_picker_indicator = Box(
-            style="padding: 20px 30px; color: var(--foreground)",
-            spacing=8,
+            style=scale_css("padding: 20px 30px; color: var(--foreground)"),
+            spacing=scaled(8),
             children=[
                 VariableIconLabel(icon_text=icons.material.wallpaper.symbol()),
                 VariableFontLabel(
@@ -762,12 +767,13 @@ class WallpaperSelector(Box):
         keep = set()
         for src in sources + list(self._recent):
             try:
-                keep.add(get_thumbnail_cache_path(Path(src)).name)
+                keep.add(hash_file(Path(src)))
             except OSError:
                 continue
         removed = 0
-        for thumb in WP_THUMBS_DIR.glob("*.png"):
-            if thumb.name not in keep:
+        for thumb in WP_THUMBS_DIR.iterdir():
+            # other UI scales' sizes stay, so switching back is instant
+            if thumb.stem.split("_")[0] not in keep:
                 thumb.unlink(missing_ok=True)
                 removed += 1
         if removed:
@@ -990,7 +996,7 @@ class WallpaperSelector(Box):
         if coords is None:
             return
 
-        TOP_MARGIN = 12
+        TOP_MARGIN = scaled(12)
         _, y = coords
         self.scrolled_window.get_vadjustment().clamp_page(
             y - TOP_MARGIN, y + child.get_allocated_height()

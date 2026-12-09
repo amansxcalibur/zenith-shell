@@ -7,6 +7,8 @@ from fabric.widgets.centerbox import CenterBox
 from widgets.shapes import Pill, Circle, WavyCircle, Ellipse, Pentagon
 from modules.weather import WeatherPill
 from modules.wavy_clock import WavyClock
+
+from utils.scale import scaled, scale_css
 from utils.lock import LOCKSCREEN_BLURRED_IMG_FILE, LOCKSCREEN_IMG_FILE
 
 from gi.repository import GLib  # type: ignore
@@ -76,29 +78,50 @@ class LockContent(CenterBox):
 
         self.status = Label(
             label="",
-            style="color: white; font-size: 14px;",
-            size_request=(250, -1),
+            style=scale_css("color: white; font-size: 14px;"),
+            size_request=(scaled(250), -1),
         )
 
+        self.clock = WavyClock(size=(scaled(400), scaled(400)))
+        self.weather = WeatherPill(size=(scaled(400), scaled(400)))
+
         super().__init__(
-            spacing=10,
+            spacing=scaled(10),
             style=background_style(),
             center_children=[
                 Box(
-                    spacing=10,
+                    spacing=scaled(10),
                     v_align="center",
-                    children=[
-                        WavyClock(size=(400, 400)),
-                        WeatherPill(size=(400, 400)),
-                    ],
+                    children=[self.clock, self.weather],
                 ),
             ],
             end_children=Box(
                 orientation="v",
                 v_align="end",
-                spacing=10,
-                style="margin:20px;",
+                spacing=scaled(10),
+                style=scale_css("margin:20px;"),
                 children=[EventBox(child=self.indicator)],
             ),
             **kwargs,
         )
+        self._full_sizes = {
+            widget: widget.get_size_request()
+            for widget in (self.clock, self.weather, *self.indicator.get_children())
+        }
+
+    def fit_to_monitor(self, width: int, height: int):
+        # outgrowing the monitor is a protocol error on wayland, and kills us while locked
+        self.set_size_request(-1, -1)
+        full_size = self._measure_with_shapes_at(1.0)
+        bare_size = self._measure_with_shapes_at(0.0)
+        fraction = min(
+            (available - bare) / max(1, full - bare)
+            for available, full, bare in zip((width, height), full_size, bare_size)
+        )
+        self._measure_with_shapes_at(max(0.0, min(1.0, fraction)))
+
+    def _measure_with_shapes_at(self, fraction: float) -> tuple[int, int]:
+        for widget, size in self._full_sizes.items():
+            widget.set_size_request(*(int(side * fraction) for side in size))
+        minimum, _ = self.get_preferred_size()
+        return minimum.width, minimum.height

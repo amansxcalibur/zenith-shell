@@ -27,6 +27,7 @@ from services.animator import CubicBezierCurves
 from services.notification_service import Notification
 
 from utils.helpers import toggle_class
+from utils.scale import scaled, scale_css
 from utils.icon_resolver import IconResolver
 from utils.notification_text import get_body_text
 
@@ -102,7 +103,9 @@ def resolve_sender_icon(notification: Notification, size: int) -> Gtk.Widget | N
             pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(icon, size, size, True)
         except GLib.Error:
             return None
-        return RoundedImage(pixbuf=pixbuf, style="border-radius:16px;", v_align="start")
+        return RoundedImage(
+            pixbuf=pixbuf, style=scale_css("border-radius:16px;"), v_align="start"
+        )
     if not Gtk.IconTheme.get_default().has_icon(icon):
         return None
     img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.INVALID)
@@ -112,7 +115,7 @@ def resolve_sender_icon(notification: Notification, size: int) -> Gtk.Widget | N
     return img
 
 
-def _resolve_app_icon(notification: Notification, size: int = 28) -> Gtk.Widget:
+def _resolve_app_icon(notification: Notification, size: int) -> Gtk.Widget:
     has_pixbuf = False
     try:
         pixbuf = notification.image_pixbuf
@@ -148,9 +151,9 @@ def _resolve_app_icon(notification: Notification, size: int = 28) -> Gtk.Widget:
 
     if asset_type == "pixbuf" and pixbuf:
         try:
-            scaled = pixbuf.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
+            resized = pixbuf.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
             img = RoundedImage(
-                pixbuf=scaled,
+                pixbuf=resized,
                 style=f"border-radius:{size // 4}px;",
                 v_align="center",
             )
@@ -176,7 +179,7 @@ class NotificationWidget(CollapsingBox):
 
     @property
     def collapsed_height(self) -> int:
-        image_height, padding = 24, 10
+        image_height, padding = scaled(24), 2 * scaled(5)
         _, text_height = self.collapsed_page.get_preferred_height()
         return max(image_height, text_height) + padding
 
@@ -198,9 +201,9 @@ class NotificationWidget(CollapsingBox):
         self.collapsed_page = self._build_collapsed_page(notification)
         self.expanded_page = self._build_expanded_page(notification)
         self._actions = Box(
-            spacing=4,
+            spacing=scaled(4),
             orientation="h",
-            style="margin-top: 10px;",
+            style=scale_css("margin-top: 10px;"),
             children=build_action_buttons(self._notification.actions),
         )
         self._actions_revealer = Revealer(
@@ -252,7 +255,7 @@ class NotificationWidget(CollapsingBox):
                 children=[
                     Box(
                         h_expand=True,
-                        spacing=10,
+                        spacing=scaled(10),
                         children=[self.image_box, self._stack],
                     ),
                     self._actions_revealer,
@@ -317,7 +320,7 @@ class NotificationWidget(CollapsingBox):
             name="notif-collapsed-page",
             orientation="v" if long_summary else "h",
             v_align="center",
-            spacing=0 if long_summary else 4,
+            spacing=0 if long_summary else scaled(4),
             children=[self._collapsed_summary, self._collapsed_body],
         )
 
@@ -357,7 +360,7 @@ class NotificationWidget(CollapsingBox):
         # first measured before the window font applies
         summary_short.connect("size-allocate", self._on_summary_short_allocated)
         self._expanded_summary_short = Box(
-            spacing=6,
+            spacing=scaled(6),
             children=[summary_short, self.separator],
         )
         expanded_body_short = Label(
@@ -426,18 +429,18 @@ class NotificationWidget(CollapsingBox):
             name="notif-expanded-page",
             orientation="h",
             h_expand=True,
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 Box(
                     orientation="v",
-                    spacing=2,
+                    spacing=scaled(2),
                     h_expand=True,
                     v_align="center",
                     children=[self.top_row, self._expanded_stack],
                 ),
                 Box(
-                    style="margin-left: -38px;",
-                    spacing=6,
+                    style=scale_css("margin-left: -38px;"),
+                    spacing=scaled(6),
                     children=[self.revealer_btn, close_btn],
                 ),
             ],
@@ -454,7 +457,9 @@ class NotificationWidget(CollapsingBox):
             self._actions_revealer.reveal()
             self._expanded_stack.set_visible_child(self._expanded_long)
             self._timestamp_margin = None
-            self.top_row.set_style("transition: all 0.15s linear; margin: 2px;")
+            self.top_row.set_style(
+                scale_css("transition: all 0.15s linear; margin: 2px;")
+            )
         else:
             self.separator.reveal()
             self._actions_revealer.unreveal()
@@ -467,24 +472,25 @@ class NotificationWidget(CollapsingBox):
 
     def _place_timestamp_inline(self):
         _, summary_width = self._expanded_summary_short.get_preferred_width()
-        margin = summary_width + 8
+        margin = summary_width + scaled(8)
         # restyling reallocates the summary
         if margin == self._timestamp_margin:
             return
         self._timestamp_margin = margin
         self.top_row.set_style(
-            f"transition: all 0.15s linear;margin: 2px 2px -23px {margin}px;"
+            f"transition: all 0.15s linear;margin: {scaled(2)}px {scaled(2)}px"
+            f" {scaled(-23)}px {margin}px;"
         )
 
     def _resolve_image_path(self, notification) -> str | None:
         try:
             if pixbuf := self._notification.image_pixbuf:
-                scaled = pixbuf.scale_simple(
+                resized = pixbuf.scale_simple(
                     NotificationConfig.IMAGE_SIZE,
                     NotificationConfig.IMAGE_SIZE,
                     GdkPixbuf.InterpType.BILINEAR,
                 )
-                pixbuf = scaled or pixbuf
+                pixbuf = resized or pixbuf
                 tmp_dir = os.path.join(TEMP_DIR, "notif-imgs")
                 os.makedirs(tmp_dir, exist_ok=True)
                 with tempfile.NamedTemporaryFile(
@@ -584,7 +590,7 @@ class NotificationGroup(AnimatedClippingBox):
             duration=0.25,
             contracting_bezier_curve=CubicBezierCurves.EXPRESSIVE,
             expanding_bezier_curve=CubicBezierCurves.EMPHASIS,
-            max_overshoot_value=30,
+            max_overshoot_value=scaled(30),
             fixed_height_animation=True,
             **kwargs,
         )
@@ -605,7 +611,7 @@ class NotificationGroup(AnimatedClippingBox):
         self._current_icon_source: str | None = None
 
         self._icon_slot = Box(
-            v_align="center", style="min-width:28px; min-height:28px;"
+            v_align="center", style=scale_css("min-width:28px; min-height:28px;")
         )
 
         self._count_label = Label(
@@ -629,7 +635,7 @@ class NotificationGroup(AnimatedClippingBox):
         self._dismiss_btn = Button(
             name="notif-group-clear-btn",
             child=Box(
-                spacing=4,
+                spacing=scaled(4),
                 children=[
                     Label(label="Clear", style="color: var(--foreground)"),
                     VariableIconLabel(
@@ -652,7 +658,7 @@ class NotificationGroup(AnimatedClippingBox):
             transition_duration=NotificationConfig.TRANSITION_DURATION,
             transition_type="crossfade",
             child=Box(
-                spacing=6,
+                spacing=scaled(6),
                 children=[
                     Box(
                         style_classes=["notif-dot-separator"],
@@ -665,11 +671,11 @@ class NotificationGroup(AnimatedClippingBox):
         )
 
         self._top_row = Box(
-            spacing=6,
+            spacing=scaled(6),
             children=[
                 self._icon_slot,
                 Box(
-                    spacing=6,
+                    spacing=scaled(6),
                     h_expand=True,
                     children=[
                         Label(
@@ -690,7 +696,7 @@ class NotificationGroup(AnimatedClippingBox):
         self._header = Box(
             name="notif-group-header",
             orientation="v",
-            spacing=4,
+            spacing=scaled(4),
             children=[self._top_row],
         )
 
@@ -819,7 +825,7 @@ class NotificationGroup(AnimatedClippingBox):
     def _top_widget(self) -> NotificationWidget | None:
         return self._widgets[0] if self._widgets else None
 
-    def _sync_icon(self, notification: Notification, size: int = 28) -> None:
+    def _sync_icon(self, notification: Notification) -> None:
         source_key = str(notification.id)
         if source_key == self._current_icon_source:
             return
@@ -828,11 +834,11 @@ class NotificationGroup(AnimatedClippingBox):
         for child in self._icon_slot.get_children():
             self._icon_slot.remove(child)
 
-        self._icon_slot.add(_resolve_app_icon(notification, size))
+        self._icon_slot.add(_resolve_app_icon(notification, scaled(28)))
 
     def get_icon(self):
         # cached
-        return _resolve_app_icon(self._widgets[0]._notification, 18)
+        return _resolve_app_icon(self._widgets[0]._notification, scaled(18))
 
     def _refresh_height(self) -> None:
         if self._exiting or self._entering:
@@ -984,7 +990,7 @@ class NotificationGroup(AnimatedClippingBox):
             self._revealed = self._expanded
             self.animator.bezier_curve = CubicBezierCurves.EXPRESSIVE
             self.animator.duration = 0.4 * motion_scale()
-            self.animator.max_overshoot_value = 8
+            self.animator.max_overshoot_value = scaled(8)
             self._animate(0, self._settled_height, _done)
             return False
 

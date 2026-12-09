@@ -31,6 +31,8 @@ from services.volume_service import (
 from services.brightness_service import BrightnessService
 from config.config import config
 
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -156,11 +158,11 @@ class ControlsManager:
 
         return Box(
             name="control-slider-mui-container",
-            spacing=8,
+            spacing=scaled(8),
             children=[
                 Box(
                     name="control-sliders",
-                    spacing=7,
+                    spacing=scaled(7),
                     # a device list opening grows the panel; not the sliders
                     v_align="start",
                     homogeneous=True,

@@ -24,6 +24,7 @@ from widgets.tile_menu import (
     menu_placeholder,
 )
 
+from utils.scale import scaled
 from utils.cursor import add_hover_cursor
 
 import gi
@@ -31,11 +32,11 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # type: ignore
 
-WINDOW_MAX_WIDTH = 250
-WINDOW_MAX_HEIGHT = 270
+WINDOW_MAX_WIDTH = scaled(250)
+WINDOW_MAX_HEIGHT = scaled(270)
 MAX_SSID_DISPLAY_LENGTH = 8
-DIALOG_DEFAULT_WIDTH = 350
-UPDATE_DIALOG_WIDTH = 350
+DIALOG_DEFAULT_WIDTH = scaled(350)
+UPDATE_DIALOG_WIDTH = scaled(350)
 MAX_DEVICE_NAME_CHARS = 24
 FAILURE_DISPLAY_MS = 5000
 POWER_CHANGE_TIMEOUT_MS = 5000
@@ -145,12 +146,14 @@ class BluetoothDeviceSlot(Box):
 
         icon_name = (device.icon_name or "bluetooth") + "-symbolic"
         info = Box(
-            spacing=10,
+            spacing=scaled(10),
             h_expand=True,
             children=[
                 Box(
                     name="bluetooth-device-img",
-                    children=Image(icon_name=icon_name, size=32),
+                    children=Image(
+                        icon_name=icon_name, icon_size=scaled(24), size=scaled(32)
+                    ),
                 ),
                 Box(
                     orientation="vertical",
@@ -168,7 +171,7 @@ class BluetoothDeviceSlot(Box):
             ],
         )
         actions = Box(
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 self.connect_button,
                 # self.forget_button
@@ -258,7 +261,7 @@ class BluetoothConnections(Box):
     def __init__(self, loader: TileMenuLoader, **kwargs):
         super().__init__(
             name="network-menu",
-            spacing=4,
+            spacing=scaled(4),
             orientation="vertical",
             **kwargs,
         )
@@ -285,7 +288,8 @@ class BluetoothConnections(Box):
             Button(
                 name="bluetooth-scan-btn",
                 child=Box(
-                    spacing=4, children=[self.scan_label_revealer, self.scan_icon]
+                    spacing=scaled(4),
+                    children=[self.scan_label_revealer, self.scan_icon],
                 ),
                 on_clicked=lambda *_: self.client.toggle_scan(),
             )
@@ -305,7 +309,7 @@ class BluetoothConnections(Box):
             widget=Button(
                 # name="bluetooth-scan-btn",
                 style_classes=["menu-icon-btn"],
-                child=Box(spacing=4, children=[self.refresh_icon]),
+                child=Box(spacing=scaled(4), children=[self.refresh_icon]),
                 on_clicked=lambda *_: self.refresh_list(),
                 tooltip_markup="Refresh list",
             )
@@ -321,12 +325,12 @@ class BluetoothConnections(Box):
         self.paired_box = ClippingBox(
             name="network-scrolled-window-container",
             orientation="v",
-            spacing=2,
+            spacing=scaled(2),
         )
         self.available_box = ClippingBox(
             name="network-scrolled-window-container",
             orientation="v",
-            spacing=2,
+            spacing=scaled(2),
         )
 
         self.paired_window = ScrolledWindow(

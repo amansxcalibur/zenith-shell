@@ -7,6 +7,8 @@ from fabric.widgets.button import Button
 from fabric.utils.helpers import exec_shell_command_async
 
 from widgets.variable_font_label import VariableIconLabel
+
+from utils.scale import scaled
 from utils.lock import lock_screen
 
 import icons
@@ -17,7 +19,7 @@ from wm import get_wm
 
 class PowerMenu(Box):
     def __init__(self, **kwargs):
-        super().__init__(name="power-menu", spacing=3, **kwargs)
+        super().__init__(name="power-menu", spacing=scaled(3), **kwargs)
 
         self.btn_lock = Button(
             style_classes="menu-item",

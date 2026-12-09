@@ -23,6 +23,7 @@ from config.info import DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
 
 from services.animator import CubicBezierCurves
 
+from utils.scale import scaled, scale_css
 from utils.file_chooser import fit_to_monitor
 from utils.colors import bind_theme, is_glass_shown
 from utils.text_view import add_undo, keep_cursor_visible
@@ -101,7 +102,7 @@ def _make_editor_button(label: str, callback: callable) -> Button:
 def _make_text_view(name="text-editor") -> Gtk.TextView:
     tv = Gtk.TextView(name=name)
     tv.set_wrap_mode(Gtk.WrapMode.WORD)
-    tv.set_pixels_above_lines(2)
+    tv.set_pixels_above_lines(scaled(2))
     add_undo(tv)  # ctrl+z / ctrl+shift+z
     return tv
 
@@ -109,8 +110,8 @@ def _make_text_view(name="text-editor") -> Gtk.TextView:
 def _crop_pixbuf(pixbuf: GdkPixbuf.Pixbuf, w: int, h: int) -> GdkPixbuf.Pixbuf:
     scale = max(w / pixbuf.get_width(), h / pixbuf.get_height())
     sw, sh = int(pixbuf.get_width() * scale), int(pixbuf.get_height() * scale)
-    scaled = pixbuf.scale_simple(sw, sh, GdkPixbuf.InterpType.BILINEAR)
-    return scaled.new_subpixbuf((sw - w) // 2, (sh - h) // 2, w, h)
+    resized = pixbuf.scale_simple(sw, sh, GdkPixbuf.InterpType.BILINEAR)
+    return resized.new_subpixbuf((sw - w) // 2, (sh - h) // 2, w, h)
 
 
 def _by_order(row_a, row_b, *_):
@@ -168,7 +169,7 @@ class AgendaItem(Gtk.ListBoxRow):
         )
         self.label.set_xalign(0.0)
         self.clipping_wrapper = AnimatedClippingBox(
-            max_height=22,
+            max_height=scaled(22),
             h_expand=True,
             contracting_bezier_curve=CubicBezierCurves.EMPHASIS,
             expanding_bezier_curve=CubicBezierCurves.EMPHASIS,
@@ -179,7 +180,9 @@ class AgendaItem(Gtk.ListBoxRow):
         self.check.connect("toggled", self._on_toggle)
 
         self.display_box = Box(
-            name="display-box", spacing=10, children=[self.check, self.clipping_wrapper]
+            name="display-box",
+            spacing=scaled(10),
+            children=[self.check, self.clipping_wrapper],
         )
 
     def _build_editor(self):
@@ -198,7 +201,7 @@ class AgendaItem(Gtk.ListBoxRow):
         self.text_view.connect_after("button-release-event", force_focus)
 
         editor_actions = Box(
-            spacing=5,
+            spacing=scaled(5),
             children=[
                 _make_editor_button("Save", self._on_save_changes),
                 _make_editor_button("Cancel", self._on_cancel_edit),
@@ -206,7 +209,7 @@ class AgendaItem(Gtk.ListBoxRow):
         )
         self.edit_vbox = Box(
             orientation="v",
-            spacing=5,
+            spacing=scaled(5),
             children=[self.text_view, editor_actions],
         )
 
@@ -225,8 +228,8 @@ class AgendaItem(Gtk.ListBoxRow):
             transition_type="slide-left",
             transition_duration=200,
             child=Box(
-                spacing=4,
-                style="padding-right: 2px",
+                spacing=scaled(4),
+                style=scale_css("padding-right: 2px"),
                 children=[
                     Box(
                         name="agenda-btn-group",
@@ -269,7 +272,7 @@ class AgendaItem(Gtk.ListBoxRow):
         self.event_box.connect("button-press-event", self._on_click)
 
         del_actions = Box(
-            spacing=5,
+            spacing=scaled(5),
             children=[
                 _make_editor_button("Delete", lambda _: on_delete(self))
                 .build()
@@ -280,7 +283,7 @@ class AgendaItem(Gtk.ListBoxRow):
         )
         self.del_box = Box(
             orientation="v",
-            spacing=5,
+            spacing=scaled(5),
             children=[
                 Label(
                     name="text-editor",
@@ -319,7 +322,7 @@ class AgendaItem(Gtk.ListBoxRow):
         self.drag_label.set_single_line_mode(True)
         return Box(
             name="display-box",
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 VariableIconLabel(
                     style_classes="agenda-icon",
@@ -574,19 +577,19 @@ class AgendaApp(Box):
         self.scrolled_window = ScrolledWindow(
             h_scrollbar_policy="never",
             v_scrollbar_policy="automatic",
-            min_content_size=(-1, 80),
-            max_content_size=(-1, 150),
+            min_content_size=(-1, scaled(80)),
+            max_content_size=(-1, scaled(150)),
             child=self.new_text_view,
         )
 
         editor_box = Box(
             name="editor-box",
             orientation="v",
-            spacing=6,
+            spacing=scaled(6),
             children=[
                 self.scrolled_window,
                 Box(
-                    spacing=6,
+                    spacing=scaled(6),
                     children=[
                         _make_editor_button("Add", self._add_item),
                         _make_editor_button("Cancel", self._hide_editor),
@@ -629,7 +632,7 @@ class AgendaApp(Box):
         )
         self.actions_pill = Box(
             name="agenda-actions-pill",
-            spacing=2,
+            spacing=scaled(2),
             children=[self.copy_btn, self.edit_btn],
         )
         # same show_all() reasoning as input_stack: hide via an empty child
@@ -853,7 +856,7 @@ class AgendaApp(Box):
         if coords is None:  # not realized/mapped yet
             return
         _, vy = coords
-        edge, step = 30, 12
+        edge, step = scaled(30), scaled(12)
         if vy < edge:
             adj.set_value(max(adj.get_lower(), adj.get_value() - step))
         elif vy > self.scrolled.get_allocated_height() - edge:
@@ -870,8 +873,8 @@ class AgendaApp(Box):
 
     def _assemble(self):
         self.scrolled = scrolled = ScrolledWindow(
-            min_content_size=(300, 220),
-            max_content_size=(300, 220),
+            min_content_size=(scaled(300), scaled(220)),
+            max_content_size=(scaled(300), scaled(220)),
             h_expand=True,
             child=self.listbox,
         )

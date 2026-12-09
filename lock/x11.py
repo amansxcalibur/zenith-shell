@@ -9,6 +9,8 @@ from fabric import Application
 from fabric.widgets.box import Box
 from fabric.utils.helpers import get_relative_path, monitor_file
 
+from utils.scale import set_scaled_stylesheet
+
 from .authenticator import Authenticator
 from .entry import PasswordEntry
 from .ui import LockContent, background_style
@@ -287,6 +289,7 @@ class LockScreen(Gtk.Window):
             tile.show()
             self.tiles.append(tile)
 
+        self.center_box.fit_to_monitor(mon_w, mon_h)
         self.center_box.set_size_request(mon_w, mon_h)
         self.layout.move(self.center_box, mon_x, mon_y)
         self.set_size_request(root_width, root_height)
@@ -354,7 +357,7 @@ def run() -> int:
     app.add_window(lock_win)
 
     def set_css(*_):
-        app.set_stylesheet_from_file(get_relative_path("./style.css"))
+        set_scaled_stylesheet(app, get_relative_path("./style.css"))
 
     app.style_monitor = monitor_file(get_relative_path("../styles/colors.css"))
     app.style_monitor.connect("changed", set_css)

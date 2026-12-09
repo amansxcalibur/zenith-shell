@@ -5,6 +5,7 @@ from fabric.widgets.box import Box
 from config import namespaces
 from config.info import IS_WAYLAND
 
+from utils.scale import scaled
 from utils.helpers import keep_window
 from utils.colors import bind_glass, bind_theme
 
@@ -29,6 +30,7 @@ else:
 HANDOFF_FRAMES = 2  # 1 paint + 1 frame of margin for the compositor
 HANDOFF_TIMEOUT_MS = 150  # fallback if the receiving window never paints
 
+DEFAULT_SIZE = (scaled(320), scaled(200))
 FLIGHT_US = 300_000
 # a slow frame moves the flight on by at most this much, so a hiccup slows it
 # down instead of making it jump
@@ -81,7 +83,7 @@ def after_frames(widget: Gtk.Widget, callback, frames: int = HANDOFF_FRAMES):
 
 
 class PopSlot(Box):
-    def __init__(self, children, overlay=None, target_size=(320, 200), **kwargs):
+    def __init__(self, children, overlay=None, target_size=DEFAULT_SIZE, **kwargs):
         super().__init__(**kwargs)
         self.overlay = overlay or FlyingOverlay.get_shared()
         self.target_size = target_size
@@ -218,7 +220,7 @@ class FlyingOverlay(Window):
     def _centered(self, w, h):
         return ((self.screen_width - w) // 2, (self.screen_height - h) // 2, w, h)
 
-    def pop_out(self, slot: PopSlot, target_size=(320, 200)):
+    def pop_out(self, slot: PopSlot, target_size=DEFAULT_SIZE):
         if self.source_slot is not None:
             return
 

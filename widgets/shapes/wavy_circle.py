@@ -1,8 +1,12 @@
 import math
 
+from utils.scale import scaled
+
 from widgets.shapes.base import Shape
 
 class WavyCircle(Shape):
+    LINE_WIDTH = scaled(4)
+
     def on_draw(self, widget, ctx):
         width = self.get_allocated_width()
         height = self.get_allocated_height()
@@ -13,7 +17,7 @@ class WavyCircle(Shape):
         frequency = 10
 
         # wavy outer circle
-        ctx.set_line_width(4)
+        ctx.set_line_width(self.LINE_WIDTH)
         angle_step = 2 * math.pi / 500
         ctx.move_to(
             cx + (base_radius + amplitude * math.sin(frequency * 0)) * math.cos(0),

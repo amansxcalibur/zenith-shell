@@ -26,6 +26,7 @@ from modules.core.bottom.dock.surface import (
     trace_silhouette,
 )
 
+from utils.scale import scaled
 from utils.cursor import add_hover_cursor
 
 from widgets.wrap_box import WrapBox
@@ -56,14 +57,14 @@ ALL_MODULES_MAPPING = {
 
 
 class DockPreview(Gtk.DrawingArea):
-    MODULE_WIDTH = 79
-    CORNER_RADIUS = 12
+    MODULE_WIDTH = scaled(79)
+    CORNER_RADIUS = scaled(12)
 
     def __init__(self, padding: int, border: bool):
         super().__init__(name="dock-preview", hexpand=True)
         self._padding = padding
         self._border = border
-        self.set_size_request(-1, 72)  # the thickest dock, with a little room above
+        self.set_size_request(-1, scaled(72))  # the thickest dock and some room
 
     def set_dock_padding(self, padding: int):
         self._padding = padding
@@ -74,13 +75,13 @@ class DockPreview(Gtk.DrawingArea):
         self.queue_draw()
 
     def do_draw(self, cr: cairo.Context):
-        gap = self._padding
+        gap = scaled(self._padding)
         width, height = self.get_allocated_width(), self.get_allocated_height()
-        compact = gap == COMPACT_PADDING
+        compact = self._padding == COMPACT_PADDING
         # like the real dock, the border takes extra room outside the body
         edge = BORDER_WIDTH if self._border else 0
         depth = MODULE_SIZE + 2 * gap
-        thickness = depth + edge_band(gap) + 2 * edge
+        thickness = depth + edge_band(self._padding) + 2 * edge
         body = thickness - edge
         flare = MODULE_RADIUS + gap
         side = COMPACT_MODULE_SIDE_PADDING if compact else gap
@@ -175,7 +176,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         BaseWidget.__init__(self, **kwargs)
 
     def _build_ui(self):
-        self.container = Box(orientation="v", spacing=25)
+        self.container = Box(orientation="v", spacing=scaled(25))
 
         pill_positions = [
             {
@@ -270,7 +271,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
 
         transition_path = ["pill", "TRANSITION_MS"]
         transition_row = Box(
-            spacing=10,
+            spacing=scaled(10),
             children=[
                 Label(label="Transition duration", h_align="start", h_expand=True),
                 LayoutBuilder.stepper_control(
@@ -287,7 +288,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                 "Pill",
                 Box(
                     orientation="v",
-                    spacing=16,
+                    spacing=scaled(16),
                     children=[
                         self._create_position_selector("Pill", pill_positions),
                         transition_row,
@@ -298,7 +299,9 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
 
         palette = ModulePalette(list(ALL_MODULES_MAPPING.keys()), dock_modules)
         dock_modules_section = Box(
-            style_classes="settings-section-container", orientation="v", spacing=6
+            style_classes="settings-section-container",
+            orientation="v",
+            spacing=scaled(6),
         )
         dock_modules_section.add(
             Label(
@@ -316,7 +319,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         )
         dock_modules_section.pack_start(palette, False, False, 0)
 
-        dock_row = Box(spacing=10)
+        dock_row = Box(spacing=scaled(10))
 
         left_box = None
         right_box = None
@@ -330,7 +333,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         left_box = ModuleDropBox("left", dock_modules, refresh_docks)
         left_dropbox = Box(
             orientation="v",
-            spacing=4,
+            spacing=scaled(4),
             children=[
                 Label(label="Left", h_align="start"),
                 left_box,
@@ -339,7 +342,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         right_box = ModuleDropBox("right", dock_modules, refresh_docks)
         right_dropbox = Box(
             orientation="v",
-            spacing=4,
+            spacing=scaled(4),
             children=[
                 Label(label="Right", h_align="start"),
                 right_box,
@@ -360,7 +363,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                 "Dock",
                 Box(
                     orientation="v",
-                    spacing=16,
+                    spacing=scaled(16),
                     children=[
                         self._create_position_selector("Dock", dock_positions),
                         self._create_appearance_section(),
@@ -383,7 +386,9 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         border_switch.connect("notify::active", self._on_border_toggled)
 
         section_box = Box(
-            style_classes="settings-section-container", orientation="v", spacing=6
+            style_classes="settings-section-container",
+            orientation="v",
+            spacing=scaled(6),
         )
         section_box.add(
             Label(
@@ -411,7 +416,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
         )
         controls.set_valign(Gtk.Align.CENTER)
         row = Box(
-            spacing=16,
+            spacing=scaled(16),
             children=[
                 controls,
                 Box(name="dock-preview-frame", children=self.dock_preview),
@@ -432,7 +437,9 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
 
     def _create_position_selector(self, group_id: str, positions: list):
         section_box = Box(
-            style_classes="settings-section-container", orientation="v", spacing=6
+            style_classes="settings-section-container",
+            orientation="v",
+            spacing=scaled(6),
         )
         section_box.add(
             Label(
@@ -442,12 +449,12 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
             )
         )
 
-        container = WrapBox(spacing=4)
+        container = WrapBox(spacing=scaled(4))
 
         for index, position in enumerate(positions):
             button = LayoutBuilder.group_button(
                 Box(
-                    spacing=10,
+                    spacing=scaled(10),
                     h_align="start",
                     children=[
                         VariableIconLabel(icon_text=position["icon"], font_size=17),
@@ -522,7 +529,7 @@ class ModulePill(EventBox):
         self.add(
             Box(
                 style_classes=["module-pill"] + (["placed"] if placed else []),
-                spacing=8,
+                spacing=scaled(8),
                 children=children,
             )
         )
@@ -814,7 +821,7 @@ class ModuleDropBox(Gtk.ListBox):
 
 class ModulePalette(WrapBox):
     def __init__(self, all_modules, model):
-        super().__init__(spacing=4)
+        super().__init__(spacing=scaled(4))
         self.handles_own_drag = True
         self.all_modules = all_modules
         self.model = model

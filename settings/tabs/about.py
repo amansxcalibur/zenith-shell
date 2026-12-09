@@ -12,6 +12,7 @@ import icons
 
 from config.info import IS_WAYLAND, ROOT_DIR
 
+from utils.scale import scaled, scale_css
 from utils.cursor import add_hover_cursor
 
 from widgets.variable_font_label import VariableFontLabel, VariableIconLabel
@@ -84,7 +85,7 @@ def _package_version(name: str) -> str:
 
 
 def _details_grid(rows: list[tuple[str, str]]) -> Gtk.Grid:
-    grid = Gtk.Grid(column_spacing=24, row_spacing=10)
+    grid = Gtk.Grid(column_spacing=scaled(24), row_spacing=scaled(10))
     for index, (key, value) in enumerate(rows):
         grid.attach(
             Label(label=key, style_classes="about-key", h_align="start"),
@@ -112,13 +113,13 @@ def _details_grid(rows: list[tuple[str, str]]) -> Gtk.Grid:
 
 class AboutTab(BaseWidget):
     def _build_ui(self):
-        self.container = Box(orientation="v", spacing=25)
+        self.container = Box(orientation="v", spacing=scaled(25))
 
         session = f"{'Wayland' if IS_WAYLAND else 'X11'} · {get_wm().label}"
 
         summary = Box(
             orientation="v",
-            spacing=4,
+            spacing=scaled(4),
             v_align="center",
             h_expand=True,
             children=[
@@ -134,7 +135,7 @@ class AboutTab(BaseWidget):
                 ),
                 Box(
                     h_align="start",
-                    style="margin: 4px 0 8px 0;",
+                    style=scale_css("margin: 4px 0 8px 0;"),
                     children=Label(
                         name="about-version",
                         label=" · ".join(
@@ -161,9 +162,9 @@ class AboutTab(BaseWidget):
         )
         self.container.add(
             Box(
-                spacing=28,
+                spacing=scaled(28),
                 children=[
-                    Box(v_align="center", children=ZenithLogo(size=210)),
+                    Box(v_align="center", children=ZenithLogo(size=scaled(210))),
                     summary,
                 ],
             )
@@ -186,7 +187,7 @@ class AboutTab(BaseWidget):
 
         update_row = Box(
             style_classes=["settings-item", "settings-item-wide"],
-            spacing=14,
+            spacing=scaled(14),
             children=[
                 VariableIconLabel(
                     icon_text=icons.material.update.symbol(),
@@ -246,7 +247,7 @@ class AboutTab(BaseWidget):
                     Button(
                         name="about-link",
                         child=Box(
-                            spacing=8,
+                            spacing=scaled(8),
                             children=[
                                 VariableIconLabel(
                                     icon_text=icons.material.code.symbol(), font_size=17

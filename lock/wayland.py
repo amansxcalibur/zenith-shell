@@ -7,6 +7,8 @@ from fabric import Application
 from fabric.widgets.window import Window
 from fabric.utils.helpers import get_relative_path, monitor_file
 
+from utils.scale import set_scaled_stylesheet
+
 from .authenticator import Authenticator
 from .entry import PasswordEntry
 from .ui import LockContent
@@ -35,6 +37,7 @@ class LockSurface(Window):
         self.set_size_request(geo.width, geo.height)
 
         self.content = LockContent(h_expand=True, v_expand=True)
+        self.content.fit_to_monitor(geo.width, geo.height)
         self.entry = PasswordEntry(
             self.content, manager.authenticator, on_success=manager.unlock
         )
@@ -144,7 +147,7 @@ def run() -> int:
         return EXIT_LOCK_FAILED
 
     def set_css(*_):
-        app.set_stylesheet_from_file(get_relative_path("./style.css"))
+        set_scaled_stylesheet(app, get_relative_path("./style.css"))
 
     app.style_monitor = monitor_file(get_relative_path("../styles/colors.css", 2))
     app.style_monitor.connect("changed", set_css)

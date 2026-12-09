@@ -62,6 +62,7 @@ from widgets.variable_font_label import VariableIconLabel
 from widgets.shapes.expressive.morphing_shapes import ExpressiveShape
 from widgets.clipping_box import ClippingBox, OddlySpecificClippingBox
 
+from utils.scale import scaled, scale_css
 from utils.helpers import format_accel_to_keybind
 from utils.notification_text import get_body_text
 
@@ -154,10 +155,10 @@ class ActiveNotificationWidget(EventBox):
         self.urgency = notification.urgency
 
         body_container = CollapsingBox(
-            name="notification-box", orientation="v", spacing=10
+            name="notification-box", orientation="v", spacing=scaled(10)
         )
         self._body = body_container
-        content_box = Box(spacing=10)
+        content_box = Box(spacing=scaled(10))
 
         try:
             if image_pixbuf := self._notification.image_pixbuf:
@@ -170,7 +171,7 @@ class ActiveNotificationWidget(EventBox):
                     RoundedImage(
                         v_align="start",
                         pixbuf=self._scaled_pixbuf,
-                        style="border-radius:16px;",
+                        style=scale_css("border-radius:16px;"),
                     )
                 )
             else:
@@ -213,14 +214,14 @@ class ActiveNotificationWidget(EventBox):
 
         content_box.add(
             Box(
-                spacing=4,
+                spacing=scaled(4),
                 orientation="h",
                 children=[
                     Box(
                         orientation="v",
                         children=[
                             Box(
-                                spacing=6,
+                                spacing=scaled(6),
                                 h_expand=True,
                                 children=[
                                     Label(
@@ -292,7 +293,7 @@ class ActiveNotificationWidget(EventBox):
         if actions := self._notification.actions:
             body_container.add(
                 Box(
-                    spacing=4,
+                    spacing=scaled(4),
                     orientation="h",
                     children=build_action_buttons(actions),
                 )
@@ -439,7 +440,7 @@ class CarouselIcon(Box):
 
         self.icon = Box(
             v_align="center",
-            style="min-width:18px; min-height:18px;",
+            style=scale_css("min-width:18px; min-height:18px;"),
             children=group.get_icon(),
         )
 
@@ -457,7 +458,7 @@ class CarouselIcon(Box):
 
 
 class NotificationGroupCarousal(Box):
-    SPACING = 8
+    SPACING = scaled(8)
 
     def __init__(
         self,
@@ -502,11 +503,11 @@ class NotificationGroupCarousal(Box):
             h_scrollbar_policy="external",
             v_scrollbar_policy="external",
             min_content_size=(
-                364,  # (18+SPACING)*x
-                10,
+                scaled(364),  # (18+SPACING)*x
+                scaled(10),
             ),
             max_content_size=(
-                364,
+                scaled(364),
                 NotificationConfig.WINDOW_MAX_HEIGHT,
             ),
             child=self._icon_row,
@@ -527,7 +528,7 @@ class NotificationGroupCarousal(Box):
 
         self.children = [
             Box(
-                style="min-width: 384px;",
+                style=scale_css("min-width: 384px;"),
                 h_align="center",
                 h_expand=True,
                 children=self.stack,
@@ -745,7 +746,7 @@ class NotificationManager:
             orientation="v",
             children=[
                 OddlySpecificClippingBox(
-                    radii=[0, 0, 25, 25],
+                    radii=[0, 0, scaled(25), scaled(25)],
                     children=self.scrolled_window,
                 ),
                 self.notification_carousal,

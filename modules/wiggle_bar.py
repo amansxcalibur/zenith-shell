@@ -4,6 +4,8 @@ import cairo
 from fabric.core.service import Service, Signal, Property
 
 from config.info import ROOT_DIR
+
+from utils.scale import UI_SCALE, scaled
 from utils.colors import get_css_variable, hex_to_rgb01
 
 import gi
@@ -13,17 +15,17 @@ from gi.repository import Gtk, Gdk, GLib  # type: ignore
 
 
 class WigglyScale(Gtk.DrawingArea, Service):
-    MAX_AMPLITUDE = 3
-    AMPLITUDE_SPEED = 12.0  # per second
+    MAX_AMPLITUDE = scaled(3)
+    AMPLITUDE_SPEED = scaled(12.0)  # px per second
     WAVE_SPEED = 4.0  # radians per second
-    WAVELENGTH = 32
-    STROKE_WIDTH = 4
-    TRACK_GAP = 4  # between the handle and either track
+    WAVELENGTH = scaled(32)
+    STROKE_WIDTH = scaled(4)
+    TRACK_GAP = scaled(4)  # between the handle and either track
     INACTIVE_ALPHA = 0.3
-    HANDLE_WIDTH = 4
-    HANDLE_PRESSED_WIDTH = 2
-    HANDLE_SPEED = 16.0  # px per second
-    HEIGHT = 32
+    HANDLE_WIDTH = scaled(4)
+    HANDLE_PRESSED_WIDTH = scaled(2)
+    HANDLE_SPEED = scaled(16.0)  # px per second
+    HEIGHT = scaled(32)
     DRAG_THRESHOLD_PX = 1
     HOLD_TO_DRAG_MS = 200
 
@@ -266,6 +268,11 @@ class WigglyScale(Gtk.DrawingArea, Service):
 
 class WigglyArrow(Gtk.DrawingArea, Service):
     # keeping this a static wiggly arrow for now
+    AMPLITUDE = scaled(2)
+    FREQUENCY = 0.3 / UI_SCALE
+    STROKE_WIDTH = scaled(2)
+    HEAD_WIDTH = scaled(6)
+    HEIGHT = scaled(20)
 
     @Signal
     def on_seek(self, ratio: float) -> None: ...
@@ -286,7 +293,7 @@ class WigglyArrow(Gtk.DrawingArea, Service):
         super().__init__()
         self.phase = 0
         self.value = 1.0
-        self.amplitude = 2
+        self.amplitude = self.AMPLITUDE
         self._dragging = False
         self.pause = False
         self.speed = 0.05
@@ -294,7 +301,7 @@ class WigglyArrow(Gtk.DrawingArea, Service):
         self.dark = dark
         self._override_color: tuple[float, float, float] | None = override_color
 
-        self.set_size_request(-1, 20)
+        self.set_size_request(-1, self.HEIGHT)
         self.connect("draw", self.on_draw)
 
         # mouse events
@@ -327,8 +334,8 @@ class WigglyArrow(Gtk.DrawingArea, Service):
             self.amplitude_target = 0
             self.amplitude_step = (0 - self.amplitude) / 10.0
         else:
-            self.amplitude_target = 2
-            self.amplitude_step = (2 - self.amplitude) / 10.0
+            self.amplitude_target = self.AMPLITUDE
+            self.amplitude_step = (self.AMPLITUDE - self.amplitude) / 10.0
 
         self.add_tick_callback(
             self.animate_amplitude_to
@@ -375,9 +382,9 @@ class WigglyArrow(Gtk.DrawingArea, Service):
         height = self.get_allocated_height()
         center_y = height / 2
 
-        frequency = 0.3
-        slider_diameter = 6
-        stroke_width = 2
+        frequency = self.FREQUENCY
+        slider_diameter = self.HEAD_WIDTH
+        stroke_width = self.STROKE_WIDTH
         arc_radius = slider_diameter / 2
 
         width = int(alloc_width * self.value) - slider_diameter + 1
@@ -423,7 +430,7 @@ class WigglyArrow(Gtk.DrawingArea, Service):
         cr.stroke()
 
         # ---- arrow head ----
-        rect_width = 6
+        rect_width = self.HEAD_WIDTH
         self.draw_arrow_head(cr, last_x, height, rect_width, rect_width, arc_radius)
         cr.stroke()
 

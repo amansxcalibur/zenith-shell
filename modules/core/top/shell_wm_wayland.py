@@ -10,6 +10,8 @@ if TYPE_CHECKING:
 
 from services.animator import Animator
 
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -17,7 +19,7 @@ from gi.repository import Gtk, Gdk, GtkLayerShell  # type: ignore
 
 
 class ShellTopWindowManager:
-    DOCK_HEIGHT = 43
+    DOCK_HEIGHT = scaled(43)
 
     @property
     def pill_widget(self):
