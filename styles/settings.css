@@ -530,6 +530,10 @@
   background-color: var(--surface-bright);
 }
 
+#settings-close-button {
+  border-radius: 100%;
+}
+
 #close-label.settings {
   font-size: 20px;
   padding: 3px;

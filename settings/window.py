@@ -5,6 +5,7 @@ from fabric.widgets.label import Label
 from fabric.widgets.stack import Stack
 from fabric.widgets.button import Button
 from fabric.widgets.eventbox import EventBox
+from fabric.widgets.centerbox import CenterBox
 from fabric.utils.helpers import exec_shell_command_async
 
 from config.info import IS_WAYLAND, CONFIG_FILE, SHELL_NAME
@@ -274,11 +275,9 @@ class SettingsWindow(Window):
 
         self.children = main_box
 
-    def _create_header(self) -> Box:
-        header = Box(name="settings-header", orientation="h")
-
+    def _create_header(self) -> EventBox:
         close_button = Button(
-            name="menu-close-button",
+            name="settings-close-button",
             child=VariableIconLabel(
                 name="close-label",
                 style_classes="settings",
@@ -287,9 +286,11 @@ class SettingsWindow(Window):
             on_clicked=lambda b: self.on_close(None),
         )
 
-        settings_header = VariableFontLabel(text="Settings", font_size=16)
-        header.pack_end(close_button, False, False, 0)
-        header.pack_end(settings_header, True, False, 0)
+        header = CenterBox(
+            name="settings-header",
+            center_children=VariableFontLabel(text="Settings", font_size=16),
+            end_children=close_button,
+        )
 
         # the header is the title bar: grab it to move the window
         grab_area = EventBox(events="button-press", child=header)
