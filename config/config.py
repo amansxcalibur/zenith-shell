@@ -249,6 +249,8 @@ class ConfigManager(Service):
         self._save_lock = threading.RLock()
         self._save_timer: threading.Timer | None = None
         self._dirty = False
+        # set() since the last save, a save writes only these
+        self._unsaved_paths: set[tuple[str, ...]] = set()
 
         # reentrancy guard: prevents a `changed` handler from triggering
         # a nested set() -> save() -> changed() loop on the same thread.
@@ -328,7 +330,7 @@ class ConfigManager(Service):
         # write back merged defaults / a fresh file, but never over a file we
         # couldn't read: the user is likely about to fix it by hand
         if not self._unreadable_file and self._data != loaded_data:
-            self._save_now()
+            self._write(self._data)
 
         self._node_cache.clear()
 
@@ -397,27 +399,57 @@ class ConfigManager(Service):
 
     def _save_now(self):
         with self._save_lock:
-            os.makedirs(USER_CONFIG_DIR, exist_ok=True)
-            if self._unreadable_file:
+            # Settings and the shell share the file, keep what the other wrote
+            data = None if self._unreadable_file else self._read_file()
+            if data is None:
                 if not self._backup_unreadable_file():
                     return  # keep the user's file rather than lose it
                 self._unreadable_file = False
+                data = self._data
+            else:
+                self._apply_unsaved_paths(data)
+            if self._write(data):
+                self._unsaved_paths.clear()
+                self._dirty = False
+
+    @staticmethod
+    def _read_file() -> dict | None:
+        try:
+            with open(CONFIG_FILE) as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
+
+    def _apply_unsaved_paths(self, data: dict):
+        for path in self._unsaved_paths:
+            node = data
+            for key in path[:-1]:
+                if not isinstance(node.get(key), dict):
+                    node[key] = {}
+                node = node[key]
+            node[path[-1]] = copy.deepcopy(self.get(list(path)))
+
+    def _write(self, data: dict) -> bool:
+        with self._save_lock:
+            os.makedirs(USER_CONFIG_DIR, exist_ok=True)
             # write-then-rename so a crash mid-save can't leave a truncated file
             tmp_path = f"{CONFIG_FILE}.tmp"
             try:
                 with open(tmp_path, "w") as f:
-                    json.dump(self._data, f, indent=4)
+                    json.dump(data, f, indent=4)
                     f.flush()
                     os.fsync(f.fileno())
                 os.replace(tmp_path, CONFIG_FILE)
-                self._dirty = False
                 logger.info(f"Saved {CONFIG_FILE}")
+                return True
             except Exception as e:
                 logger.error(f"Error saving config.json: {e}")
                 try:
                     os.remove(tmp_path)
                 except OSError:
                     pass
+                return False
 
     def _backup_unreadable_file(self) -> bool:
         if not os.path.exists(CONFIG_FILE):
@@ -450,8 +482,9 @@ class ConfigManager(Service):
                 stderr=subprocess.DEVNULL,
             )
 
-    def _schedule_save(self):
+    def _schedule_save(self, changed_path: list[str]):
         with self._save_lock:
+            self._unsaved_paths.add(tuple(changed_path))
             self._dirty = True
             if self._save_timer is not None:
                 self._save_timer.cancel()
@@ -556,7 +589,7 @@ class ConfigManager(Service):
 
         current[keys[-1]] = value
 
-        self._schedule_save()
+        self._schedule_save(keys)
 
         self._in_set = True
         try:
