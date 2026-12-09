@@ -190,7 +190,11 @@ class I3WM(WindowManager):
                 "",
                 f"{'' if enabled else '# '}client.focused {color} {color} {color} {color}",
             ]
-            write_atomic(self.theme_conf, "\n".join(lines) + "\n")
+            text = "\n".join(lines) + "\n"
+            # reloads drop runtime state like output scale
+            if self.theme_conf.exists() and self.theme_conf.read_text() == text:
+                return
+            write_atomic(self.theme_conf, text)
 
             if reload:
                 self.reload()

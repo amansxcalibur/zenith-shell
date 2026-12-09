@@ -120,10 +120,12 @@ if __name__ == "__main__":
     # set wallpaper and init service
     WallpaperService().initialize()
 
-    # write the WM config, don't reload yet
+    # always reload, settings may have written these before the restart
     get_wm().write_autostart()
     get_wm().write_keybinds()
     get_wm().write_general()
+    get_wm().write_theme()
+    get_wm().reload()
     get_wm().keep_game_mode_applied()
 
     pill = Pill()
@@ -203,7 +205,7 @@ if __name__ == "__main__":
                 ),
             },
         )
-        get_wm().write_theme(reload=True)
+        get_wm().write_theme(reload=True)  # skips reload if theme hasn't changed
 
     ThemeService().connect(
         "theme-changed",
