@@ -46,6 +46,18 @@ def subparsers(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentPa
     )
 
 
+class FreshSystemTests(unittest.TestCase):
+    def test_runs_without_third_party_packages(self):
+        main = Path(__file__).resolve().parents[1] / "main.py"
+        result = subprocess.run(
+            [sys.executable, "-S", str(main), "--help"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class CompletionTests(unittest.TestCase):
     def test_every_command_and_option_is_completed(self):
         for path in COMPLETION_FILES:
