@@ -211,6 +211,10 @@
   border-radius: 20px;
 }
 
+#display-box .agenda-icon {
+  padding: 0;
+}
+
 #agenda-scrolled-clipper {
   border-radius: 24px;
 }
@@ -246,6 +250,7 @@ dialog.wayland:not(.glass) {
   background-color: transparent;
   background-image: linear-gradient(var(--surface), var(--surface));
 }
+
 dialog.wayland.light:not(.glass) {
   background-image: linear-gradient(var(--surface-container-high), var(--surface-container-high));
 }
@@ -264,6 +269,7 @@ filechooser paned>box {
   background-color: var(--surface);
   border-radius: 20px;
 }
+
 .light filechooser paned>box {
   background-color: var(--surface-container-high);
 }

@@ -12,7 +12,7 @@ import icons
 
 from config.info import IS_WAYLAND, ROOT_DIR
 
-from utils.scale import scaled, scale_css
+from utils.scale import scaled, scale_css, scaled_font
 from utils.cursor import add_hover_cursor
 
 from widgets.variable_font_label import VariableFontLabel, VariableIconLabel
@@ -124,7 +124,10 @@ class AboutTab(BaseWidget):
             h_expand=True,
             children=[
                 VariableFontLabel(
-                    text="Zenith Shell", font_size=28, wght=600, h_align="start"
+                    text="Zenith Shell",
+                    font_size=scaled_font(28),
+                    wght=600,
+                    h_align="start",
                 ),
                 Label(
                     label=TAGLINE,
@@ -191,7 +194,7 @@ class AboutTab(BaseWidget):
             children=[
                 VariableIconLabel(
                     icon_text=icons.material.update.symbol(),
-                    font_size=17,
+                    font_size=scaled_font(17),
                     h_expand=False,
                 ),
                 Box(
@@ -250,7 +253,8 @@ class AboutTab(BaseWidget):
                             spacing=scaled(8),
                             children=[
                                 VariableIconLabel(
-                                    icon_text=icons.material.code.symbol(), font_size=17
+                                    icon_text=icons.material.code.symbol(),
+                                    font_size=scaled_font(17),
                                 ),
                                 Label(label="Source code"),
                             ],

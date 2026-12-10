@@ -75,7 +75,7 @@ class AnimatedBarGraph(TickingArea):
     def __init__(
         self,
         history_seconds: int = DEFAULT_HISTORY,
-        size: tuple[int, int] = (350, 250),
+        size: tuple[int, int] = (scaled(350), scaled(250)),
     ):
         super().__init__()
         self.set_size_request(*size)
@@ -497,9 +497,9 @@ class SegmentedBar(Gtk.DrawingArea):
     GAP = scaled(2.0)
     RADIUS = scaled(4)
 
-    def __init__(self, height: int = 10):
+    def __init__(self, height: int = scaled(10)):
         super().__init__()
-        self.set_size_request(-1, scaled(height))
+        self.set_size_request(-1, height)
         self.set_hexpand(True)
         self._segments: list[tuple[float, str, float]] = []
         self.connect("draw", self._on_draw)

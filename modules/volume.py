@@ -6,6 +6,8 @@ from fabric.widgets.button import Button
 from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
+from utils.scale import scaled
+
 from widgets.overrides import Svg
 from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel
@@ -180,8 +182,8 @@ class BaseAudioSmall(Box):
         super().__init__(name=name, **kwargs)
         self.progress_bar = AnimatedCircularScale(
             name=bar_name,
-            size=28,
-            line_width=2,
+            size=scaled(28),
+            line_width=scaled(2),
             start_angle=-90,
             end_angle=270,
         )

@@ -18,6 +18,7 @@ from fabric.widgets.eventbox import EventBox
 from fabric.widgets.scrolledwindow import ScrolledWindow
 from fabric.utils import DesktopApp, get_desktop_applications, idle_add, remove_handler
 
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 
 import icons
@@ -530,6 +531,7 @@ class AppLauncher(Box):
                     ),
                     Box(
                         orientation="v",
+                        h_expand=True,
                         children=[
                             Label(
                                 name="app-label",
@@ -538,14 +540,10 @@ class AppLauncher(Box):
                                 v_align="center",
                                 h_align="start",
                             ),
-                            Label(
+                            EllipsizingLabel(
                                 name="app-desc",
                                 label=app.description or "__",
-                                ellipsization="end",
                                 v_align="center",
-                                h_align="start",
-                                max_chars_width=50,
-                                h_expand=True,
                             ),
                         ],
                     ),

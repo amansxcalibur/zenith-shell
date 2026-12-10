@@ -58,11 +58,12 @@ from services.animator import Animator
 from services.notification_service import Notification, Notifications
 
 from widgets.rounded_image import RoundedImage
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 from widgets.shapes.expressive.morphing_shapes import ExpressiveShape
 from widgets.clipping_box import ClippingBox, OddlySpecificClippingBox
 
-from utils.scale import scaled, scale_css
+from utils.scale import scaled, fit_chars, scale_css
 from utils.helpers import format_accel_to_keybind
 from utils.notification_text import get_body_text
 
@@ -230,7 +231,7 @@ class ActiveNotificationWidget(EventBox):
                                         v_expand=True,
                                         style_classes="app-name",
                                         ellipsization="end",
-                                        max_chars_width=17,
+                                        max_chars_width=fit_chars(17),
                                     ),
                                     Box(
                                         style_classes=["notif-dot-separator"],
@@ -245,13 +246,10 @@ class ActiveNotificationWidget(EventBox):
                                     self.revealer_btn,
                                 ],
                             ),
-                            Label(
+                            EllipsizingLabel(
                                 label=self._notification.summary,
-                                h_align="start",
                                 v_expand=True,
                                 style_classes="summary",
-                                ellipsization="end",
-                                max_chars_width=27,
                             ),
                             self.notif_body_label,
                         ],

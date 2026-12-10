@@ -14,7 +14,7 @@ from config.config import DEFAULTS
 
 from services.metrics import has_battery
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 from utils.helpers import bind_group_toggle
 from utils.lock import get_available_external_locker
@@ -133,7 +133,7 @@ class SystemTab(BaseWidget):
         shown = Label(style_classes="module-hint", ellipsization="end")
         pencil = VariableIconLabel(
             icon_text=icons.material.edit_material.symbol(),
-            font_size=12,
+            font_size=scaled_font(12),
             style_classes="module-hint",
         )
         button = add_hover_cursor(
@@ -279,7 +279,7 @@ class SystemTab(BaseWidget):
 
     def _fit_location_anchor(self) -> bool:
         width, height = self.location_panel.get_rest_size()
-        inset = 2 * scaled(LocationPanel.PADDING)
+        inset = 2 * LocationPanel.PADDING
         self.location_anchor.set_size_request(width - inset, height - inset)
         return False
 
@@ -292,7 +292,7 @@ class SystemTab(BaseWidget):
         _, natural = widget.get_preferred_size()
         rect.width, rect.height = natural.width, natural.height
         # the panel's padding hangs over the slot's edge
-        pad = scaled(LocationPanel.PADDING)
+        pad = LocationPanel.PADDING
         rect.x = (
             coords[0] + self.location_anchor.get_allocated_width() + pad - rect.width
         )
@@ -324,7 +324,7 @@ class SystemTab(BaseWidget):
             spacing=scaled(10),
             children=[
                 VariableIconLabel(
-                    icon_text=icon.symbol(), font_size=17, h_expand=False
+                    icon_text=icon.symbol(), font_size=scaled_font(17), h_expand=False
                 ),
                 text,
                 control,

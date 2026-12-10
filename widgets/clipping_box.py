@@ -192,6 +192,10 @@ class AnimatedClippingBox(TrueClippingBox):
     _COLLAPSED_HEIGHT_DEFAULT = scaled(44)
 
     @property
+    def is_revealed(self) -> bool:
+        return self._revealed
+
+    @property
     def duration(self) -> float:
         return self.animator.duration
 

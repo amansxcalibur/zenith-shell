@@ -4,14 +4,20 @@ from utils.scale import scaled
 from utils.colors import get_css_variable, hex_to_rgb01
 
 import gi
+
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
 
 class Shape(Gtk.DrawingArea):
-    def __init__(self, size: tuple[int, int] = (140, 140), dark: bool = False, override_color: tuple[float, float, float] | None = None):
+    def __init__(
+        self,
+        size: tuple[int, int] = (scaled(140), scaled(140)),
+        dark: bool = False,
+        override_color: tuple[float, float, float] | None = None,
+    ):
         super().__init__()
-        self.set_size_request(*(scaled(side) for side in size))
+        self.set_size_request(*size)
         self.dark = dark
         self._override_color: tuple[float, float, float] | None = override_color
         self.connect("draw", self.on_draw)

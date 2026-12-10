@@ -19,7 +19,7 @@ import icons
 
 from modules.wiggle_bar import WigglyArrow
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 from utils.helpers import get_display_path, format_accel_to_keybind
@@ -43,7 +43,7 @@ from .tabs import (
     PillDockTab,
     ShapesTab,
     I3Tab,
-    ThemeTab,
+    AppearanceTab,
     SystemTab,
     AboutTab,
     zenith_version,
@@ -125,10 +125,10 @@ class SettingsWindow(Window):
                     "Appearance",
                 ),
                 TabConfig(
-                    "theme",
-                    "Theme",
+                    "appearance",
+                    "Appearance",
                     icons.material.contrast.symbol(),
-                    lambda: ThemeTab().get_widget(),
+                    lambda: AppearanceTab().get_widget(),
                     "Appearance",
                 ),
                 TabConfig(
@@ -288,7 +288,9 @@ class SettingsWindow(Window):
 
         header = CenterBox(
             name="settings-header",
-            center_children=VariableFontLabel(text="Settings", font_size=16),
+            center_children=VariableFontLabel(
+                text="Settings", font_size=scaled_font(16)
+            ),
             end_children=close_button,
         )
 
@@ -344,7 +346,8 @@ class SettingsWindow(Window):
                     spacing=scaled(6),
                     children=[
                         VariableIconLabel(
-                            icon_text=icons.material.info.symbol(), font_size=16
+                            icon_text=icons.material.info.symbol(),
+                            font_size=scaled_font(16),
                         ),
                         Label(label=zenith_version()),
                     ],
@@ -415,7 +418,7 @@ class SettingsWindow(Window):
             spacing=scaled(10),
             children=[
                 VariableIconLabel(
-                    icon_text=tab_config.icon, font_size=17, h_expand=False
+                    icon_text=tab_config.icon, font_size=scaled_font(17), h_expand=False
                 ),
                 Label(
                     style_classes=["settings-option-label"],

@@ -20,7 +20,7 @@ from services.metrics import (
     is_battery_critical,
 )
 
-from utils.scale import scaled, scale_css
+from utils.scale import scaled, fit_chars, scale_css
 from utils.colors import bind_glass, bind_theme
 from utils.helpers import (
     keep_window,
@@ -41,7 +41,7 @@ from gi.repository import Gdk, GLib  # type: ignore
 
 class Banner(Revealer):
     WIDTH = scaled(400)
-    MESSAGE_MAX_CHARS = 44
+    MESSAGE_MAX_CHARS = fit_chars(44)
     MESSAGE_MAX_LINES = 2
     ICON_CHIP = scaled(48)
 

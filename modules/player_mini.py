@@ -22,7 +22,7 @@ from modules.wallpaper import WP_PREVIEW_FILE, WallpaperService
 
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
-from utils.scale import scaled, scale_css
+from utils.scale import scaled, fit_chars, scale_css
 
 from widgets.overrides import Svg
 from widgets.variable_font_label import VariableIconLabel
@@ -33,7 +33,7 @@ from loguru import logger
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib  # type: ignore
+from gi.repository import GLib, Gtk  # type: ignore
 
 
 def apply_filter_to_player_art(widget: Widget, art_url: str):
@@ -72,7 +72,7 @@ class PlayerMini(Box):
             justification="left",
             h_align="start",
             ellipsization="end",
-            max_chars_width=15,
+            max_chars_width=fit_chars(15),
         )
         self.artist = Label(
             name="artist",
@@ -208,6 +208,11 @@ class PlayerMini(Box):
             self._apply_artwork(
                 self._player_service, current_artwork, current_blurred_artwork
             )
+
+    # a long title would widen the tile, and the dashboard's tile grid with it
+    def do_get_preferred_width(self):
+        minimum, _ = Gtk.Box.do_get_preferred_width(self)
+        return minimum, minimum
 
     # def on_update_track_position(self, sender, pos, dur):
     #     if dur == 0:

@@ -5,6 +5,7 @@ from typing import ClassVar
 
 from config.info import ROOT_DIR
 from services.theme import ThemeService
+from utils.scale import scaled
 from utils.colors import get_css_variable, hex_to_rgb01
 from widgets.variable_font_label import Font
 
@@ -38,7 +39,7 @@ class WavyClock(Gtk.DrawingArea):
     MINUTE_HAND_ALPHA = 1.0
     TEXT_ALPHA = 0.8
 
-    def __init__(self, size: tuple[int, int] = (-1, 160), dark: bool = False):
+    def __init__(self, size: tuple[int, int] = (-1, scaled(160)), dark: bool = False):
         super().__init__()
         self.dark = dark
         self.set_size_request(size[0], size[1])

@@ -11,7 +11,7 @@ from fabric.widgets.eventbox import EventBox
 
 import icons
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 
 from widgets.clipping_box import ClippingBox
@@ -43,7 +43,7 @@ class LayoutBuilder:
     def section(
         heading: str,
         body: Gtk.Widget | Iterable[Gtk.Widget],
-        heading_size: int = 18,
+        heading_size: float = scaled_font(18),
         orientation: str = "v",
         switch: Gtk.Switch | None = None,
     ) -> EventBox:
@@ -174,7 +174,7 @@ class LayoutBuilder:
         max_val: float,
         callback: Callable | None = None,
         initial_val: float = 30,
-        label_width: int = 100,
+        label_width: int = scaled(100),
         unit: str = "px",
         label_group: Gtk.SizeGroup | None = None,
     ) -> Box:
@@ -187,7 +187,7 @@ class LayoutBuilder:
             label_group.add_widget(name_label)
         else:
             # fabric drops width_request
-            name_label.set_size_request(scaled(label_width), -1)
+            name_label.set_size_request(label_width, -1)
         name_label.set_xalign(0)
 
         scale = AnimatedScale(
@@ -200,7 +200,7 @@ class LayoutBuilder:
             value=initial_val,
         )
         scale.set_round_digits(0)  # whole pixels while dragging
-        cut_slider_gap(scale, radius=5)
+        cut_slider_gap(scale, radius=scaled(5))
 
         def on_value_changed(s):
             val = int(s.get_value())
@@ -238,7 +238,7 @@ class LayoutBuilder:
         button = Button(
             name="settings-button-group-btn",
             style_classes=[end, "stepper-btn"],
-            child=VariableIconLabel(icon_text=icon.symbol(), font_size=17),
+            child=VariableIconLabel(icon_text=icon.symbol(), font_size=scaled_font(17)),
             on_clicked=on_clicked,
         )
         return add_hover_cursor(button)

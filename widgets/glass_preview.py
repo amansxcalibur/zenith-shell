@@ -96,13 +96,15 @@ def saturate(color: Gdk.RGBA) -> Gdk.RGBA:
     return Gdk.RGBA(r, g, b, color.alpha)
 
 
-def draw_glass_pane(cr, pane, blurred: cairo.ImageSurface, tint, shine) -> None:
+def draw_glass_pane(
+    cr, pane, blurred: cairo.ImageSurface, tint, shine, tint_alpha: float = TINT_ALPHA
+) -> None:
     cr.save()
     rounded_rect(cr, *pane)
     cr.clip()
     cr.set_source_surface(blurred, 0, 0)
     cr.paint()
-    cr.set_source_rgba(tint.red, tint.green, tint.blue, TINT_ALPHA)
+    cr.set_source_rgba(tint.red, tint.green, tint.blue, tint_alpha)
     cr.paint()
     cr.set_source_rgba(shine.red, shine.green, shine.blue, SHINE_ALPHA)
     cr.paint()
@@ -137,7 +139,7 @@ def draw_opaque_pane(cr, pane, fill) -> None:
 
 
 class GlassPreview(Gtk.DrawingArea):
-    def __init__(self, is_glass: bool, size: int = 150, shape=flower):
+    def __init__(self, is_glass: bool, size: int = scaled(150), shape=flower):
         super().__init__()
         self.is_glass = is_glass
         self.set_size_request(size, size)

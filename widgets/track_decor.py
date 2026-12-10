@@ -6,7 +6,7 @@ from fabric.widgets.scale import Scale
 
 from icons.icon import Icon
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 
 import gi
 
@@ -17,9 +17,9 @@ from gi.repository import Gdk, Gtk, Pango, PangoCairo  # type: ignore
 ICON_FAMILY = "Material Symbols Rounded"
 
 # all px
-ICON_SIZE = scaled(26)
+ICON_SIZE = round(scaled_font(26))
 ICON_PADDING = scaled(8)  # from the track's top, or the handle
-VALUE_SIZE = scaled(12)
+VALUE_SIZE = round(scaled_font(12))
 STOP_SIZE = scaled(4)
 HANDLE_CLEARANCE = scaled(2)
 BUBBLE_HEIGHT = scaled(22)

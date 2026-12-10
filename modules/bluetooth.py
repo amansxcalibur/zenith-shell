@@ -16,6 +16,7 @@ from modules.tile import Tile
 from services.rfkill import RfkillService, TYPE_BLUETOOTH
 
 from widgets.clipping_box import ClippingBox
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 from widgets.tile_menu import (
     MIN_BUSY_MS,
@@ -37,7 +38,6 @@ WINDOW_MAX_HEIGHT = scaled(270)
 MAX_SSID_DISPLAY_LENGTH = 8
 DIALOG_DEFAULT_WIDTH = scaled(350)
 UPDATE_DIALOG_WIDTH = scaled(350)
-MAX_DEVICE_NAME_CHARS = 24
 FAILURE_DISPLAY_MS = 5000
 POWER_CHANGE_TIMEOUT_MS = 5000
 RFKILL_SETTLE_MS = 300
@@ -157,14 +157,10 @@ class BluetoothDeviceSlot(Box):
                 ),
                 Box(
                     orientation="vertical",
+                    h_expand=True,
                     v_align="center",
                     children=[
-                        Label(
-                            label=device.alias or device.name or device.address,
-                            h_align="start",
-                            max_chars_width=MAX_DEVICE_NAME_CHARS,
-                            ellipsization="end",
-                        ),
+                        EllipsizingLabel(device.alias or device.name or device.address),
                         self.connection_label,
                     ],
                 ),

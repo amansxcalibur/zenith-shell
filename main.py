@@ -25,7 +25,7 @@ from modules.transient_window import TransientWindow
 from services.update_check import UpdateChecker
 from services.theme import ThemeMode, ThemeService
 
-from utils.scale import set_scaled_stylesheet
+from utils.scale import scaled, set_scaled_stylesheet
 from utils.helpers import (
     sync_settings_theme,
     raise_layer_windows,
@@ -142,7 +142,7 @@ if __name__ == "__main__":
 
     corners = None
     if config.get("screen_corners.enabled"):
-        corners = Corners(config.get("screen_corners.props.radius"))
+        corners = Corners(scaled(config.get("screen_corners.props.radius")))
 
     if IS_WAYLAND:
         # the dock shares the top layer, so each time it maps it lands over these

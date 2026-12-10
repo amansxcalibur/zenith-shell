@@ -3,12 +3,13 @@ from .navigation import KeyBindingsTab, LauncherTab
 from .pill_and_dock import PillDockTab
 from .shapes import ShapesTab
 from .i3 import I3Tab
-from .theme import ThemeTab
 from .system import SystemTab
+from .appearance import AppearanceTab
 from .about import AboutTab, zenith_version
 
 __all__ = [
     "AboutTab",
+    "AppearanceTab",
     "FontVariationsTab",
     "I3Tab",
     "IconVariationsTab",
@@ -17,6 +18,5 @@ __all__ = [
     "PillDockTab",
     "ShapesTab",
     "SystemTab",
-    "ThemeTab",
     "zenith_version",
 ]

@@ -9,7 +9,7 @@ from fabric.widgets.button import Button
 
 import icons
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.helpers import set_enabled
 
 from widgets.gapped_slider import cut_slider_gap
@@ -23,7 +23,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib  # type: ignore
 
-FONT_SAMPLE_SIZE = 78
+FONT_SAMPLE_SIZE = scaled_font(78)
 PREVIEW_SPACING = scaled(8)
 
 
@@ -84,7 +84,9 @@ class IconVariationsTab(BaseWidget):
 
     def _build_ui(self):
         self.icon = VariableIconLabel(
-            icon_text=self.DEMO_ICONS[0].symbol(), font_size=88, v_expand=True
+            icon_text=self.DEMO_ICONS[0].symbol(),
+            font_size=scaled_font(88),
+            v_expand=True,
         )
         labels = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
         self.scales = {}
@@ -110,7 +112,7 @@ class IconVariationsTab(BaseWidget):
         for index, icon in enumerate(self.DEMO_ICONS):
             symbol = icon.symbol()
             button = LayoutBuilder.group_button(
-                VariableIconLabel(icon_text=symbol, font_size=20),
+                VariableIconLabel(icon_text=symbol, font_size=scaled_font(20)),
                 lambda b, symbol=symbol: self._pick_icon(b, symbol),
                 index,
                 len(self.DEMO_ICONS),

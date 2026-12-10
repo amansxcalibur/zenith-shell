@@ -11,6 +11,7 @@ from services.volume_service import AppStream, SoundDevice, VolumeService
 from utils.scale import scaled
 
 from widgets.gapped_slider import cut_slider_gap
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 
 import gi
@@ -20,7 +21,6 @@ from gi.repository import Gtk  # type: ignore
 
 PANEL_WIDTH = scaled(250)  # px
 APP_ICON_SIZE = scaled(24)  # px
-NAME_CHARS = 26
 
 DEVICE_ICONS = {
     "headphones": icons.material.headphones,
@@ -48,16 +48,6 @@ def _set_shown(widget: Gtk.Widget, shown: bool) -> None:
 def _clear(box: Gtk.Container) -> None:
     for child in box.get_children():
         box.remove(child)
-
-
-def _name_label(name: str, **kwargs) -> Label:
-    return Label(
-        name=name,
-        h_align="start",
-        ellipsization="end",
-        max_chars_width=NAME_CHARS,
-        **kwargs,
-    )
 
 
 def _heading(icon, title: str) -> Box:
@@ -99,8 +89,8 @@ class DeviceCard(Box):
             h_align="center",
             h_expand=True,
         )
-        self.device = _name_label("card-device")
-        self.level = _name_label("card-level")
+        self.device = EllipsizingLabel(name="card-device")
+        self.level = EllipsizingLabel(name="card-level")
         self.arrow = VariableIconLabel(
             name="card-arrow", icon_text=icons.material.expand_more.symbol()
         )
@@ -180,7 +170,7 @@ class DeviceCard(Box):
                         name="option-icon",
                         icon_text=DEVICE_ICONS[device.icon].symbol(),
                     ),
-                    _name_label("option-name", label=device.label, h_expand=True),
+                    EllipsizingLabel(name="option-name", label=device.label),
                     check,
                 ],
             ),
@@ -198,8 +188,8 @@ class StatusRow(Box):
         self.icon = VariableIconLabel(
             name="status-icon", icon_text=icons.material.mic.symbol()
         )
-        self.title = _name_label("status-title")
-        self.detail = _name_label("status-detail")
+        self.title = EllipsizingLabel(name="status-title")
+        self.detail = EllipsizingLabel(name="status-detail")
         # given on_more, a round button on the end opens more on what's in
         # use; it's only there while something is
         self.more = None
@@ -250,8 +240,8 @@ class UserRow(Box):
                 h_expand=True,
                 v_align="center",
                 children=[
-                    _name_label("app-name", label=stream.app),
-                    _name_label("user-detail", label=detail),
+                    EllipsizingLabel(name="app-name", label=stream.app),
+                    EllipsizingLabel(name="user-detail", label=detail),
                 ],
             ),
         ]
@@ -263,7 +253,7 @@ class AppCard(Box):
         self.index = stream.index
         self.dragging = False
 
-        self.name = _name_label("app-name")
+        self.name = EllipsizingLabel(name="app-name")
         self.level = Label(name="app-level")
         self.slider = Scale(
             name="app-volume-slider",
@@ -273,7 +263,7 @@ class AppCard(Box):
             digits=2,  # fabric's default of 1 would round drags to 10% steps
             h_expand=True,
         )
-        cut_slider_gap(self.slider, radius=2, gap=3)
+        cut_slider_gap(self.slider, radius=scaled(2), gap=scaled(3))
         self.slider.connect("change-value", self._on_change, service)
         for signal, pressed in (
             ("button-press-event", True),

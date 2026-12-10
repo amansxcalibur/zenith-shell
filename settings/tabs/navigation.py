@@ -17,7 +17,7 @@ from config.bindings import (
     find_keybinding_conflicts,
 )
 
-from utils.scale import scaled, scale_css
+from utils.scale import scaled, scale_css, scaled_font
 from utils.helpers import format_accel_to_keybind
 
 from widgets.variable_font_label import VariableIconLabel
@@ -138,7 +138,7 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
             children=[
                 VariableIconLabel(
                     icon_text=icons.material.keyboard.symbol(),
-                    font_size=17,
+                    font_size=scaled_font(17),
                     h_expand=False,
                 ),
                 Box(
@@ -239,7 +239,9 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
             spacing=scaled(10),
             children=[
                 VariableIconLabel(
-                    icon_text=binding.icon or "\ue11f", font_size=17, h_expand=False
+                    icon_text=binding.icon or "\ue11f",
+                    font_size=scaled_font(17),
+                    h_expand=False,
                 ),
                 Box(
                     orientation="v",
@@ -428,7 +430,9 @@ class LauncherTab(BaseWidget, SectionBuilderMixin):
             spacing=scaled(10),
             children=[
                 VariableIconLabel(
-                    icon_text=binding["icon"] or "\ue11f", font_size=17, h_expand=False
+                    icon_text=binding["icon"] or "\ue11f",
+                    font_size=scaled_font(17),
+                    h_expand=False,
                 ),
                 Label(label=binding["module"], h_expand=True, h_align="start"),
                 Label(label=binding["text"], style_classes="settings-value"),

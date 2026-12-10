@@ -89,7 +89,7 @@ DEFAULTS = {
         "auto_clear": False,
         "clear_after_minutes": 60,
     },
-    "ui": {"scale": 1.0},
+    "ui": {"scale": 1.0, "font_scale": 1.0},
     "top_pill": {"POSITION": {"x": "center", "y": "top"}},
     "bindings": {"mod": "Super", "wm": {}, "modules": {}},
 }

@@ -13,12 +13,10 @@ from gi.repository import GObject, Gtk  # type: ignore
 
 
 def cut_slider_gap(
-    scale: Gtk.Scale, radius: float = 4, gap: float | None = None
+    scale: Gtk.Scale, radius: float = scaled(4), gap: float | None = None
 ) -> None:
     if not glass_mode():
         return
-    radius = scaled(radius)
-    gap = None if gap is None else scaled(gap)
     metrics: dict = {}  # css lookups per state cache
     scale.connect("style-updated", lambda *_: metrics.clear())
     scale.connect("draw", _begin)

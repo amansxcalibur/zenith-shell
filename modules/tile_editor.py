@@ -12,7 +12,7 @@ from config.config import DASHBOARD_TILES
 
 from modules.tile import TILE_WIDTHS, paginate
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 from utils.helpers import set_style_class
 
@@ -383,7 +383,7 @@ class TileChip(Box):
             style_classes=f"tile-edit-icon-{icon_look}",
             v_align="center",
             children=VariableIconLabel(
-                icon_text=icon.symbol(), font_size=20, h_expand=True
+                icon_text=icon.symbol(), font_size=scaled_font(20), h_expand=True
             ),
         )
         icon_slot.set_size_request(ICON_SLOT, ICON_SLOT)
@@ -395,7 +395,7 @@ class TileChip(Box):
                 overlays=VariableIconLabel(
                     style_classes="tile-edit-art-badge",
                     icon_text=icons.material.disc.symbol(),
-                    font_size=12,
+                    font_size=scaled_font(12),
                     h_align="end",
                     v_align="end",
                 ),

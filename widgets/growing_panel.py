@@ -7,7 +7,7 @@ from fabric.widgets.button import Button
 
 from services.animator import Animator, CubicBezierCurves
 
-from utils.scale import scaled
+from utils.scale import fit_chars
 
 from widgets.clipping_box import ClippingBox
 
@@ -55,7 +55,7 @@ class GrowingPanel(Box):
         self._cursor = 0
         self._landing: str | None = None
         self._landing_shift = (0, 0)
-        self._padding = scaled(padding)
+        self._padding = padding
         self._progress = 0.0
 
         self.resting = self._build_resting()
@@ -267,7 +267,7 @@ class GrowingPanel(Box):
 
 
 class ListPanel(GrowingPanel):
-    MAX_CHARS = 18
+    MAX_CHARS = fit_chars(18)
 
     def _build_row(self, on_clicked) -> Button:
         return build_button(

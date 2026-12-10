@@ -14,7 +14,7 @@ from services.animator import Animator
 from utils.scale import scaled
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, Gtk, GObject # type: ignore
+from gi.repository import Gdk, Gtk, GObject  # type: ignore
 
 
 class AnimatedScale(Scale):
@@ -468,8 +468,8 @@ class CircularScale(CircularProgressBar):
 
 
 class AnimatedCircularScale(FabricCircularScale):
-    def __init__(self, size: int, line_width: int = 4, **kwargs):
-        super().__init__(size=scaled(size), line_width=scaled(line_width), **kwargs)
+    def __init__(self, size: int, line_width: int = scaled(4), **kwargs):
+        super().__init__(size=size, line_width=line_width, **kwargs)
         self.animator = (
             Animator(
                 bezier_curve=(0.15, 0.88, 0.68, 0.95),

@@ -26,7 +26,7 @@ from modules.core.bottom.dock.surface import (
     trace_silhouette,
 )
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 
 from widgets.wrap_box import WrapBox
@@ -457,7 +457,9 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                     spacing=scaled(10),
                     h_align="start",
                     children=[
-                        VariableIconLabel(icon_text=position["icon"], font_size=17),
+                        VariableIconLabel(
+                            icon_text=position["icon"], font_size=scaled_font(17)
+                        ),
                         Label(label=position["text"]),
                     ],
                 ),
@@ -502,7 +504,7 @@ class ModulePill(EventBox):
             VariableIconLabel(
                 style_classes="module-drag-icon",
                 icon_text=icons.material.drag_indicator.symbol(),
-                font_size=18,
+                font_size=scaled_font(18),
             )
         ]
         if placed:

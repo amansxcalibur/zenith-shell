@@ -13,7 +13,7 @@ from config.config import config
 
 from services.power_profiles import power_profiles_service
 
-from utils.scale import scaled
+from utils.scale import scaled, fit_chars
 
 
 def build_action_buttons(actions) -> list[Button]:
@@ -205,8 +205,8 @@ class CollapsingBox(Box):
 
 
 class NotificationConfig:
-    MAX_CHARS_PER_LINE = 27
-    MAX_CHARS_PER_COLLAPSED_LINE = 38
+    MAX_CHARS_PER_LINE = fit_chars(27)
+    MAX_CHARS_PER_COLLAPSED_LINE = fit_chars(38)
     LINE_LIMIT = 3
     EXPANDED_LINE_LIMIT = 20
     IMAGE_SIZE = scaled(48)

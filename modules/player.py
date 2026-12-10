@@ -21,13 +21,14 @@ from services.volume_service import VolumeService
 from services.theme import ThemeMode, ThemeService
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
-from utils.scale import scaled, scale_css
+from utils.scale import scaled, fit_chars, scale_css
 from utils.colors import get_css_variable, hex_to_rgb01
 from utils.helpers import format_accel_to_keybind
 
 from widgets.overrides import Svg
 from widgets.animated_scale import AnimatedScale
 from widgets.gapped_slider import cut_slider_gap
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.popup_window import PopSlot, FlyingOverlay
 from widgets.variable_font_label import VariableIconLabel
 
@@ -121,7 +122,7 @@ class PlayerSource(Button):
         self.toggle = False
         self.quick_settings_slot = None  # stamped in by PopSlot
 
-        MAX_AUDIO_DEVICE_NAME_CHARS = 14
+        MAX_AUDIO_DEVICE_NAME_CHARS = fit_chars(14)
 
         self.player_icon = Svg(
             name=self._player.props.player_name,
@@ -170,7 +171,7 @@ class PlayerSource(Button):
             label="song",
             justification="left",
             line_wrap="word-char",
-            max_chars_width=20,
+            max_chars_width=fit_chars(20),
             h_align="fill",
         )
         self.song.set_xalign(0)
@@ -180,7 +181,7 @@ class PlayerSource(Button):
             label="artist",
             justification="left",
             line_wrap="word-char",
-            max_chars_width=20,
+            max_chars_width=fit_chars(20),
             h_align="fill",
         )
         self.artist.set_xalign(0)
@@ -381,8 +382,6 @@ class Player(Box):
 
         self._flying_overlay = FlyingOverlay.get_shared()
 
-        MAX_SONG_CHARS = 23
-        MAX_ARTIST_CHARS = 27
         self.duration = 0.0
         self._palette = None  # the current artwork's colors in the current mode
         self._background_image = None
@@ -409,23 +408,8 @@ class Player(Box):
             service=player_service, volume_service=self._volume_service
         )
 
-        self.song = Label(
-            name="song",
-            label="song",
-            justification="left",
-            h_align="start",
-            ellipsization="end",
-            max_chars_width=MAX_SONG_CHARS,
-        )
-
-        self.artist = Label(
-            name="artist",
-            label="artist",
-            justification="left",
-            h_align="start",
-            ellipsization="end",
-            max_chars_width=MAX_ARTIST_CHARS,
-        )
+        self.song = EllipsizingLabel(name="song", label="song")
+        self.artist = EllipsizingLabel(name="artist", label="artist")
 
         self.music = Box(
             name="music",

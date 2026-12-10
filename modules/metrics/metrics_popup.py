@@ -12,12 +12,13 @@ import icons
 from services.metrics import IoRates, MetricsProvider
 from services.power_profiles import power_profiles_service
 
-from utils.scale import scaled
+from utils.scale import scaled, fit_chars, scaled_font
 from utils.colors import is_glass_shown
 
 from widgets.page_tabs import PageTabs
 from widgets.clipping_box import ClippingBox
 from widgets.gapped_slider import cut_slider_gap
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 from widgets.graphs import (
     AnimatedBarGraph,
@@ -148,14 +149,7 @@ class Metrics(Box):
             style_classes="metrics-sub-text",
             tooltip_text=f"{cores} cores, {threads} threads",
         )
-        self.cpu_name_label = Label(
-            label="--",
-            style_classes="roboto",
-            ellipsization="end",
-            max_chars_width=20,
-            h_expand=True,
-        )
-        self.cpu_name_label.set_xalign(0)
+        self.cpu_name_label = EllipsizingLabel(label="--", style_classes="roboto")
         self.cpu_name_label.set_tooltip_text(self.service.cpu_brand)
 
         self.temp_shape = LevelShape(
@@ -165,9 +159,7 @@ class Metrics(Box):
         self.temp_shape.set_hexpand(False)
         self.temp_shape.set_vexpand(False)
         self.temp_label, self.temp_unit_label = self._make_tile_value("°C")
-        self.temp_icon = VariableIconLabel(
-            icon_text=icons.material.device_thermostat.symbol(), font_size=14
-        )
+        self.temp_icon = self._make_tile_icon(icons.material.device_thermostat)
         self.temp_state_label = Label(
             label="--", style_classes="metrics-stat-name", h_align="start"
         )
@@ -177,11 +169,9 @@ class Metrics(Box):
             label="",
             style_classes="metrics-graph-detail",
             ellipsization="end",
-            max_chars_width=13,
+            max_chars_width=fit_chars(13),
         )
-        self.mem_panel_icon = VariableIconLabel(
-            icon_text=icons.material.memory.symbol(), font_size=14
-        )
+        self.mem_panel_icon = self._make_tile_icon(icons.material.memory)
 
         self.mem_bar = SegmentedBar()
         self.mem_used_label = Label(label="--", style_classes="metrics-legend")
@@ -202,6 +192,10 @@ class Metrics(Box):
         )
 
     # heavy number, light unit, sharing a baseline
+    @staticmethod
+    def _make_tile_icon(icon) -> VariableIconLabel:
+        return VariableIconLabel(icon_text=icon.symbol(), font_size=scaled_font(14))
+
     @staticmethod
     def _make_tile_value(unit: str = "") -> tuple[VariableFontLabel, VariableFontLabel]:
         number, unit_label = (
@@ -254,7 +248,7 @@ class Metrics(Box):
             value=HISTORY_DEF,
             tooltip_text="Seconds of history shown in the memory and network graphs",
         )
-        cut_slider_gap(slider, radius=5)
+        cut_slider_gap(slider, radius=scaled(5))
         value_label = Label(
             label=f"{HISTORY_DEF}s", style_classes="metrics-graph-value"
         )
@@ -269,9 +263,7 @@ class Metrics(Box):
         return Box(
             spacing=scaled(8),
             children=[
-                VariableIconLabel(
-                    icon_text=icons.material.history.symbol(), font_size=14
-                ),
+                self._make_tile_icon(icons.material.history),
                 slider,
                 value_label,
             ],
@@ -285,7 +277,10 @@ class Metrics(Box):
     def _make_stat(icon, label: Label, **kwargs) -> Box:
         return Box(
             spacing=scaled(3),
-            children=[VariableIconLabel(icon_text=icon, font_size=13), label],
+            children=[
+                VariableIconLabel(icon_text=icon, font_size=scaled_font(13)),
+                label,
+            ],
             **kwargs,
         )
 
@@ -405,16 +400,12 @@ class Metrics(Box):
                 ("memory", self.mem_panel_icon, "Memory"),
                 (
                     "network",
-                    VariableIconLabel(
-                        icon_text=icons.material.lan.symbol(), font_size=14
-                    ),
+                    self._make_tile_icon(icons.material.lan),
                     "Network",
                 ),
                 (
                     "details",
-                    VariableIconLabel(
-                        icon_text=icons.material.monitoring.symbol(), font_size=14
-                    ),
+                    self._make_tile_icon(icons.material.monitoring),
                     "Details",
                 ),
             ],
@@ -521,7 +512,7 @@ class Metrics(Box):
             self.temp_state_label,
         )
         uptime_tile = self._make_big_tile(
-            VariableIconLabel(icon_text=icons.material.schedule.symbol(), font_size=14),
+            self._make_tile_icon(icons.material.schedule),
             "Uptime",
             [label for part in self.uptime_parts for label in part],
             self.boot_label,

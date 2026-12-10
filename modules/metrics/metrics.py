@@ -8,6 +8,8 @@ import icons
 
 from services.metrics import MetricsProvider, is_battery_low
 
+from utils.scale import scaled
+
 from widgets.popup_window import SharedPopupWindow
 from widgets.variable_font_label import VariableIconLabel
 from widgets.gapped_circular_progress_bar import GappedCircularProgressBar
@@ -33,7 +35,7 @@ class MetricItem(Box):
             name="metrics-circle",
             value=0,
             size=bar_size,
-            line_width=2,
+            line_width=scaled(2),
             start_angle=-90,
             end_angle=270,
             style_classes=style_class,
@@ -50,7 +52,7 @@ class MetricItem(Box):
 
 
 class MetricsSmall(Button):
-    BAR_SIZE = 34
+    BAR_SIZE = scaled(34)
 
     def __init__(self, vertical: bool = False, **kwargs):
         super().__init__(name="metrics-small", **kwargs)
@@ -88,7 +90,7 @@ class MetricsSmall(Button):
 
 
 class Battery(Button):
-    BAR_SIZE = 34
+    BAR_SIZE = scaled(34)
 
     def __init__(self, vertical: bool = False, **kwargs):
         super().__init__(name="bat-small", **kwargs)
@@ -112,7 +114,7 @@ class Battery(Button):
             name="metrics-circle",
             value=0,
             size=self.BAR_SIZE,
-            line_width=2,
+            line_width=scaled(2),
             start_angle=-90,
             end_angle=270,
             child=self.bat_icon,

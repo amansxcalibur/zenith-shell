@@ -29,6 +29,7 @@ from utils.cursor import add_hover_cursor
 from utils.helpers import format_accel_to_keybind
 
 from widgets.clipping_box import ClippingBox
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 from widgets.tile_menu import (
     MIN_BUSY_MS,
@@ -52,7 +53,6 @@ class UIConstants:
     MAX_SSID_DISPLAY_LENGTH = 8
     DIALOG_DEFAULT_WIDTH = scaled(350)
     UPDATE_DIALOG_WIDTH = scaled(350)
-    MAX_ROW_LABEL_CHARS = 26
     FAILURE_DISPLAY_MS = 6000
 
 
@@ -379,13 +379,7 @@ class WifiButton(EventBox):
             h_expand=True,
             v_align="center",
             children=[
-                Label(
-                    name="ap-label",
-                    label=self.ssid,
-                    h_align="start",
-                    max_chars_width=UIConstants.MAX_ROW_LABEL_CHARS,
-                    ellipsization="end",
-                ),
+                EllipsizingLabel(name="ap-label", label=self.ssid),
                 self.status_label,
             ],
         )
@@ -653,13 +647,7 @@ class EthernetButton(EventBox):
             h_expand=True,
             v_align="center",
             children=[
-                Label(
-                    name="ap-label",
-                    label=self.name,
-                    h_align="start",
-                    max_chars_width=UIConstants.MAX_ROW_LABEL_CHARS,
-                    ellipsization="end",
-                ),
+                EllipsizingLabel(name="ap-label", label=self.name),
                 self.status_label,
             ],
         )

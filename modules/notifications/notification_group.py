@@ -27,7 +27,7 @@ from services.animator import CubicBezierCurves
 from services.notification_service import Notification
 
 from utils.helpers import toggle_class
-from utils.scale import scaled, scale_css
+from utils.scale import FONT_SCALE, scaled, fit_chars, scale_css
 from utils.icon_resolver import IconResolver
 from utils.notification_text import get_body_text
 
@@ -166,7 +166,7 @@ def _resolve_app_icon(notification: Notification, size: int) -> Gtk.Widget:
     fallback = VariableIconLabel(
         name="notification-icon",
         icon_text=icons.material.blur.symbol(),
-        style=f"margin: 0px; font-size: {int(size * 0.8)}px",
+        style=f"margin: 0px; font-size: {int(size * 0.8 * FONT_SCALE)}px",
         v_align="center",
     )
     fallback.show()
@@ -683,7 +683,7 @@ class NotificationGroup(AnimatedClippingBox):
                             style_classes=["notif-group-app-name"],
                             h_align="start",
                             ellipsization="end",
-                            max_chars_width=20,
+                            max_chars_width=fit_chars(20),
                         ),
                         self.time_revealer,
                     ],

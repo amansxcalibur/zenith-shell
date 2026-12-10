@@ -12,6 +12,14 @@
   background-color: var(--outline);
 }
 
+/* its dots on the empty part of the track */
+#slider-mui.step-slider {
+  color: var(--primary);
+}
+.light #slider-mui.step-slider {
+  color: var(--on-primary);
+}
+
 #slider-mui slider {
   margin: -20px 0px -20px 12px;
   background-color: var(--primary);

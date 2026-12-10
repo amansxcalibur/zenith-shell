@@ -1,3 +1,5 @@
+from utils.scale import scaled
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -11,7 +13,7 @@ class WrapBox(Gtk.Container):
     Rows do NOT align columns vertically (unlike Gtk.FlowBox).
     """
 
-    def __init__(self, spacing=6):
+    def __init__(self, spacing: int = scaled(6)):
         super().__init__()
         self._children = []
         self._spacing = spacing

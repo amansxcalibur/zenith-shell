@@ -24,13 +24,15 @@ from config.info import DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
 from services.animator import CubicBezierCurves
 
 from utils.images import run_image_job
-from utils.scale import scaled, scale_css
+from utils.scale import scaled, fit_chars, scale_css
 from utils.file_chooser import fit_to_monitor
 from utils.colors import bind_theme, is_glass_shown
 from utils.text_view import add_undo, keep_cursor_visible
 
+from widgets.icon_slot import IconSlot
 from widgets.graphs import rounded_rect
 from widgets.glass_well import glass_file_chooser
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 from widgets.clipping_box import ClippingBox, AnimatedClippingBox
 
@@ -159,11 +161,11 @@ class AgendaItem(Gtk.ListBoxRow):
             h_align="fill",
             h_expand=True,
             line_wrap="word-char",
-            max_chars_width=40,
+            max_chars_width=fit_chars(40),
         )
         self.label.set_xalign(0.0)
         self.clipping_wrapper = AnimatedClippingBox(
-            max_height=scaled(22),
+            max_height=0,  # one line, once the font is known
             h_expand=True,
             contracting_bezier_curve=CubicBezierCurves.EMPHASIS,
             expanding_bezier_curve=CubicBezierCurves.EMPHASIS,
@@ -172,11 +174,23 @@ class AgendaItem(Gtk.ListBoxRow):
 
         self.check = CheckButton(name="agenda-check", v_align="start")
         self.check.connect("toggled", self._on_toggle)
+        self.label.connect("style-updated", self._fit_to_first_line)
 
         self.display_box = Box(
             name="display-box",
             spacing=scaled(10),
             children=[self.check, self.clipping_wrapper],
+        )
+
+    def _fit_to_first_line(self, *_):
+        line = self.label.get_layout().get_line_readonly(0)
+        self._line_height = line.get_pixel_extents()[1].height
+        if not self.clipping_wrapper.is_revealed:
+            self.clipping_wrapper.set_max_height(self._line_height)
+        # centered on the checkbox
+        _, check_height = self.check.get_preferred_height()
+        self.clipping_wrapper.set_margin_top(
+            max(0, (check_height - self._line_height) // 2)
         )
 
     def _build_editor(self):
@@ -305,25 +319,24 @@ class AgendaItem(Gtk.ListBoxRow):
         self.add(self.revealer)
 
     def _build_drag_page(self) -> Box:
-        self.drag_label = Label(
-            label=self._mini_text(),
-            h_align="start",
-            h_expand=True,
-            ellipsization="end",
-            max_chars_width=40,
-        )
+        self.drag_label = EllipsizingLabel(label=self._mini_text())
         # ellipsizing alone still renders every "\n" line; force one line
         self.drag_label.set_single_line_mode(True)
+        drag_icon = IconSlot(
+            children=VariableIconLabel(
+                style_classes="agenda-icon",
+                icon_text=icons.material.drag_indicator.symbol(),
+                h_expand=True,
+            )
+        )
+        # same size as the checkbox, so rows don't jump when re-arranging
+        slot = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.BOTH)
+        slot.add_widget(self.check)
+        slot.add_widget(drag_icon)
         return Box(
             name="display-box",
             spacing=scaled(10),
-            children=[
-                VariableIconLabel(
-                    style_classes="agenda-icon",
-                    icon_text=icons.material.drag_indicator.symbol(),
-                ),
-                self.drag_label,
-            ],
+            children=[drag_icon, self.drag_label],
         )
 
     def _mini_text(self) -> str:
@@ -425,7 +438,7 @@ class AgendaItem(Gtk.ListBoxRow):
 
     def _on_click(self, _source, event):
         if event.button == 1:
-            self.clipping_wrapper.toggle(22)
+            self.clipping_wrapper.toggle(self._line_height)
             self.queue_resize()
             return True
         return False

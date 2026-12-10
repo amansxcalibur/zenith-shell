@@ -10,6 +10,9 @@ from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
 from config.config import config
+
+from utils.scale import scaled
+
 from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel
 from widgets.animated_scale import AnimatedScale, AnimatedCircularScale
@@ -124,8 +127,8 @@ class BrightnessSmall(Box):
         )
         self.progress_bar = AnimatedCircularScale(
             name="button-brightness",
-            size=28,
-            line_width=2,
+            size=scaled(28),
+            line_width=scaled(2),
             start_angle=-90,
             end_angle=270,
             child=self.brightness_label,

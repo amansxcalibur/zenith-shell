@@ -36,7 +36,7 @@ from utils.colors import bind_theme
 from utils.helpers import hash_file
 from utils.memory import release_free_memory
 from utils.file_chooser import fit_to_monitor
-from utils.scale import UI_SCALE, scaled, scale_css
+from utils.scale import UI_SCALE, scaled, fit_chars, scale_css
 from utils.images import run_image_job, run_image_jobs
 from utils.lock import (
     generate_lockscreen_image,
@@ -415,7 +415,7 @@ class WallpaperSelector(Box):
         self.wall_dir_path_label = Label(
             style=scale_css("color: var(--foreground); font-size: 14px"),
             ellipsization="middle",
-            max_chars_width=35,
+            max_chars_width=fit_chars(35),
             h_align="start",
         )
         self.launcher_options_revealer = Revealer(

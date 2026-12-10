@@ -7,7 +7,7 @@ from fabric.widgets.button import Button
 
 import icons
 
-from utils.scale import scaled
+from utils.scale import scaled, fit_chars, scaled_font
 from utils.geocoding import search_places
 
 from widgets.tile_menu import TileMenuLoader
@@ -30,8 +30,8 @@ def get_location_key(location: dict) -> str:
 
 
 class LocationPanel(ListPanel):
-    MAX_CHARS = 36
-    PADDING = 5
+    MAX_CHARS = fit_chars(36)
+    PADDING = scaled(5)
 
     def __init__(self, location: dict, **kwargs):
         super().__init__(name="location-panel", padding=self.PADDING, **kwargs)
@@ -68,7 +68,8 @@ class LocationPanel(ListPanel):
                     # gtk3 hides the placeholder on focus
                     children=[
                         VariableIconLabel(
-                            icon_text=icons.material.search.symbol(), font_size=16
+                            icon_text=icons.material.search.symbol(),
+                            font_size=scaled_font(16),
                         ),
                         self.entry,
                     ],

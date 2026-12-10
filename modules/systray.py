@@ -7,11 +7,12 @@ from fabric.widgets.overlay import Overlay
 from fabric.utils.helpers import exec_shell_command_async
 
 from modules.notifications.notification import NotificationNotifier
+from widgets.icon_slot import IconSlot
 from widgets.clipping_box import ClippingBox
 from widgets.glass_well import cut_out_of_well
 from widgets.variable_font_label import VariableIconLabel
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 from utils.colors import bind_theme
 import icons
@@ -46,12 +47,13 @@ class NotificationIndicator(Box):
             "notify::has-urgent-unread", self._on_unread_notification_prop_change
         )
 
+        bell = VariableIconLabel(
+            name="systray-notif-icon",
+            font_size=scaled_font(18),
+            icon_text=icons.material.notifications.symbol(),
+        )
         self.overlay = Overlay(
-            child=VariableIconLabel(
-                name="systray-notif-icon",
-                font_size=18,
-                icon_text=icons.material.notifications.symbol(),
-            ),
+            child=bell if vertical else IconSlot(children=bell),
             overlays=self.overlayed_widget,
             h_align="center" if vertical else None,
         )
@@ -78,13 +80,13 @@ class NotificationIndicator(Box):
 
 
 class SystemTray(Box):
-    def __init__(self, pixel_size: int = 20, vertical: bool = False, **kwargs) -> None:
+    def __init__(self, pixel_size: int = scaled(20), vertical: bool = False, **kwargs) -> None:
         super().__init__(
             name="systray",
             orientation=("v" if vertical else "h"),
             **kwargs,
         )
-        self.pixel_size = scaled(pixel_size)
+        self.pixel_size = pixel_size
         self._path_themes: dict[str, Gtk.IconTheme] = {}
         self._menu_accels = Gtk.AccelGroup()
         self.watcher = Gray.Watcher()

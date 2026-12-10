@@ -1,18 +1,22 @@
+from collections.abc import Callable, Sequence
+
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 from fabric.widgets.button import Button
 
 from config.info import IS_WAYLAND
 
-from utils.scale import scaled
+from utils.scale import UI_SCALE, FONT_SCALE, scaled
 from utils.cursor import add_hover_cursor
 from utils.helpers import get_screen_resolution_gdk
 
+from widgets.step_slider import StepSlider
 from widgets.glass_preview import GlassPreview
 
 from wm import get_wm
 
 from ..state import state
+from ..scale_preview import ScalePreview
 from ..base import BaseWidget, LayoutBuilder
 
 import gi
@@ -22,6 +26,7 @@ from gi.repository import Gtk  # type: ignore
 
 
 UI_SCALES = (0.85, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0)
+FONT_SCALES = (0.8, 0.9, 1.0, 1.1)
 MIN_SCREEN_SIDE = 720  # px at 100%, the wallpaper picker needs it
 
 
@@ -37,22 +42,25 @@ def get_surface_hint(is_glass: bool) -> str:
     return "The dock, pills and popups are solid panels in your theme colors"
 
 
-def get_fitting_scales(saved: float) -> list[float]:
+def get_fitting_scales() -> list[float]:
     side = min(get_screen_resolution_gdk())
     return [
-        scale
-        for scale in UI_SCALES
-        if scale <= 1 or scale == saved or side / scale >= MIN_SCREEN_SIDE
+        scale for scale in UI_SCALES if scale <= 1 or side / scale >= MIN_SCREEN_SIDE
     ]
 
 
-class ThemeTab(BaseWidget):
+class AppearanceTab(BaseWidget):
     def _build_ui(self):
+        is_glass = can_wm_blur() and bool(state.get(["theme", "glass"]))
         self.surface_cards: dict[bool, Button] = {}
+        self.scale_preview = ScalePreview(is_glass)
+        # the preview is as wide as the surface cards
+        self.pictures = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
+        self.pictures.add_widget(self.scale_preview)
         self.container = Box(orientation="v", spacing=scaled(25))
         self.container.add(self._create_surface_picker())
-        self.container.add(self._create_scale_picker())
-        self._mark_selected(can_wm_blur() and bool(state.get(["theme", "glass"])))
+        self.container.add(self._create_scale_section())
+        self._mark_selected(is_glass)
 
     def _create_surface_picker(self) -> Box:
         self.surface_hint = LayoutBuilder.hint()
@@ -67,6 +75,7 @@ class ThemeTab(BaseWidget):
             ],
         )
         cards.set_homogeneous(True)
+        self.pictures.add_widget(cards)
 
         heading = LayoutBuilder.section("Surfaces", self.surface_hint)
         heading.set_hexpand(True)
@@ -95,36 +104,64 @@ class ThemeTab(BaseWidget):
 
     def _on_surface_picked(self, is_glass: bool):
         self._mark_selected(is_glass)
+        self.scale_preview.set_glass(is_glass)
         state.update(["theme", "glass"], is_glass)
 
-    def _create_scale_picker(self) -> Gtk.Widget:
-        saved = state.get(["ui", "scale"])
-        group = Box(spacing=scaled(4), h_align="start")
-        scales = get_fitting_scales(saved)
-        for index, scale in enumerate(scales):
-            button = LayoutBuilder.group_button(
-                Label(label=f"{scale:.0%}"),
-                lambda button, scale=scale: self._on_scale_picked(button, scale),
-                index,
-                len(scales),
-            )
-            if scale == saved:
-                button.add_style_class("active")
-            group.add(button)
-        return LayoutBuilder.section(
-            "UI scale",
-            [
-                LayoutBuilder.hint(
-                    "Makes the whole shell smaller or bigger, this window included"
-                ),
-                group,
-            ],
+    def _create_scale_section(self) -> Box:
+        preview = self.scale_preview
+        sliders = [
+            self._create_scale_slider(
+                "Interface",
+                "scale",
+                UI_SCALE,
+                get_fitting_scales(),
+                preview.set_ui_scale,
+            ),
+            self._create_scale_slider(
+                "Text and icons",
+                "font_scale",
+                FONT_SCALE,
+                FONT_SCALES,
+                preview.set_font_scale,
+            ),
+        ]
+        rows = LayoutBuilder.settings_list(
+            sliders,
+            lambda slider: Box(
+                style_classes=["settings-item", "settings-row"], children=slider
+            ),
         )
+        controls = LayoutBuilder.section(
+            "Scale",
+            Box(
+                orientation="v",
+                spacing=scaled(12),
+                children=[LayoutBuilder.hint("Save and restart to apply"), rows],
+            ),
+        )
+        controls.set_hexpand(True)
+        return Box(spacing=scaled(20), children=[controls, preview])
 
-    @staticmethod
-    def _on_scale_picked(button: Button, scale: float):
-        LayoutBuilder.set_active(button)
-        state.update(["ui", "scale"], scale)
+    def _create_scale_slider(
+        self,
+        title: str,
+        key: str,
+        current: float,
+        scales: Sequence[float],
+        show_in_preview: Callable[[float], None],
+    ) -> StepSlider:
+        def on_picked(scale: float):
+            state.update(["ui", key], scale)
+            show_in_preview(scale)
+
+        return StepSlider(
+            title,
+            sorted({*scales, current}),
+            current,
+            on_picked,
+            default=1.0,
+            format_value="{:.0%}".format,
+        )
 
     def _mark_selected(self, is_glass: bool):
         self.surface_hint.set_label(get_surface_hint(is_glass))

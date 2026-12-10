@@ -10,10 +10,16 @@ from gi.repository import Gdk  # type: ignore
 
 
 class GappedCircularProgressBar(CircularProgressBar):
-    def __init__(self, size: int, line_width: int = 4, gap: float = 3.0, **kwargs):
+    def __init__(
+        self,
+        size: int,
+        line_width: int = scaled(4),
+        gap: float = scaled(3),
+        **kwargs,
+    ):
         kwargs.setdefault("line_style", "round")
-        super().__init__(size=scaled(size), line_width=scaled(line_width), **kwargs)
-        self._gap = scaled(gap)
+        super().__init__(size=size, line_width=line_width, **kwargs)
+        self._gap = gap
 
     @property
     def gap(self) -> float:

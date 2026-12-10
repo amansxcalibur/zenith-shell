@@ -3,6 +3,8 @@ from expressive_shapes.shapes import *
 
 from fabric.widgets.box import Box
 
+from utils.scale import scaled
+
 from widgets.elastic.rotate_box import RotateBox
 from widgets.shapes.expressive.morphing_shapes import AnimateShapeMorph
 
@@ -12,7 +14,7 @@ class MaterialExpressiveLoader(Box):
     def is_running(self) -> bool:
         return self._is_running
 
-    def __init__(self, size: int = 150, **kwargs):
+    def __init__(self, size: int = scaled(150), **kwargs):
         self.loader_size = size
         self.inner_size = int(size / math.sqrt(2))
 

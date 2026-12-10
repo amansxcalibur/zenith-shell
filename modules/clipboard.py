@@ -10,6 +10,7 @@ from fabric.widgets.eventbox import EventBox
 from fabric.widgets.scrolledwindow import ScrolledWindow
 
 from widgets.clipping_box import ClippingBox
+from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 from services.clipboard_service import ClipboardService, ClipEntry
 
@@ -431,15 +432,10 @@ class ClipboardHistory(Box):
         elif entry.is_files:
             images = self._images_of(entry)
             paths = entry.paths
-            names = Label(
+            names = EllipsizingLabel(
                 name="app-label",
                 label=", ".join(os.path.basename(p.rstrip("/")) or p for p in paths),
-                ellipsization="end",
-                h_align="fill",
-                h_expand=True,
-                max_chars_width=1,
             )
-            names.set_xalign(0)
             icon = (
                 icons.material.folder_material
                 if len(paths) == 1 and os.path.isdir(paths[0])
@@ -470,14 +466,7 @@ class ClipboardHistory(Box):
             desc = f"{len(entry.text)} chars" + (
                 f" · {lines} lines" if lines > 1 else ""
             )
-            preview = Label(
-                name="app-label",
-                label=title,
-                ellipsization="end",
-                h_align="fill",
-                max_chars_width=1,  # fill the row, don't widen it
-            )
-            preview.set_xalign(0)
+            preview = EllipsizingLabel(name="app-label", label=title)
 
         # ellipsized so long paths can't widen the fixed-size page
         desc_label = Label(

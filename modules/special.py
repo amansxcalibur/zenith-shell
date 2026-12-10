@@ -17,7 +17,7 @@ from widgets.popup_window.shared_popup_window import SharedPopupWindow
 from widgets.variable_font_label import Font, VariableFontLabel, VariableIconLabel
 from services.animator import Animator
 
-from utils.scale import scaled
+from utils.scale import scaled, scaled_font
 from utils.helpers import restart_shell
 
 import gi
@@ -229,7 +229,7 @@ class ActionButton(EventBox):
                                 text=info["label"],
                                 style_classes="action-menu-label",
                                 font_family=Font.GOOGLE_SANS_FLEX,
-                                font_size=15,
+                                font_size=scaled_font(15),
                             ),
                         ],
                     ),

@@ -24,11 +24,12 @@ from config.config import config
 
 from services.theme import ThemeMode, ThemeService
 
-from utils.scale import scaled
+from utils.scale import scaled, fit_chars
 from utils.cursor import add_hover_cursor
 from utils.colors import get_css_variable, hex_to_rgb01
 
 from widgets.overrides import Svg
+from widgets.icon_slot import IconSlot
 from widgets.loader import MaterialExpressiveLoader
 from widgets.popup_window import SharedPopupWindow
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
@@ -276,8 +277,12 @@ class WeatherMini(EventBox):
 
         self.refresh_btn = Button(
             name="weather-mini",
-            child=VariableIconLabel(
-                name="weather-refresh-label", icon_text=icons.material.refresh.symbol()
+            child=IconSlot(
+                h_align="center",
+                children=VariableIconLabel(
+                    name="weather-refresh-label",
+                    icon_text=icons.material.refresh.symbol(),
+                ),
             ),
             on_clicked=self.service._fetch_weather,
         )
@@ -294,9 +299,7 @@ class WeatherMini(EventBox):
             children=[self.weather_box, self.refresh_btn],
         )
 
-        self.children = Box(
-            orientation="v" if vertical else "h", children=self.stack
-        )
+        self.children = Box(orientation="v" if vertical else "h", children=self.stack)
 
         self.connect("enter-notify-event", self._on_hover, True)
         self.connect("leave-notify-event", self._on_hover, False)
@@ -408,7 +411,7 @@ class WeatherCard(Box):
             h_align="end",
             label=self.current_data.description,
             line_wrap="word-char",
-            max_chars_width=15,
+            max_chars_width=fit_chars(15),
         )
 
         self.main_tile = Box(
@@ -439,13 +442,15 @@ class WeatherCard(Box):
                             orientation="v",
                             children=[
                                 self._create_metric_row(
-                                    self.humidity_label, icons.material.humidity.symbol()
+                                    self.humidity_label,
+                                    icons.material.humidity.symbol(),
                                 ),
                                 self._create_metric_row(
                                     self.wind_label, icons.material.wind.symbol()
                                 ),
                                 self._create_metric_row(
-                                    self.pressure_label, icons.material.pressure.symbol()
+                                    self.pressure_label,
+                                    icons.material.pressure.symbol(),
                                 ),
                             ],
                         ),
@@ -506,7 +511,7 @@ class WeatherCard(Box):
 
     def update_weather(self, source, data):
         self.current_data = data
-        
+
         self.temperature_label.set_label(data.temp)
         self.location.set_label(data.location)
         self._update_emoji()
@@ -530,7 +535,7 @@ class WeatherCard(Box):
 
 
 class WeatherPill(Gtk.DrawingArea):
-    def __init__(self, size: tuple[int, int] = (-1, 160), dark: bool = False):
+    def __init__(self, size: tuple[int, int] = (-1, scaled(160)), dark: bool = False):
         super().__init__()
         self.set_size_request(size[0], size[1])
         self.connect("draw", self.on_draw)

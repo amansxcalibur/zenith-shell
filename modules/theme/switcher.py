@@ -145,9 +145,9 @@ class ThemeSwitcher(Box):
         self._pull_theme()
 
         self.mode_button = ModeButton(self._mode, v_align="end")
-        self.source_panel = ListPanel(name="source-panel", padding=9)
-        self.variant_panel = ListPanel(name="variant-panel", padding=5)
-        self.accent_panel = AccentPanel(name="accent-panel", padding=11)
+        self.source_panel = ListPanel(name="source-panel", padding=scaled(9))
+        self.variant_panel = ListPanel(name="variant-panel", padding=scaled(5))
+        self.accent_panel = AccentPanel(name="accent-panel", padding=scaled(11))
         self._panels = (self.source_panel, self.variant_panel, self.accent_panel)
 
         self._accent_revealer = self._build_revealer(self.accent_panel)

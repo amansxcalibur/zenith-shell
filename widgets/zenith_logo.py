@@ -10,6 +10,8 @@ from gi.repository import Gtk, Gdk, Rsvg  # type: ignore
 
 from config.info import ROOT_DIR
 
+from utils.scale import scaled
+
 LOGO_PATH = ROOT_DIR / "svg" / "zenith-logo.svg"
 TRANSPARENT = "rgba(0,0,0,0)"
 
@@ -32,7 +34,7 @@ def _themed_handle(background: str, foreground: str) -> Rsvg.Handle:
 
 
 class ZenithLogo(Gtk.DrawingArea):
-    def __init__(self, size: int = 128, **kwargs):
+    def __init__(self, size: int = scaled(128), **kwargs):
         super().__init__(name="zenith-logo", **kwargs)
         self.set_size_request(size, size)
         self.connect("style-updated", lambda *_: self.queue_draw())
