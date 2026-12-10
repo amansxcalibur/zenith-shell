@@ -11,6 +11,7 @@ from config import namespaces
 from config.config import config
 from config.info import IS_WAYLAND
 
+from modules.core.pill_transition import get_pill_transition
 from modules.notifications.notification import NotificationManager
 
 from services.game_mode import GameModeService
@@ -126,9 +127,9 @@ class TopPill(Window, Service):
         self.stack = ElasticStack(
             name="top-pill-stack",
             transition_type="crossfade",
-            transition_duration=250,
             interpolate_size=True,
             bounce=not GameModeService().is_enabled,
+            **get_pill_transition(),
             children=[
                 self.pill_compact,
                 self.notification,

@@ -7,7 +7,7 @@ from fabric.core.service import Service, Signal
 
 from config import namespaces
 from config.info import USERNAME, HOSTNAME, IS_WAYLAND
-from config.config import config, PILL_TRANSITION_MS_RANGE
+from config.config import config
 
 from modules.dashboard import Dashboard
 from modules.power_menu import PowerMenu
@@ -16,6 +16,7 @@ from modules.controls import ControlsManager
 from modules.clipboard import ClipboardHistory
 from modules.wallpaper import WallpaperSelector
 from modules.launcher import AppLauncher, AppCommands
+from modules.core.pill_transition import get_pill_transition
 from modules.core.bottom.dock.surface import EDGE, borders_shown
 from modules.core.bottom.dock.placement import (
     DOCK_EDGE_BAND,
@@ -56,10 +57,6 @@ else:
 
 if TYPE_CHECKING:
     from .dock.bar import DockBar
-
-DEFAULT_TRANSITION_MS = 150
-SPRING_BACK_PER_TRANSITION = 350 / DEFAULT_TRANSITION_MS
-MAX_OVERSHOOT = 0.20
 
 
 class Pill(Window, Service):
@@ -155,15 +152,12 @@ class Pill(Window, Service):
             style=f"min-height:{self.LIFTED_HEIGHT if self._seated_in_dock else 0}px;"
         )
 
-        transition_ms = get_transition_ms(pill_config)
         self.stack = ElasticStack(
             name="pill-stack",
             transition_type="crossfade",
-            transition_duration=transition_ms,
             interpolate_size=True,
             bounce=self._animations_enabled,
-            bounce_duration=transition_ms * SPRING_BACK_PER_TRANSITION / 1000,
-            overshoot=get_overshoot(transition_ms),
+            **get_pill_transition(),
             children=[
                 self.pill_compact,
                 self.launcher,
@@ -521,14 +515,3 @@ class Pill(Window, Service):
     def on_delete_event(self, *_):
         # don't close me :(
         return keep_window(self)
-
-
-def get_transition_ms(pill_config) -> int:
-    low, high = PILL_TRANSITION_MS_RANGE
-    return max(low, min(high, int(pill_config.get("TRANSITION_MS"))))
-
-
-def get_overshoot(transition_ms: int) -> float:
-    # bounciest at the default, calmer the further you go either way
-    ratio = transition_ms / DEFAULT_TRANSITION_MS
-    return MAX_OVERSHOOT * min(ratio, 1 / ratio)
