@@ -8,6 +8,10 @@
 #tile-editor-header {
   margin-top: 4px;
 }
+/* as far from the side as from the top */
+#tile-editor-header > label {
+  margin-left: 10px;
+}
 
 .tile {
   min-height: 62px;

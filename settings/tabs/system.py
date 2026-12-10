@@ -221,13 +221,11 @@ class SystemTab(BaseWidget):
                     icons.material.history,
                     "Keep history across restarts",
                     save_switch,
-                    "Off forgets everything when the shell starts",
                 ),
                 self._create_row(
                     icons.material.delete_sweep,
                     "Auto clear",
                     clear_switch,
-                    "Removes items from the history once they get old",
                 ),
                 duration_row,
             ],

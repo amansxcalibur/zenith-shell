@@ -205,7 +205,6 @@ class CollapsingBox(Box):
 
 
 class NotificationConfig:
-    WIDTH = 360
     MAX_CHARS_PER_LINE = 27
     MAX_CHARS_PER_COLLAPSED_LINE = 38
     LINE_LIMIT = 3
@@ -213,17 +212,12 @@ class NotificationConfig:
     IMAGE_SIZE = scaled(48)
     MIN_TIMEOUT = 1000
     TRANSITION_DURATION = 250
-    REVEALER_TRANSITION_TYPE = "slide-down"
     MAX_ACTIVE_NOTIFS = 2
     WINDOW_MIN_HEIGHT = scaled(10)
     WINDOW_MAX_HEIGHT = scaled(700)
     SCREEN_MARGIN = scaled(48)
     WINDOW_WIDTH = scaled(420)
     SPACING = scaled(3)
-    MARGIN = 3
-    IMAGE_BORDER_RADIUS = 18
-    SNAP_THRESHOLD = 50
-    SILENT = config.SILENT
 
 
 class NotificationNotifier(Service):
