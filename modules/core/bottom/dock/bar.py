@@ -56,6 +56,10 @@ if TYPE_CHECKING:
 # px, concentric with the pill, and with its border ring when it has one
 PILL_HOLE_RADIUS = PILL_RADIUS + EDGE + DOCK_PADDING
 
+HORIZONTAL_FORMATS = ["%I:%M %p", "%H:%M", "%A", "%-d %b %Y"]
+# stacked to fit the narrow rail; no weekday or month name, they widen the dock
+VERTICAL_FORMATS = ["%H\n%M", "%I\n%M\n%p", "%-d\n%m\n%y"]
+
 
 class DockBar(Window):
     WIN_ROLE = namespaces.DOCK
@@ -152,9 +156,7 @@ class DockBar(Window):
     def _date_time(self, vertical: bool) -> DateTime:
         date_time = DateTime(
             name="date-time",
-            formatters=(
-                ["%H\n%M"] if vertical else ["%I:%M %p", "%H:%M", "%A", "%-d %b %Y"]
-            ),
+            formatters=VERTICAL_FORMATS if vertical else HORIZONTAL_FORMATS,
         )
         calendar_popup = CalendarPopup()
         popup_win = SharedPopupWindow()

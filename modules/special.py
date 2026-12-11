@@ -1,3 +1,4 @@
+import re
 import time
 from loguru import logger
 from typing import Literal
@@ -23,8 +24,9 @@ from utils.helpers import restart_shell
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GLib, Gdk  # type: ignore
+from gi.repository import Gtk, GLib, Gdk, Pango  # type: ignore
 
+MERIDIEM_SCALE = 0.85
 DOCK_EDGE_CYCLE = (DockEdge.BOTTOM, DockEdge.LEFT, DockEdge.RIGHT)
 
 
@@ -101,6 +103,7 @@ class DateTime(Button):
             size,
             **kwargs,
         )
+        self.label.set_justify(Gtk.Justification.CENTER)
         self.add_events(Gdk.EventMask.SCROLL_MASK)
         self._formatters: tuple[str, ...] = ()
         self._current_index: int = 0
@@ -124,7 +127,20 @@ class DateTime(Button):
         # set_text relayouts the whole bar even when nothing changed
         if text != self.label.get_text():
             self.label.set_text(text)
+            self._shrink_stacked_meridiem(text)
         return True
+
+    # a stacked "PM" is wider than the digits and widens a side dock
+    def _shrink_stacked_meridiem(self, text: str):
+        attrs = self.label.get_attributes()
+        attrs.filter(lambda attr: attr.klass.type == Pango.AttrType.SCALE)
+        match = re.search(r"\n(\D+)$", text)
+        if match:
+            scale = Pango.attr_scale_new(MERIDIEM_SCALE)
+            scale.start_index = len(text[: match.start(1)].encode())
+            scale.end_index = len(text.encode())
+            attrs.insert(scale)
+        self.label.set_attributes(attrs)
 
     def do_check_invalid_index(self, index: int) -> bool:
         return (index < 0) or (index > (len(self.formatters) - 1))
