@@ -19,7 +19,7 @@ import icons
 
 from modules.wiggle_bar import WigglyArrow
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 from utils.helpers import get_display_path, format_accel_to_keybind

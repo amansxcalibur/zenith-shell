@@ -11,7 +11,7 @@ from fabric.utils.helpers import clamp
 
 from services.animator import Animator
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gtk, GObject  # type: ignore

@@ -36,7 +36,7 @@ from utils.colors import bind_theme
 from utils.helpers import hash_file
 from utils.memory import release_free_memory
 from utils.file_chooser import fit_to_monitor
-from utils.scale import UI_SCALE, scaled, fit_chars, scale_css
+from utils.ui_scale import UI_SCALE, scaled, fit_chars, scale_css
 from utils.images import run_image_job, run_image_jobs
 from utils.lock import (
     generate_lockscreen_image,

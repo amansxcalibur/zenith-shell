@@ -9,7 +9,7 @@ from fabric.utils.helpers import invoke_repeater
 import icons
 from modules.wavy_clock import WavyClock
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.cursor import add_hover_cursor
 from widgets.variable_font_label import Font, VariableFontLabel, VariableIconLabel
 

@@ -24,7 +24,7 @@ from widgets.variable_font_label import VariableIconLabel
 import icons
 from config.config import config
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # type: ignore
 

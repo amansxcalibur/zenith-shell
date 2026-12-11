@@ -13,7 +13,7 @@ from services.animator import Animator
 from services.game_mode import GameModeService
 from services.power_profiles import power_profiles_service
 
-from utils.scale import scaled, scale_css
+from utils.ui_scale import scaled, scale_css
 from utils.colors import bind_glass, bind_theme
 from utils.helpers import keep_window, get_absolute_wayland_widget_position
 

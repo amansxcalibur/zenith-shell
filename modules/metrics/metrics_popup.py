@@ -11,13 +11,13 @@ import icons
 from services.metrics import IoRates, MetricsProvider
 from services.power_profiles import power_profiles_service
 
-from utils.scale import scaled, fit_chars, scaled_font
+from utils.ui_scale import scaled, fit_chars, scaled_font
 from utils.colors import is_glass_shown
 
 from widgets.page_tabs import PageTabs
 from widgets.clipping_box import ClippingBox
-from widgets.material_slider import MaterialSlider
 from widgets.ellipsizing_label import EllipsizingLabel
+from widgets.scales.material_scale import MaterialScale
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 from widgets.graphs import (
     AnimatedBarGraph,
@@ -236,7 +236,7 @@ class Metrics(Box):
         )
 
     def _make_history_slider(self) -> Box:
-        slider = MaterialSlider(
+        slider = MaterialScale(
             HISTORY_MIN,
             HISTORY_MAX,
             HISTORY_DEF,

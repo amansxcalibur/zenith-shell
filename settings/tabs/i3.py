@@ -1,7 +1,7 @@
 from fabric.widgets.box import Box
 from fabric.widgets.eventbox import EventBox
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.helpers import bind_group_toggle
 
 from wm import get_wm, glass_mode

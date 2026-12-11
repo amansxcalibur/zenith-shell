@@ -8,9 +8,9 @@ from fabric.widgets.scrolledwindow import ScrolledWindow
 import icons
 from services.volume_service import AppStream, SoundDevice, VolumeService
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
-from widgets.gapped_slider import cut_slider_gap
+from widgets.scales.gapped_scale import cut_scale_gap
 from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
 
@@ -263,7 +263,7 @@ class AppCard(Box):
             digits=2,  # fabric's default of 1 would round drags to 10% steps
             h_expand=True,
         )
-        cut_slider_gap(self.slider, gap=scaled(3))
+        cut_scale_gap(self.slider, gap=scaled(3))
         self.slider.connect("change-value", self._on_change, service)
         for signal, pressed in (
             ("button-press-event", True),

@@ -6,10 +6,10 @@ from icons.icon import Icon
 
 from services.animator import Animator
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 
 from widgets.graphs import rounded_rect, theme_color
-from widgets.track_decor import draw_icon, lay_out_icon
+from widgets.scales.track_decor import draw_icon, lay_out_icon
 
 import gi
 

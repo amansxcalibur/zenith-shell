@@ -47,7 +47,7 @@ from fabric.widgets.box import Box
 from fabric.utils.helpers import FormattedString
 from fabric.core.widgets import WorkspaceButton as FabricWorkspaceButton
 
-from utils.scale import scale_css
+from utils.ui_scale import scale_css
 
 import gi
 

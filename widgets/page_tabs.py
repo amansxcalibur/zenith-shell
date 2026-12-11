@@ -10,7 +10,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gtk  # type: ignore
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.graphs import rounded_rect, theme_color
 

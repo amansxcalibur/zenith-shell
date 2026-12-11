@@ -8,7 +8,7 @@ from widgets.shapes import Pill, Circle, WavyCircle, Ellipse, Pentagon
 from modules.weather import WeatherPill
 from modules.wavy_clock import WavyClock
 
-from utils.scale import scaled, scale_css
+from utils.ui_scale import scaled, scale_css
 from utils.lock import LOCKSCREEN_BLURRED_IMG_FILE, LOCKSCREEN_IMG_FILE
 
 from gi.repository import GLib  # type: ignore

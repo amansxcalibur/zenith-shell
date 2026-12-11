@@ -8,7 +8,7 @@ import icons
 
 from services.metrics import MetricsProvider, is_battery_low
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.popup_window import SharedPopupWindow
 from widgets.variable_font_label import VariableIconLabel

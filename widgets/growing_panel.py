@@ -7,7 +7,7 @@ from fabric.widgets.button import Button
 
 from services.animator import Animator, CubicBezierCurves
 
-from utils.scale import fit_chars
+from utils.ui_scale import fit_chars
 
 from widgets.clipping_box import ClippingBox
 

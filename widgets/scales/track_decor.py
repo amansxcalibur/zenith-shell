@@ -6,9 +6,9 @@ from fabric.widgets.scale import Scale
 
 from icons.icon import Icon
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 
-from widgets.gapped_slider import HANDLE_GAP, HANDLE_WIDTH, get_handle_position
+from widgets.scales.gapped_scale import HANDLE_GAP, HANDLE_WIDTH, get_handle_position
 
 import gi
 

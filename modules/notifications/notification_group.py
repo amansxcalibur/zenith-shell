@@ -27,7 +27,7 @@ from services.animator import CubicBezierCurves
 from services.notification_service import Notification
 
 from utils.helpers import toggle_class
-from utils.scale import FONT_SCALE, scaled, fit_chars, scale_css
+from utils.ui_scale import FONT_SCALE, scaled, fit_chars, scale_css
 from utils.icon_resolver import IconResolver
 from utils.notification_text import get_body_text
 

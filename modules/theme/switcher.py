@@ -19,7 +19,7 @@ from services.theme import (
     get_custom_themes,
 )
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.growing_panel import Backdrop, GrowingPanel, ListPanel, build_button
 

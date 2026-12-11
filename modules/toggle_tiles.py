@@ -16,7 +16,7 @@ from modules.tile import TILE_SPACING, paginate
 from modules.notifications.notification import NotificationTile
 from modules.quick_toggles import CaffeineTile, GameModeTile, AirplaneModeTile
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.helpers import set_style_class
 
 from gi.repository import Gdk, GLib  # type: ignore

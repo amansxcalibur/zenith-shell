@@ -12,7 +12,7 @@ from widgets.clipping_box import ClippingBox
 from widgets.glass_well import cut_out_of_well
 from widgets.variable_font_label import VariableIconLabel
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 from utils.colors import bind_theme
 import icons

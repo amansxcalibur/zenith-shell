@@ -23,7 +23,7 @@ from services.network.ethernet import EthernetDevice
 from services.network.common import ConnectionResult, DeviceStatus, NetworkConstants
 from services.network.network_service import NetworkService, ConnectionType
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 from utils.helpers import format_accel_to_keybind

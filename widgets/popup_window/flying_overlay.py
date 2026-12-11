@@ -5,7 +5,7 @@ from fabric.widgets.box import Box
 from config import namespaces
 from config.info import IS_WAYLAND
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.helpers import keep_window
 from utils.colors import bind_glass, bind_theme
 

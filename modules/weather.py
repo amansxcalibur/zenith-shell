@@ -24,8 +24,8 @@ from config.config import config
 
 from services.theme import ThemeMode, ThemeService
 
-from utils.scale import scaled, fit_chars
 from utils.cursor import add_hover_cursor
+from utils.ui_scale import scaled, fit_chars
 from utils.colors import get_css_variable, hex_to_rgb01
 
 from widgets.overrides import Svg

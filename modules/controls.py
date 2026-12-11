@@ -4,7 +4,7 @@ from fabric.widgets.eventbox import EventBox
 
 from icons.icon import Icon
 from modules.audio_panel import AudioPanel
-from widgets.track_decor import TrackDecor
+from widgets.scales.track_decor import TrackDecor
 
 from modules.volume import (
     FULL_VOLUME,
@@ -21,8 +21,8 @@ from modules.brightness import (
     BrightnessMaterial3,
     get_brightness_icon,
 )
-from widgets.level_indicator import LevelIndicator
 from widgets.popup_window import SharedPopupWindow
+from widgets.scales.level_indicator import LevelIndicator
 from services.volume_service import (
     MAX_MIC_VOLUME,
     MAX_VOLUME,
@@ -32,7 +32,7 @@ from services.volume_service import (
 from services.brightness_service import BrightnessService
 from config.config import config
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 import gi
 

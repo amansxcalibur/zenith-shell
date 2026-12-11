@@ -4,7 +4,7 @@ import cairo
 from fabric.utils.helpers import clamp
 from fabric.widgets.circularprogressbar import CircularProgressBar
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from gi.repository import Gdk  # type: ignore
 

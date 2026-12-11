@@ -1,4 +1,4 @@
-/* widgets/level_indicator.py draws the bar */
+/* widgets/scales/level_indicator.py draws the bar */
 #level-indicator {
   margin: 6px 0;
   padding: 6px;
@@ -120,7 +120,7 @@ highlight {
   all: unset;
 }
 
-/* material 3 medium but slimmer, widgets/gapped_slider.py cuts the gap */
+/* material 3 medium but slimmer, widgets/scales/gapped_scale.py cuts the gap */
 #control-slider-mui trough {
   background-color: var(--surface-bright);
   min-height: 32px;
@@ -195,7 +195,7 @@ highlight {
   border-radius: 22px;
 }
 
-/* widgets/track_decor.py paints the icon, bubble and dots in these */
+/* widgets/scales/track_decor.py paints the icon, bubble and dots in these */
 #control-slider-mui {
   color: var(--on-surface-variant);
 }

@@ -25,7 +25,7 @@ from widgets.tile_menu import (
     menu_placeholder,
 )
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.cursor import add_hover_cursor
 
 import gi

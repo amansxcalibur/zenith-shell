@@ -3,12 +3,12 @@ from collections.abc import Callable, Sequence
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
-from widgets.material_slider import MaterialSlider
+from widgets.scales.material_scale import MaterialScale
 
 
-class StepSlider(Box):
+class StepScale(Box):
     def __init__(
         self,
         title: str,
@@ -29,7 +29,7 @@ class StepSlider(Box):
         )
         self._value_label.set_xalign(1)
         # over the steps' indexes, they may be unevenly spaced
-        slider = MaterialSlider(
+        slider = MaterialScale(
             min_value=0,
             max_value=len(steps) - 1,
             value=steps.index(value),
@@ -45,7 +45,7 @@ class StepSlider(Box):
             children=[Box(children=[name_label, self._value_label]), slider],
         )
 
-    def _on_value_changed(self, slider: MaterialSlider):
+    def _on_value_changed(self, slider: MaterialScale):
         value = self._steps[round(slider.get_value())]
         if value == self._value:
             return

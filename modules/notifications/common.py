@@ -13,7 +13,7 @@ from config.config import config
 
 from services.power_profiles import power_profiles_service
 
-from utils.scale import scaled, fit_chars
+from utils.ui_scale import scaled, fit_chars
 
 
 def build_action_buttons(actions) -> list[Button]:

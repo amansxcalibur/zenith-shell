@@ -1,4 +1,4 @@
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 import gi
 

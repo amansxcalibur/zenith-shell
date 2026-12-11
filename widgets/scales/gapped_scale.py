@@ -2,7 +2,7 @@ import math
 import cairo
 from collections.abc import Iterable
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.graphs import rounded_rect, theme_color
 
@@ -18,7 +18,7 @@ INSIDE_RADIUS = scaled(2)
 STOP_RADIUS = scaled(2)
 
 
-def cut_slider_gap(scale: Gtk.Scale, gap: float = HANDLE_GAP) -> None:
+def cut_scale_gap(scale: Gtk.Scale, gap: float = HANDLE_GAP) -> None:
     metrics: dict = {}  # css lookups per state cache
     scale.connect("style-updated", lambda *_: metrics.clear())
     scale.connect("draw", _begin)
@@ -113,7 +113,7 @@ def _cut(scale: Gtk.Scale, cr, gap: float, metrics: dict) -> bool:
     return False
 
 
-def add_slider_stops(
+def add_scale_stops(
     scale: Gtk.Scale, stops: Iterable[float], default: float | None = None
 ) -> None:
     scale.connect_after("draw", _draw_stops, tuple(stops), default)

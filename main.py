@@ -25,7 +25,7 @@ from modules.transient_window import TransientWindow
 from services.update_check import UpdateChecker
 from services.theme import ThemeMode, ThemeService
 
-from utils.scale import scaled, set_scaled_stylesheet
+from utils.ui_scale import scaled, set_scaled_stylesheet
 from utils.helpers import (
     sync_settings_theme,
     raise_layer_windows,

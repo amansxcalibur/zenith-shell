@@ -9,7 +9,7 @@ from widgets.popup_window.shared_popup_window import SharedPopupWindow
 from widgets.variable_font_label import VariableIconLabel, VariableFontLabel
 from services.power_profiles import power_profiles_service
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 import icons
 

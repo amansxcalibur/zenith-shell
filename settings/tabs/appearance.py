@@ -6,12 +6,12 @@ from fabric.widgets.button import Button
 
 from config.info import IS_WAYLAND
 
-from utils.scale import UI_SCALE, FONT_SCALE, scaled
+from utils.ui_scale import UI_SCALE, FONT_SCALE, scaled
 from utils.cursor import add_hover_cursor
 from utils.helpers import get_screen_resolution_gdk
 
-from widgets.step_slider import StepSlider
 from widgets.glass_preview import GlassPreview
+from widgets.scales.step_scale import StepScale
 
 from wm import get_wm
 
@@ -149,12 +149,12 @@ class AppearanceTab(BaseWidget):
         current: float,
         scales: Sequence[float],
         show_in_preview: Callable[[float], None],
-    ) -> StepSlider:
+    ) -> StepScale:
         def on_picked(scale: float):
             state.update(["ui", key], scale)
             show_in_preview(scale)
 
-        return StepSlider(
+        return StepScale(
             title,
             sorted({*scales, current}),
             current,

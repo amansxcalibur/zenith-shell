@@ -7,7 +7,7 @@ from fabric.utils import get_relative_path, monitor_file
 
 from config.info import SHELL_NAME
 from utils.log import setup_logging
-from utils.scale import set_scaled_stylesheet
+from utils.ui_scale import set_scaled_stylesheet
 
 from .window import SettingsWindow
 

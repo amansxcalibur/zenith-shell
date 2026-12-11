@@ -24,7 +24,7 @@ from config.info import DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
 from services.animator import CubicBezierCurves
 
 from utils.images import run_image_job
-from utils.scale import scaled, fit_chars, scale_css
+from utils.ui_scale import scaled, fit_chars, scale_css
 from utils.file_chooser import fit_to_monitor
 from utils.colors import bind_theme, is_glass_shown
 from utils.text_view import add_undo, keep_cursor_visible

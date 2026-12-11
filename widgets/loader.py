@@ -3,7 +3,7 @@ from expressive_shapes.shapes import *
 
 from fabric.widgets.box import Box
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.elastic.rotate_box import RotateBox
 from widgets.shapes.expressive.morphing_shapes import AnimateShapeMorph

@@ -14,8 +14,8 @@ from config import namespaces
 from config.config import config
 from config.info import IS_WAYLAND
 
-from utils.scale import scaled, scale_css
 from utils.cursor import add_hover_cursor
+from utils.ui_scale import scaled, scale_css
 from utils.colors import bind_glass, bind_theme
 from utils.helpers import keep_window, toggle_class
 

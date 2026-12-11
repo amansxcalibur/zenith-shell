@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 
-from widgets.animated_scale import AnimatedScale
-from widgets.gapped_slider import add_slider_stops, cut_slider_gap
+from widgets.scales.animated_scale import AnimatedScale
+from widgets.scales.gapped_scale import add_scale_stops, cut_scale_gap
 
 
-class MaterialSlider(AnimatedScale):
+class MaterialScale(AnimatedScale):
     def __init__(
         self,
         min_value: float,
@@ -15,7 +15,7 @@ class MaterialSlider(AnimatedScale):
         **kwargs,
     ):
         super().__init__(
-            name="material-slider",
+            name="material-scale",
             orientation="h",
             h_expand=True,
             increments=(1, 1),
@@ -25,6 +25,6 @@ class MaterialSlider(AnimatedScale):
             **kwargs,
         )
         self.set_round_digits(0)
-        cut_slider_gap(self)
+        cut_scale_gap(self)
         # a continuous slider only marks its end
-        add_slider_stops(self, (max_value,) if stops is None else stops, default)
+        add_scale_stops(self, (max_value,) if stops is None else stops, default)

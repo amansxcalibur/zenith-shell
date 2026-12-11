@@ -21,7 +21,7 @@ from modules.core.bottom.dock.surface import Hole, trace_inner_edge, trace_silho
 
 from services.animator import Animator, CubicBezierCurves
 
-from utils.scale import UI_SCALE, FONT_SCALE, scaled
+from utils.ui_scale import UI_SCALE, FONT_SCALE, scaled
 
 from widgets.variable_font_label import Font
 from widgets.graphs import rounded_rect, theme_color

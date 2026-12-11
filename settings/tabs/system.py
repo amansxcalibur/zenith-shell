@@ -14,7 +14,7 @@ from config.config import DEFAULTS
 
 from services.metrics import has_battery
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 from utils.helpers import bind_group_toggle
 from utils.lock import get_available_external_locker

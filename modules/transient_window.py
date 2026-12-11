@@ -20,7 +20,7 @@ from services.metrics import (
     is_battery_critical,
 )
 
-from utils.scale import scaled, fit_chars, scale_css
+from utils.ui_scale import scaled, fit_chars, scale_css
 from utils.colors import bind_glass, bind_theme
 from utils.helpers import (
     keep_window,

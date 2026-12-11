@@ -36,7 +36,7 @@ from expressive_shapes.shapes.shape_presets import (
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 
-from utils.scale import scaled, scale_css
+from utils.ui_scale import scaled, scale_css
 
 from widgets.clipping_box import ClippingBox
 from widgets.shapes.expressive.morphing_shapes import ExpressiveShape

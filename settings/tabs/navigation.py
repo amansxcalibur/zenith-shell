@@ -17,7 +17,7 @@ from config.bindings import (
     find_keybinding_conflicts,
 )
 
-from utils.scale import scaled, scale_css, scaled_font
+from utils.ui_scale import scaled, scale_css, scaled_font
 from utils.helpers import format_accel_to_keybind
 
 from widgets.variable_font_label import VariableIconLabel

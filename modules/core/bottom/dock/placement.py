@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from config.config import config
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 MODULE_SIZE = scaled(36)  # px, a module's height (or width on a side dock)
 MODULE_RADIUS = scaled(18)  # px, the corners of a fully rounded module

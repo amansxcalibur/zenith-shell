@@ -10,7 +10,7 @@ from gi.repository import Gtk, Gdk, Rsvg  # type: ignore
 
 from config.info import ROOT_DIR
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 LOGO_PATH = ROOT_DIR / "svg" / "zenith-logo.svg"
 TRANSPARENT = "rgba(0,0,0,0)"

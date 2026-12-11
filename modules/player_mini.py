@@ -22,7 +22,7 @@ from modules.wallpaper import WP_PREVIEW_FILE, WallpaperService
 
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
-from utils.scale import scaled, fit_chars, scale_css
+from utils.ui_scale import scaled, fit_chars, scale_css
 
 from widgets.overrides import Svg
 from widgets.variable_font_label import VariableIconLabel

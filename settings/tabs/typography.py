@@ -9,11 +9,11 @@ from fabric.widgets.button import Button
 
 import icons
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 from utils.helpers import set_enabled
 
-from widgets.gapped_slider import cut_slider_gap
-from widgets.animated_scale import AnimatedScale
+from widgets.scales.gapped_scale import cut_scale_gap
+from widgets.scales.animated_scale import AnimatedScale
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 
 from ..base import BaseWidget, LayoutBuilder
@@ -240,7 +240,7 @@ class FontAxisControls:
             value=50,
         )
         self.master.set_round_digits(0)
-        cut_slider_gap(self.master)
+        cut_scale_gap(self.master)
         self.master.connect("value-changed", lambda *_: self._apply_master())
 
         switch = Gtk.Switch(name="matugen-switcher", valign=Gtk.Align.CENTER)
@@ -332,7 +332,7 @@ def create_axis_row(
         value=axis.default,
     )
     scale.set_round_digits(1 if is_fractional else 0)
-    cut_slider_gap(scale)
+    cut_scale_gap(scale)
 
     def show_value(*_):
         value = scale.get_value()

@@ -5,7 +5,7 @@ from typing import ClassVar
 
 from config.info import ROOT_DIR
 from services.theme import ThemeService
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.colors import get_css_variable, hex_to_rgb01
 from widgets.variable_font_label import Font
 

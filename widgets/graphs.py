@@ -7,7 +7,7 @@ from collections import deque
 from expressive_shapes.geometry.rounded_polygon import RoundedPolygon
 from expressive_shapes.morph.bezier_morph import Morph
 
-from utils.scale import UI_SCALE, scaled
+from utils.ui_scale import UI_SCALE, scaled
 
 import gi
 

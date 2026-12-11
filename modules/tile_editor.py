@@ -12,7 +12,7 @@ from config.config import DASHBOARD_TILES
 
 from modules.tile import TILE_WIDTHS, paginate
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 from utils.helpers import set_style_class
 

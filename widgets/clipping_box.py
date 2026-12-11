@@ -5,7 +5,7 @@ from collections.abc import Callable
 from fabric.widgets.box import Box
 from services.animator import Animator, CubicBezierCurves
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 import gi
 

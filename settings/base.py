@@ -11,11 +11,11 @@ from fabric.widgets.eventbox import EventBox
 
 import icons
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 
 from widgets.clipping_box import ClippingBox
-from widgets.material_slider import MaterialSlider
+from widgets.scales.material_scale import MaterialScale
 from widgets.variable_font_label import VariableFontLabel, VariableIconLabel
 
 from .state import state
@@ -185,7 +185,7 @@ class LayoutBuilder:
             label_group.add_widget(name_label)
         name_label.set_xalign(0)
 
-        scale = MaterialSlider(min_val, max_val, initial_val)
+        scale = MaterialScale(min_val, max_val, initial_val)
 
         def on_value_changed(s):
             val = int(s.get_value())

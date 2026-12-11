@@ -1,28 +1,28 @@
-/* material 3 sizes, widgets/gapped_slider.py draws the gaps and stops */
-#material-slider {
+/* material 3 sizes, widgets/scales/gapped_scale.py draws the gaps and stops */
+#material-scale {
   min-height: 44px;
 }
 
-#material-slider trough {
+#material-scale trough {
   background-color: var(--surface-bright);
   min-height: 16px;
   border-radius: 8px;
   padding-right: 12px; /* counter slider negative margins */
 }
 
-#material-slider highlight {
+#material-scale highlight {
   background-color: var(--primary);
   border-radius: 8px 0 0 8px; /* the gap rounds the other end */
 }
 
-#material-slider slider {
+#material-scale slider {
   margin: -22px 0 -22px 12px;
   background-color: var(--primary);
   min-width: 4px;
   min-height: 44px;
   border-radius: 2px;
 }
-#material-slider slider:active {
+#material-scale slider:active {
   min-width: 2px;
   margin-left: 13px;
   margin-right: 1px;

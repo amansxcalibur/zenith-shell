@@ -63,7 +63,7 @@ from widgets.variable_font_label import VariableIconLabel
 from widgets.shapes.expressive.morphing_shapes import ExpressiveShape
 from widgets.clipping_box import ClippingBox, OddlySpecificClippingBox
 
-from utils.scale import scaled, fit_chars, scale_css
+from utils.ui_scale import scaled, fit_chars, scale_css
 from utils.helpers import format_accel_to_keybind
 from utils.notification_text import get_body_text
 

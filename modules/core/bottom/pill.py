@@ -28,7 +28,7 @@ from modules.core.bottom.dock.placement import (
 from services.game_mode import GameModeService
 from services.power_profiles import power_profiles_service
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.colors import bind_glass, bind_theme
 from utils.pill_focus import take_focus, release_focus
 from utils.helpers import (

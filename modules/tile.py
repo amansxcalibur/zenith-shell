@@ -13,7 +13,7 @@ from icons.icons_material import MaterialIcon
 
 from services.theme import ThemeService
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 from utils.colors import bind_theme
 from utils.cursor import add_hover_cursor
 

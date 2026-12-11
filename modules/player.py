@@ -21,15 +21,15 @@ from services.volume_service import VolumeService
 from services.theme import ThemeMode, ThemeService
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
-from utils.scale import scaled, fit_chars, scale_css
+from utils.ui_scale import scaled, fit_chars, scale_css
 from utils.colors import get_css_variable, hex_to_rgb01
 from utils.helpers import format_accel_to_keybind
 
 from widgets.overrides import Svg
-from widgets.track_decor import TrackDecor
-from widgets.animated_scale import AnimatedScale
-from widgets.gapped_slider import cut_slider_gap
+from widgets.scales.track_decor import TrackDecor
+from widgets.scales.gapped_scale import cut_scale_gap
 from widgets.ellipsizing_label import EllipsizingLabel
+from widgets.scales.animated_scale import AnimatedScale
 from widgets.popup_window import PopSlot, FlyingOverlay
 from widgets.variable_font_label import VariableIconLabel
 
@@ -79,7 +79,7 @@ class PlayerAudioScaleMaterial3(AnimatedScale):
             value=service_instance._player.props.volume,
             **kwargs,
         )
-        cut_slider_gap(self)
+        cut_scale_gap(self)
         TrackDecor(self, icon=lambda: icons.material.music_note)
         self.service_instance = service_instance
         self.current = self.service_instance._player.props.volume

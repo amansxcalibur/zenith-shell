@@ -7,7 +7,7 @@ from fabric.widgets.button import Button
 
 import icons
 
-from utils.scale import scaled, fit_chars, scaled_font
+from utils.ui_scale import scaled, fit_chars, scaled_font
 from utils.geocoding import search_places
 
 from widgets.tile_menu import TileMenuLoader

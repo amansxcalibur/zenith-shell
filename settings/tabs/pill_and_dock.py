@@ -26,7 +26,7 @@ from modules.core.bottom.dock.surface import (
     trace_silhouette,
 )
 
-from utils.scale import scaled, scaled_font
+from utils.ui_scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 
 from widgets.wrap_box import WrapBox

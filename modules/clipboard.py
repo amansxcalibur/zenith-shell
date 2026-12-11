@@ -17,7 +17,7 @@ from services.clipboard_service import ClipboardService, ClipEntry
 import icons
 from config.config import config
 
-from utils.scale import scaled, scale_css
+from utils.ui_scale import scaled, scale_css
 
 import gi
 

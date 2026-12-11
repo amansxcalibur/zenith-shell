@@ -6,12 +6,12 @@ from fabric.widgets.button import Button
 from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.overrides import Svg
-from widgets.gapped_slider import cut_slider_gap
+from widgets.scales.gapped_scale import cut_scale_gap
 from widgets.variable_font_label import VariableIconLabel
-from widgets.animated_scale import AnimatedScale, AnimatedCircularScale
+from widgets.scales.animated_scale import AnimatedScale, AnimatedCircularScale
 from services.volume_service import MAX_VOLUME, MAX_VOLUME_REASON, VolumeService
 import svg
 import icons
@@ -46,7 +46,7 @@ class BaseMaterial3Slider(AnimatedScale):
             **kwargs,
         )
         self.add_style_class("vol")  # Shared style class
-        cut_slider_gap(self)
+        cut_scale_gap(self)
         self.is_muted = False
         self.ui_updating = False
         self.is_dragging = False

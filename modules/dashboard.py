@@ -19,8 +19,8 @@ from modules.toggle_tiles import ToggleTiles
 from modules.player_mini import PlayerContainerMini
 
 from utils.helpers import open_settings
-from utils.scale import scaled, scale_css
 from utils.cursor import add_hover_cursor
+from utils.ui_scale import scaled, scale_css
 
 from widgets.glass_well import cut_out_of_well
 from widgets.popup_window import PopSlot, FlyingOverlay

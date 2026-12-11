@@ -5,7 +5,7 @@ import colorsys
 from expressive_shapes.geometry.rounded_polygon import RoundedPolygon
 from expressive_shapes.shapes.shape_presets import flower
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.graphs import rounded_rect, theme_color
 

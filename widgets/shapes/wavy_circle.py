@@ -1,6 +1,6 @@
 import math
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
 from widgets.shapes.base import Shape
 

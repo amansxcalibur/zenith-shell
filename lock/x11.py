@@ -9,7 +9,7 @@ from fabric import Application
 from fabric.widgets.box import Box
 from fabric.utils.helpers import get_relative_path, monitor_file
 
-from utils.scale import set_scaled_stylesheet
+from utils.ui_scale import set_scaled_stylesheet
 
 from .authenticator import Authenticator
 from .entry import PasswordEntry

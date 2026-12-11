@@ -12,7 +12,7 @@ import icons
 
 from config.info import IS_WAYLAND, ROOT_DIR
 
-from utils.scale import scaled, scale_css, scaled_font
+from utils.ui_scale import scaled, scale_css, scaled_font
 from utils.cursor import add_hover_cursor
 
 from widgets.variable_font_label import VariableFontLabel, VariableIconLabel

@@ -9,12 +9,12 @@ from fabric.widgets.button import Button
 from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
-from utils.scale import scaled
+from utils.ui_scale import scaled
 
-from widgets.track_decor import TrackDecor
-from widgets.gapped_slider import cut_slider_gap
+from widgets.scales.track_decor import TrackDecor
+from widgets.scales.gapped_scale import cut_scale_gap
 from widgets.variable_font_label import VariableIconLabel
-from widgets.animated_scale import AnimatedScale, AnimatedCircularScale
+from widgets.scales.animated_scale import AnimatedScale, AnimatedCircularScale
 from services.brightness_service import BrightnessService
 import icons
 from icons.icon import Icon
@@ -58,7 +58,7 @@ class BrightnessMaterial3(AnimatedScale):
             increments=(0.01, 0.05),  # same scroll step as volume
             **kwargs,
         )
-        cut_slider_gap(self)
+        cut_scale_gap(self)
         TrackDecor(
             self,
             icon=lambda: get_brightness_icon(self.get_value()),
