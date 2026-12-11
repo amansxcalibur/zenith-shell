@@ -2,25 +2,26 @@ from fabric.widgets.box import Box
 from fabric.widgets.revealer import Revealer
 from fabric.widgets.eventbox import EventBox
 
-import icons
+from icons.icon import Icon
 from modules.audio_panel import AudioPanel
 from widgets.track_decor import TrackDecor
 
 from modules.volume import (
     FULL_VOLUME,
     VolumeSmall,
-    VolumeSlider,
     VolumeMaterial3,
     MicSmall,
-    MicSlider,
     MicMaterial3,
+    get_mic_icon,
+    get_volume_icon,
 )
 from modules.brightness import (
     BACKLIGHT_SUPPORTED,
-    BrightnessSlider,
     BrightnessSmall,
     BrightnessMaterial3,
+    get_brightness_icon,
 )
+from widgets.level_indicator import LevelIndicator
 from widgets.popup_window import SharedPopupWindow
 from services.volume_service import (
     MAX_MIC_VOLUME,
@@ -68,6 +69,23 @@ class AutoHideRevealer:
         return False
 
 
+class IndicatorRevealer(AutoHideRevealer):
+    def __init__(self, max_level: float = 1.0):
+        self.indicator = LevelIndicator(max_level, is_vertical=config.VERTICAL)
+        super().__init__(
+            Revealer(
+                transition_duration=250,
+                transition_type="slide-down",
+                child=self.indicator,
+                child_revealed=False,
+            )
+        )
+
+    def show_level(self, level: float, icon: Icon, is_muted: bool = False):
+        self.indicator.set_level(level, icon, is_muted)
+        self.reveal()
+
+
 class ControlsManager:
     _instance = None
 
@@ -110,34 +128,15 @@ class ControlsManager:
     def _build_popup(self) -> Box:
         volume_service = self.volume_manager.service
 
-        def volume_icon():
-            volume, muted = volume_service.get_current_volume()
-            if muted or volume <= 0:
-                return icons.material.volume_off
-            return (
-                icons.material.volume_down if volume < 0.5 else icons.material.volume_up
-            )
-
-        def brightness_icon():
-            value = self.popup_slider_brightness.get_value()
-            if value < 1 / 3:
-                return icons.material.brightness_low
-            if value < 2 / 3:
-                return icons.material.brightness_medium
-            return icons.material.brightness_high
-
         mic_decor = TrackDecor(
             self.popup_slider_mic,
-            icon=lambda: (
-                icons.material.mic_off
-                if volume_service.get_mic_status()[1]
-                else icons.material.mic
-            ),
+            icon=lambda: get_mic_icon(volume_service.get_mic_status()[1]),
         )
         volume_decor = TrackDecor(
-            self.popup_slider_vol, icon=volume_icon, stops=[FULL_VOLUME]
+            self.popup_slider_vol,
+            icon=lambda: get_volume_icon(*volume_service.get_current_volume()),
+            stops=[FULL_VOLUME],
         )
-        TrackDecor(self.popup_slider_brightness, icon=brightness_icon)
 
         # muting changes no value, so nothing else repaints the icon
         volume_service.connect(
@@ -158,11 +157,11 @@ class ControlsManager:
 
         return Box(
             name="control-slider-mui-container",
-            spacing=scaled(8),
+            spacing=scaled(12),
             children=[
                 Box(
                     name="control-sliders",
-                    spacing=scaled(7),
+                    spacing=scaled(10),  # room for the handles
                     # a device list opening grows the panel; not the sliders
                     v_align="start",
                     homogeneous=True,
@@ -189,9 +188,6 @@ class ControlsManager:
 
     def get_volume_revealer(self):
         return self.volume_manager.volume_revealer.revealer
-
-    def get_volume_overflow_revealer(self):
-        return self.volume_manager.volume_overflow_revealer.revealer
 
     def get_mic_revealer(self):
         return self.volume_manager.mic_revealer.revealer
@@ -221,19 +217,7 @@ class BrightnessManager:
         self._connect_signals()
 
     def _init_widgets(self):
-        transition = "slide-down" if not config.VERTICAL else "slide-right"
-
-        self.brightness_revealer = AutoHideRevealer(
-            revealer=Revealer(
-                name="brightness",
-                transition_duration=250,
-                transition_type=transition,
-                child=BrightnessSlider(
-                    device="intel_backlight", service_instance=self.service
-                ),
-                child_revealed=False,
-            )
-        )
+        self.brightness_revealer = IndicatorRevealer()
 
         self.brightness_slider_mui = BrightnessMaterial3(
             device="intel_backlight", service_instance=self.service
@@ -243,13 +227,13 @@ class BrightnessManager:
             device="intel_backlight", service_instance=self.service
         )
 
-        self.brightness_revealer_set = [self.brightness_revealer]
-
     def _connect_signals(self):
         self.service.connect("value-changed", self._on_brightness_changed)
 
     def _on_brightness_changed(self, source, new_val, max_val):
-        self.brightness_revealer.reveal()
+        if max_val > 0:
+            level = new_val / max_val
+            self.brightness_revealer.show_level(level, get_brightness_icon(level))
 
     def set_brightness(self):
         self.brightness_small.init_brightness()
@@ -271,8 +255,6 @@ class VolumeManager:
         self._connect_signals()
 
     def _init_widgets(self):
-        volume_slider = VolumeSlider(min_value=0, max_value=1)
-        volume_overflow_slider = VolumeSlider(min_value=1, max_value=MAX_VOLUME)
         self.mui_slider = VolumeMaterial3(
             min_value=0, max_value=MAX_VOLUME, orientation="v"
         )
@@ -283,46 +265,12 @@ class VolumeManager:
                 MAX_VOLUME_REASON if s.get_value() >= MAX_VOLUME - 0.005 else None
             ),
         )
-        volume_overflow_slider.add_style_class("vol-overflow-slider")
-
-        mic_slider = MicSlider(min_value=0, max_value=MAX_MIC_VOLUME)
         self.mui_mic_slider = MicMaterial3(
             min_value=0, max_value=MAX_MIC_VOLUME, orientation="v"
         )
 
-        transition = "slide-down" if not config.VERTICAL else "slide-right"
-
-        self.volume_revealer = AutoHideRevealer(
-            revealer=Revealer(
-                transition_duration=250,
-                transition_type=transition,
-                child=volume_slider,
-                child_revealed=False,
-            )
-        )
-        self.volume_overflow_revealer = AutoHideRevealer(
-            revealer=Revealer(
-                transition_duration=250,
-                transition_type=transition,
-                child=volume_overflow_slider,
-                child_revealed=False,
-            )
-        )
-
-        self.mic_revealer = AutoHideRevealer(
-            revealer=Revealer(
-                transition_duration=250,
-                transition_type=transition,
-                child=mic_slider,
-                child_revealed=False,
-            )
-        )
-
-        self.volume_mic_revealer_set = [
-            self.volume_revealer,
-            self.volume_overflow_revealer,
-            mic_slider,
-        ]
+        self.volume_revealer = IndicatorRevealer(MAX_VOLUME)
+        self.mic_revealer = IndicatorRevealer(MAX_MIC_VOLUME)
 
         self.vol_small = VolumeSmall()
         self.mic_small = MicSmall()
@@ -331,13 +279,10 @@ class VolumeManager:
         self.service.connect("speaker-volume-changed", self._on_volume_changed)
         self.service.connect("mic-volume-changed", self._on_mic_volume_changed)
 
-    def _on_volume_changed(self, source, new_val, max_val, is_mute):
-        if new_val > max_val:
-            self.volume_revealer._hide()
-            self.volume_overflow_revealer.reveal()
-        else:
-            self.volume_overflow_revealer._hide()
-            self.volume_revealer.reveal()
+    def _on_volume_changed(self, _source, level, _max_level, is_muted):
+        self.volume_revealer.show_level(
+            level, get_volume_icon(level, is_muted), is_muted
+        )
 
-    def _on_mic_volume_changed(self, *_):
-        self.mic_revealer.reveal()
+    def _on_mic_volume_changed(self, _source, level, _max_level, is_muted):
+        self.mic_revealer.show_level(level, get_mic_icon(is_muted), is_muted)

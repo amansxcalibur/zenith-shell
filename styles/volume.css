@@ -1,103 +1,9 @@
-#control-slider {
-  /* background-color: var(--primary); */
-  margin: 20px 14px;
-}
-
-#control-slider.vertical {
-  min-height: 290px;
-}
-
-#control-slider trough {
-  min-height: 4px;
-  padding: 0 14px;
-  margin: -12px -14px;
+/* widgets/level_indicator.py draws the bar */
+#level-indicator {
+  margin: 6px 0;
+  padding: 6px;
+  border-radius: 22px;
   background-color: var(--shadow);
-  border-radius: 20px;
-  border: 2px solid var(--surface-bright);
-}
-
-#control-slider trough highlight {
-  border-radius: 20px;
-  min-width: 28px;
-  min-height: 28px;
-  margin: 0 -14px;
-  background-color: var(--primary);
-}
-
-#control-slider.muted-slider highlight,
-#control-slider.mic-off highlight {
-  background-color: var(--outline);
-}
-
-#control-slider.muted-slider slider {
-  /* background-image: url("resource:///zenith/icons/mute.png"); */
-  @apply mute_slider_img();
-  background-size: contain;
-}
-
-#control-slider.vertical slider {
-  margin: 0 -8px;
-  margin-top: 40px;
-}
-
-#control-slider.vol-overflow-slider highlight {
-  background-color: rgb(228, 83, 83);
-}
-
-#control-slider slider {
-  border-radius: 100%;
-  min-width: 20px;
-  min-height: 20px;
-  border: 4px solid transparent;
-}
-
-#control-slider.vol slider {
-  /* background-image: url("resource:///zenith/icons/volume.png"); */
-  @apply volume_slider_img();
-  background-size: contain;
-}
-
-#control-slider.mic slider {
-  background-size: contain;
-}
-
-#control-slider.brightness slider {
-  /* background-image: url("resource:///zenith/icons/brightness.png"); */
-  @apply brightness_slider_img();
-  background-size: contain;
-}
-
-#control-slider.mic slider {
-  /* background-image: url("resource:///zenith/icons/mic.svg"); */
-  @apply mic_slider_img();
-  background-size: contain;
-}
-
-#control-slider.mic-off slider {
-  /* background-image: url("resource:///zenith/icons/mic_off.svg"); */
-  @apply mic_off_slider_img();
-  background-size: contain;
-}
-
-/* the knob sits on the dark highlight in light mode, so its icon goes white */
-.light #control-slider.muted-slider slider {
-  @apply mute_slider_img_light();
-}
-
-.light #control-slider.vol slider {
-  @apply volume_slider_img_light();
-}
-
-.light #control-slider.brightness slider {
-  @apply brightness_slider_img_light();
-}
-
-.light #control-slider.mic slider {
-  @apply mic_slider_img_light();
-}
-
-.light #control-slider.mic-off slider {
-  @apply mic_off_slider_img_light();
 }
 
 #control-small {
@@ -207,10 +113,6 @@
   color: var(--foreground);
 } */
 
-/* #control-slider-mui {
-  margin-bottom: 10px;
-} */
-
 #control-slider-mui,
 #control-slider-mui slider,
 trough,
@@ -218,74 +120,57 @@ highlight {
   all: unset;
 }
 
+/* material 3 medium but slimmer, widgets/gapped_slider.py cuts the gap */
 #control-slider-mui trough {
   background-color: var(--surface-bright);
-  min-height: 10px;
-}
-.light #control-slider-mui.dashboard trough {
-  background-color: var(--true-surface-bright);
-}
-
-#control-slider-mui slider {
-  margin-top: -3px;
-  margin-bottom: -3px;
-  margin-left: 12px;
-  background-color: var(--primary);
-  min-height: 40px;
+  min-height: 32px;
   border-radius: 10px;
-  min-width: 4px;
-  /* border: 4px var(--shadow) solid; */
-  box-shadow: 0 0 0 4px var(--shadow);
+  padding-right: 12px; /* counter slider negative margins */
 }
 
-#control-slider-mui:hover slider {
-  min-width: 2px;
-  box-shadow: 1px 0 0 4px var(--shadow);
+/* not in settings, its rows are near white too */
+.light #control-slider-mui:not(.variation-scale) trough {
+  background-color: var(--true-surface-bright);
 }
 
 #control-slider-mui highlight {
   background-color: var(--primary);
-  border-radius: 0 4px 4px 0;
-  box-shadow: 4px 0 0 4px var(--shadow);
+  border-radius: 10px 0 0 10px; /* the gap rounds the other end */
 }
 
-#control-slider-mui trough {
-  border-radius: 0 12px 12px 0;
-  padding-right: 8px; /* counter slider negative margins */
+#control-slider-mui slider {
+  margin: -20px 0 -20px 12px;
+  background-color: var(--primary);
+  min-width: 4px;
+  min-height: 40px;
+  border-radius: 2px;
+}
+#control-slider-mui slider:active {
+  min-width: 2px;
+  margin-left: 13px;
+  margin-right: 1px;
 }
 
 #control-slider-mui.vertical trough {
-  background-color: var(--surface-bright);
-  min-width: 10px;
+  min-width: 32px;
   min-height: 300px;
-}
-
-#control-slider-mui.vertical slider {
-  margin-left: -3px;
-  margin-right: -3px;
-  margin-bottom: 12px;
-  background-color: var(--primary);
-  min-width: 40px;
-  border-radius: 10px;
-  min-height: 4px;
-}
-
-/* the handle thins at once while held, its gap to the fill staying */
-#control-slider-mui.vertical slider:active {
-  min-height: 2px;
-  box-shadow: 0 -1px 0 4px var(--shadow);
+  padding-right: 0;
+  padding-top: 12px; /* counter slider negative margins */
 }
 
 #control-slider-mui.vertical highlight {
-  background-color: var(--primary);
-  border-radius: 4px 4px 12px 12px;
-  box-shadow: 0 -4px 0 4px var(--shadow);
+  border-radius: 0 0 10px 10px;
 }
 
-#control-slider-mui.vertical trough {
-  border-radius: 12px 12px 12px 12px;
-  padding-right: 0px;
-  padding-top: 10px; /* counter slider negative margins */
+#control-slider-mui.vertical slider {
+  margin: 0 -20px 12px -20px;
+  min-width: 40px;
+  min-height: 4px;
+}
+#control-slider-mui.vertical slider:active {
+  margin-top: 1px;
+  margin-bottom: 13px;
+  min-height: 2px;
 }
 
 #control-slider-mui.vertical.mute highlight,
@@ -306,17 +191,20 @@ highlight {
 #control-slider-mui-container {
   padding: 12px;
   background-color: var(--shadow);
-  /* the sliders' 12px corners plus the padding, so they stay concentric */
-  border-radius: 24px;
+  /* the sliders' 10px corners plus the padding, so they stay concentric */
+  border-radius: 22px;
 }
 
-/* the controls popup; widgets/track_decor.py paints the sliders' icon,
-   value bubble and dots in these colours */
-#control-slider-mui.vertical {
+/* widgets/track_decor.py paints the icon, bubble and dots in these */
+#control-slider-mui {
   color: var(--on-surface-variant);
 }
-#control-slider-mui.vertical.on-fill {
+#control-slider-mui.on-fill {
   color: var(--on-primary);
+}
+/* like the tiles below it */
+#control-slider-mui.dashboard.on-fill {
+  color: var(--background);
 }
 #control-slider-mui.vertical.mute.on-fill {
   color: var(--surface);
@@ -331,9 +219,6 @@ highlight {
 
 /* light: the popup's base is tinted, so white tracks and cards lift off it
    where dark mode's greys would sink into it */
-.light #control-slider-mui.vertical trough {
-  background-color: var(--true-surface-bright);
-}
 .light #device-card,
 .light #app-card,
 .light #user-row {
@@ -356,10 +241,6 @@ highlight {
 }
 .light #status-row.active #status-more-icon {
   color: var(--on-primary-fixed);
-}
-/* the app slider's gap is cut in the card's colour */
-.light #app-volume-slider slider {
-  box-shadow: 0 0 0 3px var(--true-surface-bright);
 }
 .light #app-volume-slider trough {
   background-color: var(--primary-fixed);
@@ -611,8 +492,8 @@ highlight {
 #app-volume-slider slider {
   all: unset;
 }
-/* M3 expressive, the thin size: a line for a handle, cut out of the track
-   by a gap in the card's colour, and a stop dot at the track's end */
+/* M3 expressive, the thin size: a line for a handle, cut out of the track,
+   and a stop dot at the track's end */
 #app-volume-slider {
   padding: 6px 0;
 }
@@ -639,7 +520,6 @@ highlight {
   margin: -7px 0;
   border-radius: 2px;
   background-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--surface-container-high);
 }
 /* thins at once while held, its gap staying */
 #app-volume-slider slider:active {
@@ -659,17 +539,6 @@ highlight {
 
 #control-slider-label {
   margin-top: 4px;
-}
-
-.scale-icon-container {
-  background-color: var(--primary);
-  border-radius: 12px 0 0 12px;
-  min-width: 35px;
-}
-
-.scale-icon {
-  color: var(--shadow);
-  font-size: 22px;
 }
 
 #vol-brightness-container {

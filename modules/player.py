@@ -26,6 +26,7 @@ from utils.colors import get_css_variable, hex_to_rgb01
 from utils.helpers import format_accel_to_keybind
 
 from widgets.overrides import Svg
+from widgets.track_decor import TrackDecor
 from widgets.animated_scale import AnimatedScale
 from widgets.gapped_slider import cut_slider_gap
 from widgets.ellipsizing_label import EllipsizingLabel
@@ -79,6 +80,7 @@ class PlayerAudioScaleMaterial3(AnimatedScale):
             **kwargs,
         )
         cut_slider_gap(self)
+        TrackDecor(self, icon=lambda: icons.material.music_note)
         self.service_instance = service_instance
         self.current = self.service_instance._player.props.volume
         self.max = 1.0
@@ -260,6 +262,10 @@ class PlayerSource(Button):
         self.audio_source_stack.set_visible_child(self.player_menu)
         self.quick_settings_slot.pop_out()
 
+    def on_popped(self):
+        # gtk puts a button's click area above its children, the slider too
+        self.get_event_window().lower()
+
     def on_audio_device_changed(self, *_args):
         # what the controls popup calls it: the jack in use, e.g. "Headphones"
         device = self._volume_service.get_current_device()
@@ -318,13 +324,9 @@ class PlayerSource(Button):
                 f" inset 0 1px 0 0 alpha({foreground_color}, 0.08);"
             )
             trough_color = f"alpha({foreground_color}, 0.12)"
-            slider_gap = hover_gap = highlight_gap = "none"
         else:
             menu_style = f"background-color: {surface_container_high_color};"
             trough_color = surface_color
-            slider_gap = f"0 0 0 4px {surface_container_high_color}"
-            hover_gap = f"1px 0 0 4px {surface_container_high_color}"
-            highlight_gap = f"4px 0 0 4px {surface_container_high_color}"
         self.player_menu.set_style(f"{menu_style} color: {foreground_color}")
         self.artist.set_style(f"color: {foreground_color}")
         self.song.set_style(f"color: {foreground_color}")
@@ -336,20 +338,18 @@ class PlayerSource(Button):
         self.player_icon.set_style(f"color: {primary_color}")
         self.volume_scale.set_style(
             scale_css(f"""
+                #control-slider-mui {{
+                    color: {primary_color};
+                }}
+                #control-slider-mui.on-fill {{
+                    color: {surface_color};
+                }}
                 #control-slider-mui trough {{
                     background-color: {trough_color};
                 }}
-                #control-slider-mui slider {{
-                    background-color: {primary_color};
-                    box-shadow: {slider_gap};
-                }}
-                #control-slider-mui:hover slider {{
-                    box-shadow: {hover_gap};
-                }}
+                #control-slider-mui slider,
                 #control-slider-mui highlight {{
-                    border-radius: 8px 4px 4px 8px;
                     background-color: {primary_color};
-                    box-shadow: {highlight_gap};
                 }}
             """),
             compile=False,  # no macros/vars here, skip the regex passes
@@ -500,7 +500,7 @@ class Player(Box):
                 children=[
                     Box(
                         name="source-icon-container",
-                        v_align="center",
+                        v_align="start",
                         children=self.player_icon,
                     ),
                     Box(h_expand=True),

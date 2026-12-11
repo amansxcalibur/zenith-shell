@@ -466,7 +466,7 @@ class SettingsWindow(Window):
                         name="config-path-label", label=get_display_path(CONFIG_FILE)
                     ),
                     Box(
-                        size=(scaled(150), -1),
+                        size=(scaled(80), -1),
                         h_expand=True,
                         v_expand=True,
                         h_align="fill",

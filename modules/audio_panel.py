@@ -263,7 +263,7 @@ class AppCard(Box):
             digits=2,  # fabric's default of 1 would round drags to 10% steps
             h_expand=True,
         )
-        cut_slider_gap(self.slider, radius=scaled(2), gap=scaled(3))
+        cut_slider_gap(self.slider, gap=scaled(3))
         self.slider.connect("change-value", self._on_change, service)
         for signal, pressed in (
             ("button-press-event", True),

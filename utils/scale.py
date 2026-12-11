@@ -2,7 +2,6 @@ import os
 import re
 import json
 import math
-from collections.abc import Callable
 
 from fabric import Application
 from fabric.utils.helpers import compile_css
@@ -31,13 +30,9 @@ UI_SCALE = read_scale("scale")
 FONT_SCALE = read_scale("font_scale")  # on top of UI_SCALE
 
 
-def set_scaled_stylesheet(
-    app: Application,
-    file_path: str,
-    exposed_functions: dict[str, Callable] | None = None,
-):
+def set_scaled_stylesheet(app: Application, file_path: str):
     with open(file_path) as f:
-        css = compile_css(f.read(), os.path.dirname(file_path), exposed_functions)
+        css = compile_css(f.read(), os.path.dirname(file_path))
     app.set_stylesheet_from_string(scale_css(css), compile=False)
 
 

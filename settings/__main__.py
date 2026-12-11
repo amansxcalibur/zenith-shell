@@ -5,7 +5,7 @@ from loguru import logger
 from fabric import Application
 from fabric.utils import get_relative_path, monitor_file
 
-from config.info import SHELL_NAME, ROOT_DIR
+from config.info import SHELL_NAME
 from utils.log import setup_logging
 from utils.scale import set_scaled_stylesheet
 
@@ -29,43 +29,7 @@ def main():
         if event_type != Gio.FileMonitorEvent.CHANGES_DONE_HINT:
             return
 
-        set_scaled_stylesheet(
-            app,
-            get_relative_path("../main.css"),
-            # feast on juggad
-            exposed_functions={
-                "mute_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mute.png');"
-                ),
-                "volume_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/volume.png');"
-                ),
-                "brightness_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/brightness.png');"
-                ),
-                "mic_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic.svg');"
-                ),
-                "mic_off_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic_off.svg');"
-                ),
-                "mute_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mute_light.png');"
-                ),
-                "volume_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/volume_light.png');"
-                ),
-                "brightness_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/brightness_light.png');"
-                ),
-                "mic_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic_light.svg');"
-                ),
-                "mic_off_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic_off_light.svg');"
-                ),
-            },
-        )
+        set_scaled_stylesheet(app, get_relative_path("../main.css"))
 
     app.style_monitor = monitor_file(get_relative_path("../styles"))
     app.style_monitor.connect("changed", load_css)

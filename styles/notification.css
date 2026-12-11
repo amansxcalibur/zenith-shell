@@ -141,7 +141,7 @@
   border-radius: 16px;
   background-color: var(--surface-semi-bright);
   padding: 5px;
-  border: 1px solid var(--surface-semi-bright);
+  border: 1px solid transparent;
 }
 
 .light .action-button {

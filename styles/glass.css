@@ -85,17 +85,6 @@
 .glass #wallpaper-overlay,
 .glass .tile.simple.off .tile-overlay,
 .glass .tile:not(.simple) .tile-overlay,
-.glass #slider-mui slider,
-.glass #slider-mui highlight,
-.glass #slider-mui.metrics-popup slider,
-.glass #slider-mui.metrics-popup:hover slider,
-.glass #slider-mui.metrics-popup highlight,
-.glass #control-slider-mui slider,
-.glass #control-slider-mui:hover slider,
-.glass #control-slider-mui highlight,
-.glass #control-slider-mui.vertical slider:active,
-.glass #control-slider-mui.vertical highlight,
-.glass #app-volume-slider slider,
 .glass #mic-in-use-dot {
   box-shadow: none;
 }
@@ -147,10 +136,7 @@
 .glass #device-card,
 .glass #user-row,
 .glass #app-card,
-.glass #slider-mui trough,
-.glass #slider-mui.vertical trough,
-.glass #control-slider-mui trough,
-.glass #control-slider-mui.vertical trough,
+.glass #control-slider-mui:not(.variation-scale) trough,
 .glass #button-volume trough,
 .glass #button-brightness trough,
 .glass #button-mic trough {
@@ -198,9 +184,7 @@
 .light.glass .tile.simple.off .tile-overlay,
 .light .glass .tile.simple.off .tile-overlay,
 .light.glass .tile:not(.simple) .tile-overlay,
-.light .glass .tile:not(.simple) .tile-overlay,
-.light.glass #app-volume-slider slider,
-.light .glass #app-volume-slider slider {
+.light .glass .tile:not(.simple) .tile-overlay {
   box-shadow: none;
 }
 
@@ -267,10 +251,6 @@
   box-shadow: inset 0 1px 0 0 var(--glass-highlight);
 }
 
-.light.glass #slider-mui trough,
-.light .glass #slider-mui trough,
-.light.glass #slider-mui.vertical trough,
-.light .glass #slider-mui.vertical trough,
 .light.glass .tile.on .tile-clipper,
 .light .glass .tile.on .tile-clipper,
 .light.glass .tile.off .tile-clipper,
@@ -285,8 +265,6 @@
 .light .glass #dashabord-center-tile,
 .light.glass #img-expander,
 .light .glass #img-expander,
-.light.glass #control-slider-mui.vertical trough,
-.light .glass #control-slider-mui.vertical trough,
 .light.glass #device-card,
 .light .glass #device-card,
 .light.glass #app-card,
@@ -295,8 +273,8 @@
 .light .glass #user-row,
 .light.glass #weather-tile,
 .light .glass #weather-tile,
-.light.glass #control-slider-mui.dashboard trough,
-.light .glass #control-slider-mui.dashboard trough {
+.light.glass #control-slider-mui:not(.variation-scale) trough,
+.light .glass #control-slider-mui:not(.variation-scale) trough {
   background-color: var(--glass-pane-raised);
   box-shadow: inset 0 1px 0 0 var(--glass-highlight);
 }
@@ -515,12 +493,6 @@
   border-color: var(--glass-edge);
 }
 
-.glass #control-slider-mui.variation-scale highlight,
-.glass #control-slider-mui.variation-scale slider,
-.glass #control-slider-mui.variation-scale:hover slider {
-  box-shadow: none;
-}
-
 .glass #location-panel > box > #panel-row,
 .glass #location-panel #panel-row.landing {
   background-color: var(--glass-pane);
@@ -707,9 +679,8 @@
   background-color: alpha(var(--error-container), 0.85);
 }
 
-.glass #control-slider trough {
+.glass #level-indicator {
   background-color: alpha(var(--glass-tint), 0.78);
-  border-color: var(--glass-edge);
   box-shadow: inset 0 1px 0 0 var(--glass-highlight);
 }
 

@@ -3,7 +3,6 @@ from expressive_shapes.shapes import cookie_4, cookie_12, very_sunny
 
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
-from fabric.widgets.scale import Scale
 from fabric.widgets.stack import Stack
 from fabric.widgets.overlay import Overlay
 
@@ -17,7 +16,7 @@ from utils.colors import is_glass_shown
 
 from widgets.page_tabs import PageTabs
 from widgets.clipping_box import ClippingBox
-from widgets.gapped_slider import cut_slider_gap
+from widgets.material_slider import MaterialSlider
 from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 from widgets.graphs import (
@@ -237,18 +236,12 @@ class Metrics(Box):
         )
 
     def _make_history_slider(self) -> Box:
-        slider = Scale(
-            name="slider-mui",
-            style_classes="metrics-popup",
-            orientation="h",
-            h_expand=True,
-            increments=(1, 1),
-            min_value=HISTORY_MIN,
-            max_value=HISTORY_MAX,
-            value=HISTORY_DEF,
+        slider = MaterialSlider(
+            HISTORY_MIN,
+            HISTORY_MAX,
+            HISTORY_DEF,
             tooltip_text="Seconds of history shown in the memory and network graphs",
         )
-        cut_slider_gap(slider, radius=scaled(5))
         value_label = Label(
             label=f"{HISTORY_DEF}s", style_classes="metrics-graph-value"
         )

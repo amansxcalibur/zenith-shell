@@ -276,6 +276,14 @@ class PlayerService(Service):
         self.poll_progress()
         return False
 
+    def set_volume(self, volume: float):
+        if self._is_cleaning_up:
+            return
+        try:
+            self._player.set_volume(volume)
+        except GLib.Error as e:
+            logger.error(f"Failed to set volume: {e}")
+
     def poll_progress(self):
         if self._is_cleaning_up:
             return

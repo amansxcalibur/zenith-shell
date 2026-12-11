@@ -13,9 +13,9 @@ from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel
 from widgets.animated_scale import AnimatedScale, AnimatedCircularScale
 from services.volume_service import MAX_VOLUME, MAX_VOLUME_REASON, VolumeService
-from config.config import config
 import svg
 import icons
+from icons.icon import Icon
 
 from gi.repository import Gdk  # type: ignore
 
@@ -23,66 +23,14 @@ FULL_VOLUME = 1.0  # 100%; past it the volume is boosted
 SNAP_DISTANCE = 0.03  # a drag this close to 100% stops on it
 
 
-class BaseAudioSlider(AnimatedScale):
-    def __init__(self, name="control-slider", **kwargs):
-        super().__init__(
-            name=name,
-            orientation="h" if not config.VERTICAL else "v",
-            h_expand=True,
-            has_origin=True,
-            inverted=bool(config.VERTICAL),
-            style_classes="" if not config.VERTICAL else "vertical",
-            increments=(0.01, 0.1),
-            **kwargs,
-        )
-
-        self.add_style_class("vol")  # Shared style class
-        self.is_muted = False
-        self.volume_service = VolumeService()
-
-    def on_value_changed(self, source, new_val, max_val, is_muted):
-        is_overflow = new_val > max_val
-        if self.is_muted != is_muted:
-            self.is_muted = is_muted
-            self.handle_mute_toggle(is_muted, is_overflow, max_val)
-
-        if new_val != self.value:
-            self.update_volume(new_val, is_overflow)
-
-    def handle_mute_toggle(self, is_muted, is_overflow, max_val):
-        if is_muted:
-            self.remove_style_class("vol")
-            # Child classes will define self.mute_style (e.g., "muted-slider" vs "mic-off")
-            self.add_style_class(self.mute_style)
-            if self.max_value > max_val:
-                self.remove_style_class("vol-overflow-slider")
-        else:
-            self.remove_style_class(self.mute_style)
-            self.add_style_class("vol")
-            if is_overflow and self.max_value > max_val:
-                self.add_style_class("vol-overflow-slider")
-
-    def update_volume(self, volume, overflow):
-        if volume is not None:
-            if self.min_value <= volume <= self.max_value:
-                self.animate_value(volume)
-            elif overflow and volume >= self.max_value:
-                self.animate_value(self.max_value)
+def get_volume_icon(level: float, is_muted: bool) -> Icon:
+    if is_muted or level <= 0:
+        return icons.material.volume_off
+    return icons.material.volume_down if level < 0.5 else icons.material.volume_up
 
 
-class VolumeSlider(BaseAudioSlider):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.mute_style = "muted-slider"
-        self.volume_service.connect("speaker-volume-changed", self.on_value_changed)
-
-
-class MicSlider(BaseAudioSlider):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.mute_style = "mic-off"
-        self.add_style_class("mic")
-        self.volume_service.connect("mic-volume-changed", self.on_value_changed)
+def get_mic_icon(is_muted: bool) -> Icon:
+    return icons.material.mic_off if is_muted else icons.material.mic
 
 
 class BaseMaterial3Slider(AnimatedScale):

@@ -12,7 +12,7 @@ from fabric import Application
 from fabric.utils import get_relative_path, monitor_file
 
 from config.config import config
-from config.info import SHELL_NAME, HOME_DIR, ROOT_DIR, IS_WAYLAND
+from config.info import SHELL_NAME, HOME_DIR, IS_WAYLAND
 
 from modules.corners import Corners
 from modules.core.top.bar import TopBar
@@ -170,43 +170,7 @@ if __name__ == "__main__":
         if event_type != Gio.FileMonitorEvent.CHANGES_DONE_HINT:
             return
 
-        set_scaled_stylesheet(
-            app,
-            get_relative_path("./main.css"),
-            # feast on juggad
-            exposed_functions={
-                "mute_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mute.png');"
-                ),
-                "volume_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/volume.png');"
-                ),
-                "brightness_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/brightness.png');"
-                ),
-                "mic_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic.svg');"
-                ),
-                "mic_off_slider_img": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic_off.svg');"
-                ),
-                "mute_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mute_light.png');"
-                ),
-                "volume_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/volume_light.png');"
-                ),
-                "brightness_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/brightness_light.png');"
-                ),
-                "mic_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic_light.svg');"
-                ),
-                "mic_off_slider_img_light": lambda: (
-                    f"background-image: url('{ROOT_DIR}/icons/mic_off_light.svg');"
-                ),
-            },
-        )
+        set_scaled_stylesheet(app, get_relative_path("./main.css"))
         get_wm().write_theme(reload=True)  # skips reload if theme hasn't changed
 
     ThemeService().connect(

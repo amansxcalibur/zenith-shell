@@ -1,80 +1,29 @@
-#slider-mui {
+/* material 3 sizes, widgets/gapped_slider.py draws the gaps and stops */
+#material-slider {
   min-height: 44px;
 }
 
-#slider-mui trough {
+#material-slider trough {
   background-color: var(--surface-bright);
-  min-height: 10px;
-  border-radius: 5px;
+  min-height: 16px;
+  border-radius: 8px;
   padding-right: 12px; /* counter slider negative margins */
 }
-.light #slider-mui trough {
-  background-color: var(--outline);
+
+#material-slider highlight {
+  background-color: var(--primary);
+  border-radius: 8px 0 0 8px; /* the gap rounds the other end */
 }
 
-/* its dots on the empty part of the track */
-#slider-mui.step-slider {
-  color: var(--primary);
-}
-.light #slider-mui.step-slider {
-  color: var(--on-primary);
-}
-
-#slider-mui slider {
-  margin: -20px 0px -20px 12px;
+#material-slider slider {
+  margin: -22px 0 -22px 12px;
   background-color: var(--primary);
   min-width: 4px;
-  min-height: 40px;
-  border-radius: 10px;
-  box-shadow:
-    4px 0 0 0 var(--surface),
-    -4px 0 0 0 var(--surface);
+  min-height: 44px;
+  border-radius: 2px;
 }
-
-#slider-mui highlight {
-  background-color: var(--primary);
-  border-radius: 5px;
-  box-shadow: 4px 0 0 4px var(--surface);
-}
-
-#slider-mui.vertical trough {
-  background-color: var(--surface-bright);
-  min-width: 10px;
-  min-height: 300px;
-}
-.light #slider-mui.vertical trough {
-  background-color: var(--surface-dim);
-}
-
-#slider-mui.vertical slider {
-  margin-left: -3px;
-  margin-right: -3px;
-  margin-bottom: 12px;
-  background-color: var(--primary);
-  min-width: 40px;
-  border-radius: 10px;
-  min-height: 4px;
-  /* box-shadow: 0 0 0 4px black; */
-}
-
-#slider-mui.vertical highlight {
-  background-color: var(--primary);
-  border-radius: 4px 4px 12px 12px;
-  /* box-shadow: 0 4px 0 4px black; */
-}
-
-#slider-mui.vertical trough {
-  border-radius: 12px 12px 12px 12px;
-  padding-right: 0px;
-  padding-top: 10px; /* counter slider negative margins */
-}
-
-#slider-mui.vertical.mute highlight,
-#slider-mui.vertical.mute slider {
-  background-color: var(--outline);
-}
-
-#slider-mui.vertical.vol-overflow-slider highlight,
-#slider-mui.vertical.vol-overflow-slider slider {
-  background-color: rgb(228, 83, 83);
+#material-slider slider:active {
+  min-width: 2px;
+  margin-left: 13px;
+  margin-right: 1px;
 }

@@ -273,6 +273,7 @@ class WigglyArrow(Gtk.DrawingArea, Service):
     STROKE_WIDTH = scaled(2)
     HEAD_WIDTH = scaled(6)
     HEIGHT = scaled(20)
+    SPEED = 0.02  # phase per frame
 
     @Signal
     def on_seek(self, ratio: float) -> None: ...
@@ -296,7 +297,7 @@ class WigglyArrow(Gtk.DrawingArea, Service):
         self.amplitude = self.AMPLITUDE
         self._dragging = False
         self.pause = False
-        self.speed = 0.05
+        self.speed = self.SPEED
 
         self.dark = dark
         self._override_color: tuple[float, float, float] | None = override_color

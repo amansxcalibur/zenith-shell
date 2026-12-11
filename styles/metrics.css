@@ -150,22 +150,6 @@
   color: var(--background);
 }
 
-#slider-mui.metrics-popup highlight {
-  box-shadow: 4px 0 0 4px var(--shadow);
-}
-#slider-mui.metrics-popup slider {
-  box-shadow:
-    -4px 0 0 0 var(--shadow),
-    4px 0 0 0 var(--shadow);
-}
-#slider-mui.metrics-popup:hover slider {
-  min-width: 2px;
-  margin: -20px 1px -20px 13px;
-  box-shadow:
-    -3px 0 0 2px var(--shadow),
-    3px 0 0 2px var(--shadow);
-}
-
 #metrics-cpu-shape {
   color: var(--surface-semi-bright);
   border-color: var(--surface-bright);

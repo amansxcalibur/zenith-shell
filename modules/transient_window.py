@@ -284,7 +284,6 @@ class TransientWindow(Window):
             UpdateBanner(),
             GameModeBanner(),
             self.controls.get_volume_revealer(),
-            self.controls.get_volume_overflow_revealer(),
             self.controls.get_brightness_revealer(),
             self.controls.get_mic_revealer(),
         ]

@@ -1,26 +1,28 @@
+import math
 import cairo
+from collections.abc import Iterable
 
 from utils.scale import scaled
 
-from widgets.graphs import rounded_rect
-
-from wm import glass_mode
+from widgets.graphs import rounded_rect, theme_color
 
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GObject, Gtk  # type: ignore
+from gi.repository import Gdk, GObject, Gtk  # type: ignore
 
 
-def cut_slider_gap(
-    scale: Gtk.Scale, radius: float = scaled(4), gap: float | None = None
-) -> None:
-    if not glass_mode():
-        return
+HANDLE_WIDTH = scaled(4)  # as in the stylesheets
+HANDLE_GAP = scaled(6)
+INSIDE_RADIUS = scaled(2)
+STOP_RADIUS = scaled(2)
+
+
+def cut_slider_gap(scale: Gtk.Scale, gap: float = HANDLE_GAP) -> None:
     metrics: dict = {}  # css lookups per state cache
     scale.connect("style-updated", lambda *_: metrics.clear())
     scale.connect("draw", _begin)
-    scale.connect_after("draw", _cut, radius, gap, metrics)
+    scale.connect_after("draw", _cut, gap, metrics)
     # gtk only repaints the handle's box, not our gap, and the handle only
     # moves on allocate (the pill's offscreen can paint before that)
     scale.connect("size-allocate", lambda s, _a: s.queue_draw())
@@ -58,7 +60,7 @@ def _measure(scale: Gtk.Scale, vertical: bool, held: Gtk.StateFlags):
     return *margins, thickness
 
 
-def _cut(scale: Gtk.Scale, cr, radius: float, gap: float | None, metrics: dict) -> bool:
+def _cut(scale: Gtk.Scale, cr, gap: float, metrics: dict) -> bool:
     vertical = scale.get_orientation() == Gtk.Orientation.VERTICAL
     held = (
         Gtk.StateFlags.ACTIVE
@@ -72,21 +74,18 @@ def _cut(scale: Gtk.Scale, cr, radius: float, gap: float | None, metrics: dict) 
 
     start, end = scale.get_slider_range()
     lo, hi = start + lo_margin, end - hi_margin  # the drawn handle
-    fill_end = (start + end) / 2  # highlight ends mid-handle
     rect = scale.get_range_rect()
     across = rect.width if vertical else rect.height
     centre = (rect.x if vertical else rect.y) + across / 2
     band = (centre - thickness / 2, thickness)
 
-    if gap is None:
-        gap = fill_end - hi if scale.get_inverted() else lo - fill_end
     # corners shrink near the edges so short stubs go flat
     first, last = (
         (rect.y, rect.y + rect.height) if vertical else (rect.x, rect.x + rect.width)
     )
     before, after = lo - gap, hi + gap
-    r_before = max(0, min(radius, (before - first) / 2))
-    r_after = max(0, min(radius, (last - after) / 2))
+    r_before = max(0, min(INSIDE_RADIUS, (before - first) / 2))
+    r_after = max(0, min(INSIDE_RADIUS, (last - after) / 2))
     ends = (
         (before - 2 * r_before, before, r_before),
         (after, after + 2 * r_after, r_after),
@@ -112,3 +111,41 @@ def _cut(scale: Gtk.Scale, cr, radius: float, gap: float | None, metrics: dict) 
     cr.pop_group_to_source()
     cr.paint()
     return False
+
+
+def add_slider_stops(
+    scale: Gtk.Scale, stops: Iterable[float], default: float | None = None
+) -> None:
+    scale.connect_after("draw", _draw_stops, tuple(stops), default)
+
+
+def _draw_stops(scale: Gtk.Scale, cr, stops, default: float | None) -> bool:
+    track = scale.get_range_rect()
+    handle = get_handle_position(scale, scale.get_value())
+    for stop in stops:
+        x = get_handle_position(scale, stop)
+        if abs(x - handle) < HANDLE_WIDTH / 2 + HANDLE_GAP + STOP_RADIUS:
+            continue  # in the gap
+        color = theme_color(scale, "on-primary" if x < handle else "on-surface-variant")
+        # a marked default stands out from the other stops
+        if default is not None and stop != default:
+            color.alpha = 0.5
+        Gdk.cairo_set_source_rgba(cr, color)
+        cr.arc(x, track.y + track.height / 2, STOP_RADIUS, 0, math.tau)
+        cr.fill()
+    return False
+
+
+def get_handle_position(scale: Gtk.Scale, value: float) -> float:
+    track = scale.get_range_rect()
+    start, end = scale.get_slider_range()
+    adjustment = scale.get_adjustment()
+    low, high = adjustment.get_lower(), adjustment.get_upper()
+    offset = (value - scale.get_value()) / (high - low) if high > low else 0
+    if scale.get_inverted():
+        offset = -offset
+    # the stylesheet's margin makes the slider's box longer than its handle
+    margin = end - start - HANDLE_WIDTH
+    if scale.get_orientation() == Gtk.Orientation.VERTICAL:
+        return start + HANDLE_WIDTH / 2 + offset * (track.height - margin)
+    return end - HANDLE_WIDTH / 2 + offset * (track.width - margin)

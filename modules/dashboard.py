@@ -3,7 +3,6 @@ from fabric.widgets.label import Label
 from fabric.widgets.stack import Stack
 from fabric.widgets.button import Button
 from fabric.widgets.revealer import Revealer
-from fabric.widgets.centerbox import CenterBox
 
 import icons
 
@@ -198,16 +197,8 @@ class Dashboard(Box):
                 Box(
                     orientation="h",
                     # or the stack clips the handle's top on redraw
-                    style=scale_css("margin-top: 3px"),
+                    style=scale_css("margin-top: 4px"),
                     children=[
-                        CenterBox(
-                            style_classes="scale-icon-container",
-                            center_children=VariableIconLabel(
-                                style_classes="scale-icon",
-                                FILL=0,
-                                icon_text=icons.material.brightness.symbol(),
-                            ),
-                        ),
                         self.brightness_revealer_mui,
                     ],
                 ),

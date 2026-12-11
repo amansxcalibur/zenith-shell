@@ -15,8 +15,7 @@ from utils.scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 
 from widgets.clipping_box import ClippingBox
-from widgets.gapped_slider import cut_slider_gap
-from widgets.animated_scale import AnimatedScale
+from widgets.material_slider import MaterialSlider
 from widgets.variable_font_label import VariableFontLabel, VariableIconLabel
 
 from .state import state
@@ -174,7 +173,6 @@ class LayoutBuilder:
         max_val: float,
         callback: Callable | None = None,
         initial_val: float = 30,
-        label_width: int = scaled(100),
         unit: str = "px",
         label_group: Gtk.SizeGroup | None = None,
     ) -> Box:
@@ -185,22 +183,9 @@ class LayoutBuilder:
         name_label = Label(label=label, h_align="start")
         if label_group:
             label_group.add_widget(name_label)
-        else:
-            # fabric drops width_request
-            name_label.set_size_request(label_width, -1)
         name_label.set_xalign(0)
 
-        scale = AnimatedScale(
-            name="slider-mui",
-            orientation="h",
-            h_expand=True,
-            increments=(1, 1),
-            min_value=min_val,
-            max_value=max_val,
-            value=initial_val,
-        )
-        scale.set_round_digits(0)  # whole pixels while dragging
-        cut_slider_gap(scale, radius=scaled(5))
+        scale = MaterialSlider(min_val, max_val, initial_val)
 
         def on_value_changed(s):
             val = int(s.get_value())

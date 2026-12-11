@@ -614,19 +614,3 @@
 .vertical-group > #settings-button-group-btn.active {
   border-radius: 22px;
 }
-
-/* chunky sliders, the knob's ring matches the row behind it */
-#control-slider-mui.variation-scale highlight,
-#control-slider-mui.variation-scale trough {
-  border-top-left-radius: 10px;
-  border-bottom-left-radius: 10px;
-}
-#control-slider-mui.variation-scale highlight {
-  box-shadow: 4px 0 0 4px var(--surface-semi-bright);
-}
-#control-slider-mui.variation-scale slider {
-  box-shadow: 0 0 0 4px var(--surface-semi-bright);
-}
-#control-slider-mui.variation-scale:hover slider {
-  box-shadow: 1px 0 0 4px var(--surface-semi-bright);
-}

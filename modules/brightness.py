@@ -9,15 +9,15 @@ from fabric.widgets.button import Button
 from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
-from config.config import config
-
 from utils.scale import scaled
 
+from widgets.track_decor import TrackDecor
 from widgets.gapped_slider import cut_slider_gap
 from widgets.variable_font_label import VariableIconLabel
 from widgets.animated_scale import AnimatedScale, AnimatedCircularScale
 from services.brightness_service import BrightnessService
 import icons
+from icons.icon import Icon
 
 
 def supports_backlight():
@@ -33,15 +33,42 @@ def supports_backlight():
 BACKLIGHT_SUPPORTED = supports_backlight()
 
 
-class BaseBrightnessSlider(AnimatedScale):
-    def __init__(self, device: str, service_instance: BrightnessService, **kwargs):
-        super().__init__(increments=(0.01, 0.1), **kwargs)
+def get_brightness_icon(level: float) -> Icon:
+    if level < 0.25:
+        return icons.material.brightness_low
+    if level < 0.75:
+        return icons.material.brightness_medium
+    return icons.material.brightness_high
+
+
+class BrightnessMaterial3(AnimatedScale):
+    def __init__(
+        self,
+        device: str,
+        service_instance: BrightnessService,
+        orientation="h",
+        **kwargs,
+    ):
+        super().__init__(
+            name="control-slider-mui",
+            orientation=orientation,
+            h_expand=True,
+            has_origin=True,
+            inverted=orientation != "h",
+            increments=(0.01, 0.05),  # same scroll step as volume
+            **kwargs,
+        )
+        cut_slider_gap(self)
+        TrackDecor(
+            self,
+            icon=lambda: get_brightness_icon(self.get_value()),
+            is_icon_filled=False,
+            is_icon_on_fill=orientation == "h",
+        )
 
         self.service_instance = service_instance
         self.device = device
         self.exist = BACKLIGHT_SUPPORTED
-        self.add_style_class("brightness")
-
         self.dragging = False
 
         self.service_instance.connect("value-changed", self.update_brightness_slider)
@@ -72,43 +99,6 @@ class BaseBrightnessSlider(AnimatedScale):
     def set_brightness(self, source, scroll_type, value):
         self.animator.pause()
         self.service_instance.set_fraction(value)
-
-
-class BrightnessSlider(BaseBrightnessSlider):
-    def __init__(self, device: str, service_instance: BrightnessService, **kwargs):
-        super().__init__(
-            device=device,
-            service_instance=service_instance,
-            name="control-slider",
-            orientation="h" if not config.VERTICAL else "v",
-            h_expand=True,
-            has_origin=True,
-            inverted=bool(config.VERTICAL),
-            style_classes="" if not config.VERTICAL else "vertical",
-            **kwargs,
-        )
-
-
-class BrightnessMaterial3(BaseBrightnessSlider):
-    def __init__(
-        self,
-        device: str,
-        service_instance: BrightnessService,
-        orientation="h",
-        **kwargs,
-    ):
-        super().__init__(
-            device=device,
-            service_instance=service_instance,
-            name="control-slider-mui",
-            orientation=orientation,
-            h_expand=True,
-            has_origin=True,
-            inverted=orientation != "h",
-            **kwargs,
-        )
-        self.set_increments(0.01, 0.05)  # same scroll step as volume
-        cut_slider_gap(self)
 
 
 class BrightnessSmall(Box):
