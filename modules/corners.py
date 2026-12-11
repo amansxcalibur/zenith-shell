@@ -6,6 +6,8 @@ from fabric.widgets.shapes.corner import CornerOrientation
 
 from config.info import IS_WAYLAND
 
+from services.game_mode import GameModeService
+
 from utils.helpers import keep_window
 
 if IS_WAYLAND:
@@ -128,6 +130,11 @@ class Corners(Window):
             "composited-changed", lambda *_: self.reapply_shape()
         )
         self.show_all()
+
+        self.set_visible(not GameModeService().is_enabled)
+        GameModeService().connect(
+            "changed", lambda _, is_on: self.set_visible(not is_on)
+        )
 
     def _update_shape(self):
         size = (self.get_allocated_width(), self.get_allocated_height())
