@@ -31,6 +31,17 @@ def rounded_rect(cr, x: float, y: float, w: float, h: float, radius: float) -> N
     cr.close_path()
 
 
+BACKDROP_TINT = 0.08
+BACKDROP_SIZE_VS_HEIGHT = 1.9
+BACKDROP_CENTER_INSET = 0.12  # of its size, how far the center sits inside the corner
+
+
+def get_backdrop_box(width: int, height: int) -> tuple[float, float, float]:
+    side = height * BACKDROP_SIZE_VS_HEIGHT
+    inset = side * BACKDROP_CENTER_INSET
+    return width - inset, height - inset, side
+
+
 class TickingArea(Gtk.DrawingArea):
     """Drawing area that redraws every frame, but only while on screen."""
 
@@ -64,7 +75,7 @@ class TickingArea(Gtk.DrawingArea):
 
 
 class AnimatedBarGraph(TickingArea):
-    """Scrolling 0-100 bar graph. Bars take the CSS `color`; the newest is `--primary`."""
+    """Scrolling 0-100 bar graph. Bars take the CSS `color`."""
 
     DEFAULT_HISTORY = 30
     MAX_HISTORY = 120
@@ -123,12 +134,10 @@ class AnimatedBarGraph(TickingArea):
         height = self.get_allocated_height()
         _, _, bar_width = self._get_bar_geometry(width)
 
-        Gdk.cairo_set_source_rgba(cr, theme_color(self, "primary"))
-        for index, (item, x, growth) in enumerate(self._iter_visible_bars(width)):
-            if index == 1:  # past the newest, back to the plain color
-                Gdk.cairo_set_source_rgba(
-                    cr, self.get_style_context().get_color(self.get_state_flags())
-                )
+        Gdk.cairo_set_source_rgba(
+            cr, self.get_style_context().get_color(self.get_state_flags())
+        )
+        for item, x, growth in self._iter_visible_bars(width):
             bar_height = item[1] / 100.0 * height * growth
             self._draw_bar(cr, x, height - bar_height, bar_width, bar_height)
         return False
@@ -327,11 +336,12 @@ class LevelShape(TickingArea):
     STAGES_PER_SECOND = 2.0
     OUTLINE_WIDTH = 1.5 * UI_SCALE
 
-    def __init__(self, *shapes, name: str):
+    def __init__(self, *shapes, name: str, is_backdrop: bool = False):
         super().__init__()
         self.set_hexpand(True)
         self.set_vexpand(True)
         self.set_name(name)
+        self._is_backdrop = is_backdrop
 
         polygons = [self._polygon(shape) for shape in shapes]
         self._mappings = [
@@ -392,7 +402,10 @@ class LevelShape(TickingArea):
     def _on_draw(self, widget, cr) -> bool:
         width = self.get_allocated_width()
         height = self.get_allocated_height()
-        side = min(width, height)
+        if self._is_backdrop:
+            center_x, center_y, side = get_backdrop_box(width, height)
+        else:
+            center_x, center_y, side = width / 2, height / 2, min(width, height)
         if not self._curves or not side:
             return False
 
@@ -400,7 +413,7 @@ class LevelShape(TickingArea):
         flags = self.get_state_flags()
 
         cr.save()
-        cr.translate(width / 2, height / 2)
+        cr.translate(center_x, center_y)
         cr.rotate(self._angle)
         cr.scale(side, side)
         cr.translate(-0.5, -0.5)
@@ -410,11 +423,45 @@ class LevelShape(TickingArea):
         cr.close_path()
         cr.restore()
 
-        Gdk.cairo_set_source_rgba(cr, context.get_color(flags))
+        color = context.get_color(flags)
+        if self._is_backdrop:
+            cr.set_source_rgba(color.red, color.green, color.blue, BACKDROP_TINT)
+            cr.fill()
+            return False
+        Gdk.cairo_set_source_rgba(cr, color)
         cr.fill_preserve()
         Gdk.cairo_set_source_rgba(cr, context.get_border_color(flags))
         cr.set_line_width(self.OUTLINE_WIDTH)
         cr.stroke()
+        return False
+
+
+class BackdropShape(Gtk.DrawingArea):
+    # fill is the CSS `color`; the shape is oversized so the parent's clip trims it
+    def __init__(self, preset, name: str):
+        super().__init__()
+        self.set_name(name)
+        self.set_hexpand(True)
+        self.set_vexpand(True)
+        self._curves = LevelShape._polygon(preset).get_all_curves()
+        self.connect("draw", self._on_draw)
+        self.show_all()
+
+    def _on_draw(self, widget, cr) -> bool:
+        center_x, center_y, side = get_backdrop_box(
+            self.get_allocated_width(), self.get_allocated_height()
+        )
+        cr.translate(center_x, center_y)
+        cr.scale(side, side)
+        cr.translate(-0.5, -0.5)
+        cr.move_to(self._curves[0].p0.x, self._curves[0].p0.y)
+        for c in self._curves:
+            cr.curve_to(c.p1.x, c.p1.y, c.p2.x, c.p2.y, c.p3.x, c.p3.y)
+        cr.close_path()
+
+        color = self.get_style_context().get_color(self.get_state_flags())
+        cr.set_source_rgba(color.red, color.green, color.blue, BACKDROP_TINT)
+        cr.fill()
         return False
 
 

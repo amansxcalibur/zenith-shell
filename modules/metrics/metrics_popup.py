@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from expressive_shapes.shapes import cookie_4, cookie_12, very_sunny
+from expressive_shapes.shapes import cookie_4, cookie_12, leaf_clover_4, very_sunny
 
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
@@ -21,6 +21,7 @@ from widgets.scales.material_scale import MaterialScale
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 from widgets.graphs import (
     AnimatedBarGraph,
+    BackdropShape,
     CircularGraph,
     LevelShape,
     MirroredBarGraph,
@@ -31,11 +32,11 @@ from gi.repository import GLib, Gtk  # type: ignore
 
 HISTORY_MIN = 5
 HISTORY_MAX = AnimatedBarGraph.MAX_HISTORY
+TILE_NUMBER_WEIGHT = 400
 HISTORY_DEF = 30
 RING_MARGIN_MAX = scaled(22)
 USAGE_ALERT = 90  # percent
 USAGE_ALERT_CLEAR = 80
-TEMP_CALM = 50  # celsius
 TEMP_WARM = 70  # celsius
 TEMP_ALERT = 90  # celsius
 
@@ -44,8 +45,6 @@ TILE_GAP = scaled(8)
 SECTION_GAP = scaled(10)
 GRAPH_HEIGHT = scaled(110)
 PAGE_TRANSITION_MS = 250
-
-SHAPE_SIZE = scaled(56)
 
 
 def format_bytes(value: float) -> str:
@@ -152,11 +151,12 @@ class Metrics(Box):
         self.cpu_name_label.set_tooltip_text(self.service.cpu_brand)
 
         self.temp_shape = LevelShape(
-            cookie_4, cookie_12, very_sunny, name="metrics-temp-shape"
+            cookie_4,
+            cookie_12,
+            very_sunny,
+            name="metrics-temp-shape",
+            is_backdrop=True,
         )
-        self.temp_shape.set_size_request(SHAPE_SIZE, SHAPE_SIZE)
-        self.temp_shape.set_hexpand(False)
-        self.temp_shape.set_vexpand(False)
         self.temp_label, self.temp_unit_label = self._make_tile_value("°C")
         self.temp_icon = self._make_tile_icon(icons.material.device_thermostat)
         self.temp_state_label = Label(
@@ -205,7 +205,7 @@ class Metrics(Box):
                 wght=weight,
             )
             for text, style, weight in (
-                ("--", "metrics-tile-number", 800),
+                ("--", "metrics-tile-number", TILE_NUMBER_WEIGHT),
                 (unit, "metrics-tile-unit", 300),
             )
         )
@@ -215,10 +215,14 @@ class Metrics(Box):
 
     @staticmethod
     def _make_big_tile(
-        icon: VariableIconLabel, title: str, value: list, caption: Label
+        icon: VariableIconLabel,
+        title: str,
+        value: list,
+        caption: Label,
+        backdrop: Gtk.Widget | None = None,
     ) -> Box:
-        return Box(
-            style_classes=["metrics-tile", "metrics-big-tile"],
+        content = Box(
+            style_classes="metrics-big-tile",
             orientation="v",
             h_expand=True,
             children=[
@@ -233,6 +237,15 @@ class Metrics(Box):
                 Box(v_expand=True, v_align="center", children=value),
                 caption,
             ],
+        )
+        if backdrop is None:
+            content.add_style_class("metrics-tile")
+            return content
+        # the backdrop reaches the tile edge, so padding lives on the content
+        return ClippingBox(
+            style_classes=["metrics-tile", "flush"],
+            h_expand=True,
+            children=Overlay(h_expand=True, child=backdrop, overlays=[content]),
         )
 
     def _make_history_slider(self) -> Box:
@@ -496,19 +509,16 @@ class Metrics(Box):
         temp_tile = self._make_big_tile(
             self.temp_icon,
             "Temperature",
-            [
-                self.temp_label,
-                self.temp_unit_label,
-                Box(h_expand=True),
-                self.temp_shape,
-            ],
+            [self.temp_label, self.temp_unit_label],
             self.temp_state_label,
+            backdrop=self.temp_shape,
         )
         uptime_tile = self._make_big_tile(
             self._make_tile_icon(icons.material.schedule),
             "Uptime",
             [label for part in self.uptime_parts for label in part],
             self.boot_label,
+            backdrop=BackdropShape(leaf_clover_4, "metrics-uptime-shape"),
         )
         row = Box(spacing=TILE_GAP, children=[temp_tile, uptime_tile])
         row.set_homogeneous(True)
@@ -565,11 +575,11 @@ class Metrics(Box):
         self.temp_label.set_label("N/A" if temp is None else f"{temp:.0f}")
         self.temp_unit_label.set_visible(temp is not None)
         self.temp_state_label.set_label(self._get_temp_state(temp))
-        stage = 0.0 if temp is None else (temp - TEMP_CALM) / (TEMP_WARM - TEMP_CALM)
+        stage = self._get_temp_stage(temp)
         heat = max(0.0, min(1.0, stage / self.temp_shape.stage_count))
         self.temp_shape.set_level(stage, heat)
         # expressive type: heavier as it heats up
-        self.temp_label.set_variations(wght=600 + 50 * round(heat * 5))
+        self.temp_label.set_variations(wght=TILE_NUMBER_WEIGHT + 50 * round(heat * 5))
 
         is_too_hot = temp is not None and temp >= TEMP_ALERT
         self._set_alert_icon(
@@ -597,6 +607,12 @@ class Metrics(Box):
         self.boot_label.set_label(
             f"since {boot:%a} {clock}" if seconds >= 86400 else f"since {clock}"
         )
+
+    @staticmethod
+    def _get_temp_stage(temp: float | None) -> int:
+        if temp is None or temp < TEMP_WARM:
+            return 0
+        return 2 if temp >= TEMP_ALERT else 1
 
     @staticmethod
     def _get_temp_state(temp: float | None) -> str:

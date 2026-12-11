@@ -59,6 +59,7 @@
 #bat-icon {
   color: white;
 }
+
 .light #disk-icon,
 .light #cpu-icon,
 .light #ram-icon,
@@ -75,6 +76,7 @@
   font-weight: bold;
   margin: 0 4px;
 }
+
 .light #metrics-level {
   color: var(--foreground);
 }
@@ -89,11 +91,13 @@
     color: white;
     border: white;
   }
+
   50% {
     background-color: white;
     color: var(--shadow);
     border: red;
   }
+
   100% {
     background-color: #ff0000;
     color: white;
@@ -104,6 +108,7 @@
 .metrics-graph {
   color: var(--outline);
 }
+
 .light .metrics-graph {
   color: var(--surface-bright);
 }
@@ -115,6 +120,7 @@
 .metrics-graph-detail {
   color: var(--outline);
 }
+
 .light .metrics-graph-detail {
   color: var(--foreground);
 }
@@ -123,6 +129,7 @@
   padding: 10px;
   border-radius: 20px;
 }
+
 .light #metrics {
   color: var(--foreground);
 }
@@ -135,6 +142,7 @@
 .metrics-storage-circle.active {
   background-color: var(--surface-semi-bright);
 }
+
 .light .metrics-storage-circle.active {
   background-color: var(--primary);
 }
@@ -143,6 +151,7 @@
   color: var(--outline);
   font-size: 14px;
 }
+
 .light .metrics-sub-text {
   color: var(--background);
 }
@@ -152,9 +161,11 @@
   border-color: var(--surface-bright);
   transition: color 400ms ease;
 }
+
 .light #metrics-cpu-shape {
   color: var(--primary);
 }
+
 #metrics-cpu-shape.alert {
   color: var(--error-container);
   border-color: var(--error-dim);
@@ -163,33 +174,46 @@
 .metrics-tile-header {
   margin-bottom: 4px;
 }
+
 .metrics-tile-number {
   font-size: 46px;
 }
+
 .metrics-tile-number.alert {
   color: var(--error);
 }
+
 .metrics-tile-unit {
   font-size: 18px;
   color: var(--outline);
   margin: 0px 10px 0px 2px;
 }
+
 .light .metrics-tile-unit {
   color: var(--on-surface-variant);
 }
+
 .metrics-big-tile {
   padding: 12px 16px;
+}
+
+/* the backdrop reaches the edge, the content carries the padding */
+.metrics-tile.flush {
+  padding: 0;
+}
+
+#metrics-uptime-shape {
+  color: var(--primary);
 }
 
 /* the temperature tile's accent */
 #metrics-temp-shape {
   color: var(--primary);
-  border-color: transparent;
   transition: color 400ms ease;
 }
+
 #metrics-temp-shape.alert {
-  color: var(--error-container);
-  border-color: var(--error-dim);
+  color: var(--error);
 }
 
 .metrics-main-label.alert,
@@ -236,6 +260,7 @@
   color: var(--outline);
   font-size: 12px;
 }
+
 .light .metrics-stat-name {
   color: var(--foreground);
 }
@@ -243,6 +268,7 @@
 .metrics-sort.active .metrics-alert-icon {
   color: var(--on-primary);
 }
+
 .light .metrics-sort.active .metrics-alert-icon {
   color: var(--surface);
 }
@@ -256,14 +282,17 @@
   font-size: 12px;
   transition: all 200ms ease;
 }
+
 .metrics-sort:hover {
   border-radius: 14px;
 }
+
 .metrics-sort.active {
   background-color: var(--primary);
   color: var(--on-primary);
   border-radius: 14px;
 }
+
 .light .metrics-sort.active {
   color: var(--surface);
 }
@@ -277,16 +306,20 @@
   min-height: 8px;
   border-radius: 4px;
 }
+
 .metrics-dot.used,
 .metrics-dot.down {
   background-color: var(--primary);
 }
+
 .metrics-dot.cache {
   background-color: alpha(var(--primary), 0.45);
 }
+
 .metrics-dot.free {
   background-color: var(--surface-bright);
 }
+
 .metrics-dot.up {
   background-color: var(--outline);
 }
@@ -295,6 +328,7 @@
   font-size: 30px;
   color: white;
 }
+
 .light .metrics-main-label {
   color: var(--on-primary);
 }
@@ -307,38 +341,48 @@
   background-color: var(--surface-bright);
   border-radius: 20px;
 }
+
 #bat-tank-space {
   min-width: 180px;
   min-height: 180px;
 }
+
 #bat-tank-fill {
   background-color: var(--primary);
 }
+
 #bat-tank-fill.charging {
   background-color: var(--green);
 }
+
 #bat-tank-fill.low {
   background-color: var(--error);
 }
+
 #bat-tank-corner {
   margin: 0 14px 10px 0;
 }
+
 #bat-tank-status {
   font-size: 13px;
   color: var(--foreground);
 }
+
 #bat-tank-percent {
   font-size: 52px;
   color: var(--foreground);
 }
+
 #bat-tank-bolt {
   font-size: 36px;
   margin-right: 2px;
   color: var(--foreground);
 }
+
 #bat-tank-corner .on-fill {
   color: var(--on-primary);
 }
+
 #bat-tank-corner.low .on-fill {
   color: var(--on-error);
 }
