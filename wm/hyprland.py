@@ -56,6 +56,7 @@ class HyprlandWM(WindowManager):
     can_round_corners = True
     can_blur = True
     can_blur_on_request = True
+    can_show_workspace_apps = True
 
     def __init__(self):
         self.config_dir = Path.home() / ".config/hypr"

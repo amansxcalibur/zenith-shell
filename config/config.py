@@ -52,6 +52,7 @@ DEFAULTS = {
         "POSITION": "bottom",
         "PADDING": 2,
         "BORDER": False,
+        "workspace_icons": False,
         "ACTION": "restart",
         "modules": {
             "left": [

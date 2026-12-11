@@ -1,3 +1,4 @@
+import math
 import cairo
 from typing import Literal
 from random import randrange
@@ -47,12 +48,18 @@ from fabric.widgets.box import Box
 from fabric.utils.helpers import FormattedString
 from fabric.core.widgets import WorkspaceButton as FabricWorkspaceButton
 
-from utils.ui_scale import scale_css
+from utils.ui_scale import scaled, scale_css
+
+from .app_icons import get_app_icon_surface
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib, Gdk  # type: ignore
+
+
+ICON_SIZE = scaled(20)  # same as the system tray
+BADGE_RADIUS = scaled(4)
 
 
 class WorkspaceShapeMorph(Gtk.DrawingArea):
@@ -105,6 +112,7 @@ class WorkspaceShapeMorph(Gtk.DrawingArea):
             ((0.10 + P, 0.90 - P), FULL_ROUND),
         ]
         self.current_idx = 0
+        self.icon_surface = None
 
         self.progress = 0.0
         self.animation_speed = 0.082
@@ -116,6 +124,12 @@ class WorkspaceShapeMorph(Gtk.DrawingArea):
 
         self.connect("draw", self.on_draw)
         self.show_all()
+
+    def set_icon(self, surface: cairo.Surface | None):
+        if surface is self.icon_surface:
+            return
+        self.icon_surface = surface
+        self.queue_draw()
 
     def _prepare_next_morph(self):
         self.current_idx = randrange(len(self.active_shapes))
@@ -236,14 +250,22 @@ class WorkspaceShapeMorph(Gtk.DrawingArea):
         state = self.get_state_flags()
         background_color = style_context.get_background_color(state)
 
-        Gdk.cairo_set_source_rgba(ctx, background_color)
-
         side = min(width, height)
         ctx.translate((width - side) / 2, (height - side) / 2)
         scale_factor = side
         ctx.scale(scale_factor, scale_factor)
 
         alpha = self.material_easing(self.progress)
+
+        # icon collapses as the shape grows, the dot hides behind the icon
+        if self.icon_surface:
+            self.draw_icon(ctx, 1.0 - alpha, side)
+            if style_context.has_class("urgent"):
+                self.draw_urgent_badge(ctx, background_color, 1.0 - alpha, side)
+            background_color.alpha *= min(1.0, alpha * 3)
+            if background_color.alpha <= 0:
+                return False
+        Gdk.cairo_set_source_rgba(ctx, background_color)
 
         curves = Morph.as_cubics(self.mappings, alpha)
         if not curves:
@@ -259,6 +281,31 @@ class WorkspaceShapeMorph(Gtk.DrawingArea):
         ctx.fill()
 
         return False
+
+    def draw_icon(self, ctx: cairo.Context, amount: float, side: float):
+        if amount <= 0:
+            return
+
+        icon_size = self.icon_surface.get_width()
+        ctx.save()
+        ctx.translate(0.5, 0.5)
+        factor = ICON_SIZE / side * amount / icon_size
+        ctx.scale(factor, factor)
+        ctx.set_source_surface(self.icon_surface, -icon_size / 2, -icon_size / 2)
+        ctx.paint_with_alpha(amount)
+        ctx.restore()
+
+    def draw_urgent_badge(
+        self, ctx: cairo.Context, color: Gdk.RGBA, amount: float, side: float
+    ):
+        if amount <= 0:
+            return
+
+        corner = ICON_SIZE / side / 2 * 0.8
+        radius = BADGE_RADIUS / side * amount
+        ctx.arc(0.5 + corner, 0.5 - corner, radius, 0, 2 * math.pi)
+        Gdk.cairo_set_source_rgba(ctx, color)
+        ctx.fill()
 
 
 class WorkspaceButton(FabricWorkspaceButton):
@@ -366,6 +413,9 @@ class WorkspaceButton(FabricWorkspaceButton):
         else:
             context.remove_class(class_name)
             self.remove_style_class(class_name)
+
+    def set_app(self, app_id: str | None):
+        self.morphing_shape.set_icon(get_app_icon_surface(app_id))
 
     def handle_activate(self, value: bool):
         if value:

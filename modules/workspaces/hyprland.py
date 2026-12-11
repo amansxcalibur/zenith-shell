@@ -11,13 +11,15 @@ from fabric.hyprland.widgets import (
     get_hyprland_connection,
 )
 
+from .window_events import WindowEventsMixin
+
 
 def query(name: str):
     return json.loads(get_hyprland_connection().send_command(f"j/{name}").reply)
 
 
 # fabric's own crashes on named and special workspaces, they have no number
-class HyprlandWorkspaces(FabricWorkspaces):
+class HyprlandWorkspaces(WindowEventsMixin, FabricWorkspaces):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.connection = get_hyprland_connection()
@@ -30,6 +32,10 @@ class HyprlandWorkspaces(FabricWorkspaces):
                 "event::createworkspacev2": self.on_create_workspace,
                 "event::destroyworkspacev2": self.on_destroy_workspace,
                 "event::urgent": self.on_urgent,
+                "event::openwindow": self.notify_windows_changed,
+                "event::closewindow": self.notify_windows_changed,
+                "event::movewindowv2": self.notify_windows_changed,
+                "event::activewindowv2": self.notify_windows_changed,
             },
         )
         self.connect("scroll-event", self.do_handle_scroll)
@@ -59,6 +65,16 @@ class HyprlandWorkspaces(FabricWorkspaces):
         for client in query("clients"):
             if client["address"] == f"0x{event.data[0]}":
                 self.emit_numbered(self.urgent, client["workspace"].get("id"))
+
+    @staticmethod
+    def get_workspace_apps() -> dict[int, str]:
+        apps = {}
+        # most recently focused window wins the workspace
+        for client in sorted(query("clients"), key=lambda c: -c["focusHistoryID"]):
+            ws_id = client["workspace"].get("id")
+            if client.get("class") and ws_id is not None and ws_id > 0:
+                apps[ws_id] = client["class"]
+        return apps
 
     def focus_workspace(self, workspace: int | str):
         self.connection.send_command(

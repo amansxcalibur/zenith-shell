@@ -68,6 +68,7 @@ def _adapt_system_config(text: str, our_keys: list[str]) -> str:
 class I3WM(WindowManager):
     name = "i3"
     label = "i3"
+    can_show_workspace_apps = True
     exec_flags = "--no-startup-id"
     modifier_names: ClassVar = {
         "Super": "Mod4",
@@ -341,11 +342,10 @@ class I3WM(WindowManager):
         return find_wm_conflicts(self.name, config_path)
 
     def build_workspaces(self, vertical: bool = False):
-        from fabric.i3.widgets import I3Workspaces
-
+        from modules.workspaces.i3 import I3IconWorkspaces
         from modules.workspaces.workspaces import Workspaces
 
-        return Workspaces(I3Workspaces, vertical=vertical)
+        return Workspaces(I3IconWorkspaces, vertical=vertical)
 
     def build_active_window(self):
         from fabric.i3.widgets import I3ActiveWindow

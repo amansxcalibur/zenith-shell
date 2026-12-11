@@ -12,6 +12,7 @@ class WindowManager(ABC):
     can_round_corners = False
     can_blur = False  # for glass mode
     can_blur_on_request = False  # ext-background-effect, how GTK4 asks
+    can_show_workspace_apps = False
 
     def bootstrap(self, runtime: bool = False, can_edit_user_wm_config: bool = False):
         # install/sync only, after that their config is theirs

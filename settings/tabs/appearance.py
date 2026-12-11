@@ -17,6 +17,7 @@ from wm import get_wm
 
 from ..state import state
 from ..scale_preview import ScalePreview
+from ..workspace_preview import WorkspacePreview
 from ..base import BaseWidget, LayoutBuilder
 
 import gi
@@ -60,6 +61,9 @@ class AppearanceTab(BaseWidget):
         self.container = Box(orientation="v", spacing=scaled(25))
         self.container.add(self._create_surface_picker())
         self.container.add(self._create_scale_section())
+        self.workspace_preview = None
+        if get_wm().can_show_workspace_apps:
+            self.container.add(self._create_workspaces_section())
         self._mark_selected(is_glass)
 
     def _create_surface_picker(self) -> Box:
@@ -105,6 +109,8 @@ class AppearanceTab(BaseWidget):
     def _on_surface_picked(self, is_glass: bool):
         self._mark_selected(is_glass)
         self.scale_preview.set_glass(is_glass)
+        if self.workspace_preview:
+            self.workspace_preview.set_glass(is_glass)
         state.update(["theme", "glass"], is_glass)
 
     def _create_scale_section(self) -> Box:
@@ -141,6 +147,33 @@ class AppearanceTab(BaseWidget):
         )
         controls.set_hexpand(True)
         return Box(spacing=scaled(20), children=[controls, preview])
+
+    def _create_workspaces_section(self) -> Box:
+        show_icons = bool(state.get(["bar", "workspace_icons"]))
+        self.workspace_preview = WorkspacePreview(
+            bool(state.get(["theme", "glass"])), show_icons
+        )
+
+        icons_switch = Gtk.Switch(name="matugen-switcher", active=show_icons)
+        icons_switch.set_valign(Gtk.Align.CENTER)
+        icons_switch.connect("notify::active", self._on_workspace_icons_toggled)
+
+        rows = LayoutBuilder.settings_list(
+            [
+                LayoutBuilder.row("App icons", icons_switch),
+            ],
+            lambda row: row,
+        )
+        controls = LayoutBuilder.section("Workspaces", rows)
+        controls.set_hexpand(True)
+
+        self.pictures.add_widget(self.workspace_preview)
+        return Box(spacing=scaled(20), children=[controls, self.workspace_preview])
+
+    def _on_workspace_icons_toggled(self, switch, _pspec):
+        active = switch.get_active()
+        self.workspace_preview.set_show_icons(active)
+        state.update(["bar", "workspace_icons"], active)
 
     def _create_scale_slider(
         self,

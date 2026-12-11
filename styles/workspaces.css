@@ -28,6 +28,47 @@
   margin: 15px;
 } */
 
+/* cells overlap by 2px a side, the pills stick out that much to stay module-sized */
+#workspaces-container.with-icons:not(.vertical) #workspaces {
+  padding: 0 2px;
+}
+#workspaces-container.with-icons:not(.vertical) #workspaces > button {
+  margin: 0 -2px;
+}
+#workspaces-container.with-icons.vertical #workspaces {
+  padding: 2px 0;
+}
+#workspaces-container.with-icons.vertical #workspaces > button {
+  margin: -2px 0;
+}
+#workspaces-container.with-icons #workspaces > button:hover {
+  background-color: transparent;
+}
+
+/* color is the pill, border-top-color the hover, border-bottom-color its edge */
+.occupied-backdrop {
+  color: var(--surface-bright);
+  border-color: transparent;
+  border-top-color: alpha(var(--on-surface), 0.12);
+}
+.light .occupied-backdrop {
+  color: var(--surface-semi-bright);
+}
+
+/* with icons the pills are the only background, the module itself has none */
+#workspaces-container.with-icons,
+.light #workspaces-container.with-icons {
+  background-color: transparent;
+  /* a faint baseline pill, so the module always reads as one widget */
+  background-image: linear-gradient(alpha(var(--on-surface), 0.14),
+      alpha(var(--on-surface), 0.14));
+}
+
+/* raised, the dock opens a hole behind the module: fill it with the dock body */
+#dock-module.raised #workspaces-container.with-icons {
+  background-color: var(--shadow);
+}
+
 #workspaces > button > label {
   font-size: 0px;
 }
@@ -61,11 +102,16 @@
   background-color: var(--primary);
 }
 
-#workspace-morph-shape.empty {
+#workspace-morph-shape.empty:not(.active) {
   background-color: var(--background);
 }
-.light #workspace-morph-shape.empty {
+.light #workspace-morph-shape.empty:not(.active) {
   background-color: alpha(var(--on-surface-variant), 0.8);
+}
+
+/* no module background in icons mode, so the empty dots carry a light hint themselves */
+#workspaces-container.with-icons #workspace-morph-shape.empty:not(.active):not(.urgent) {
+  background-color: alpha(var(--on-surface), 0.35);
 }
 
 #workspace-morph-shape.urgent {

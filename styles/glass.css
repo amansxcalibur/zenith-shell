@@ -611,6 +611,31 @@
   outline-color: alpha(var(--glass-shine), 0.55);
 }
 
+.glass #workspaces-container.with-icons,
+.light.glass #workspaces-container.with-icons,
+.light .glass #workspaces-container.with-icons {
+  background-color: transparent;
+  background-image: linear-gradient(alpha(var(--on-surface), 0.14),
+      alpha(var(--on-surface), 0.14));
+  box-shadow: none;
+}
+
+/* raised, the dock opens a hole behind the module: fill it with the dock body */
+.glass #dock-module.raised #workspaces-container.with-icons {
+  background-color: var(--glass-dock);
+  box-shadow: none;
+}
+
+.glass .occupied-backdrop {
+  color: var(--glass-dock-module);
+  border-bottom-color: var(--glass-edge);
+}
+
+.light.glass .occupied-backdrop,
+.light .glass .occupied-backdrop {
+  color: alpha(var(--glass-shine), 0.55);
+}
+
 .glass #tray-button {
   background-color: transparent;
 }
