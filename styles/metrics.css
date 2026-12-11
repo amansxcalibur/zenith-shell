@@ -1,16 +1,13 @@
+/* 1px all around, same as the battery, so the rings sit evenly in both docks */
 #metrics-small {
   background-color: var(--shadow);
-  padding: 0px;
-  min-width: 100px;
+  padding: 1px;
   border-radius: 20px;
 }
 
 #metrics-small.vertical {
-  min-width: 36px;
-  min-height: 102px;
   margin-top: 0px;
   margin-bottom: 0px;
-  border-radius: 20px;
 }
 
 /* square, so the smaller ring is evenly padded */
