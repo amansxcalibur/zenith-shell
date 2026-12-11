@@ -44,7 +44,7 @@ def _read_json(path) -> dict:
         return {}
     return data if isinstance(data, dict) else {}
 
-# major/minor bumps count (0.1 -> 0.2), patch bumps (0.2.0 -> 0.2.1) stay silent.
+# every bump counts, patch ones too (0.4.0 -> 0.4.1).
 # checks every 6h and keeps announcing a bump until it's dismissed.
 class UpdateChecker(Service):
     _instance = None
@@ -100,14 +100,13 @@ class UpdateChecker(Service):
         remote_version = remote.get("version")
         latest = parse_version(remote_version)
         current = parse_version(_read_json(ROOT_DIR / "version.json").get("version"))
-        # compare (major, minor) only: patch bumps don't get announced
-        if latest is None or current is None or latest[:2] <= current[:2]:
+        if latest is None or current is None or latest <= current:
             return False
 
         state = _read_json(STATE_FILE)
         # "notified" is what older versions saved once the popup went out
         dismissed = parse_version(state.get("dismissed", state.get("notified")))
-        if dismissed is not None and dismissed[:2] >= latest[:2]:
+        if dismissed is not None and dismissed >= latest:
             return False
 
         self._available = remote_version
