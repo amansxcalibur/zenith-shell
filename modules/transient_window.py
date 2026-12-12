@@ -267,6 +267,9 @@ class TransientWindow(Window):
                 visible=False,
                 **kwargs,
             )
+            # never take focus, or the WM hands it over on every map and the pill loses keys
+            self.set_accept_focus(False)
+            self.set_focus_on_map(False)
             # disconnect the X11Window geometry enforcement hook
             if self._size_allocate_hook:
                 self.handler_disconnect(self._size_allocate_hook)
