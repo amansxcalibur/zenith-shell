@@ -181,20 +181,22 @@ class SharedPopupWindow(Window):
         self.stack.set_interpolate_size(True)
         self.stack.set_homogeneous(False)
 
-        self.revealer = Revealer(
-            transition_duration=transition_duration if self._animations_enabled else 0,
-            transition_type=transition_type,
-            child=self.stack,
-            child_revealed=False,
-        )
-
-        self.event_box = EventBox(child=self.revealer)
-        self.children = Box(
+        self.event_box = EventBox(child=self.stack)
+        self.frame = Box(
             name="popup-frame",
             children=ClippingBox(
                 style=scale_css("border-radius:15px"), children=self.event_box
             ),
         )
+
+        # around the frame, so it fades with the contents
+        self.revealer = Revealer(
+            transition_duration=transition_duration if self._animations_enabled else 0,
+            transition_type=transition_type,
+            child=self.frame,
+            child_revealed=False,
+        )
+        self.children = self.revealer
 
     def _initialize_animators(self):
         self.animator = Animator(
@@ -510,6 +512,7 @@ class SharedPopupWindow(Window):
             self._cancel_pending_timers()
 
             self.set_visible(True)
+            self.frame.remove_style_class("leaving")
             self.revealer.reveal()
 
     def _cancel_pending_timers(self):
@@ -523,6 +526,7 @@ class SharedPopupWindow(Window):
 
     def _check_and_hide(self):
         if not self.is_hover_widget and not self.is_hover_popup:
+            self.frame.add_style_class("leaving")
             self.revealer.unreveal()
             self.animator.pause()
 

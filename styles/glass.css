@@ -29,6 +29,12 @@
 
 .glass #popup-frame {
   box-shadow: inset 0 0 0 1px var(--glass-edge);
+  transition: background-color 250ms;
+}
+
+/* solid enough that hyprland drops all the blur at once */
+.glass #popup-frame.leaving {
+  background-color: var(--glass-window);
 }
 
 .glass #pill-stack {
