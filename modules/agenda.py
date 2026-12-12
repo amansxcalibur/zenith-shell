@@ -24,9 +24,10 @@ from config.info import DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
 from services.animator import CubicBezierCurves
 
 from utils.images import run_image_job
-from utils.ui_scale import scaled, fit_chars, scale_css
+from utils.drag_icon import set_drag_icon
 from utils.file_chooser import fit_to_monitor
 from utils.colors import bind_theme, is_glass_shown
+from utils.ui_scale import scaled, fit_chars, scale_css
 from utils.text_view import add_undo, keep_cursor_visible
 
 from widgets.icon_slot import IconSlot
@@ -412,8 +413,7 @@ class AgendaItem(Gtk.ListBoxRow):
                 cr.paint()
         self.card.draw(cr)
         grab_x, grab_y = self._grab_point or (alloc.width / 2, alloc.height / 2)
-        surface.set_device_offset(-grab_x, -grab_y)
-        Gtk.drag_set_icon_surface(ctx, surface)
+        set_drag_icon(ctx, surface, grab_x, grab_y)
         # once the drag has its icon, close the space the row leaves
         GLib.idle_add(self.set_lifted, True)
 

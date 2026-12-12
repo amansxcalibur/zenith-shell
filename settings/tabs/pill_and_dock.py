@@ -26,8 +26,9 @@ from modules.core.bottom.dock.surface import (
     trace_silhouette,
 )
 
-from utils.ui_scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
+from utils.drag_icon import set_drag_icon
+from utils.ui_scale import scaled, scaled_font
 
 from widgets.wrap_box import WrapBox
 from widgets.clipping_box import ClippingBox
@@ -558,8 +559,7 @@ class ModulePill(EventBox):
             allocation.width / 2,
             allocation.height / 2,
         )
-        surface.set_device_offset(-grab_x, -grab_y)
-        Gtk.drag_set_icon_surface(drag_context, surface)
+        set_drag_icon(drag_context, surface, grab_x, grab_y)
 
         # once the drag has its icon, close the space the module leaves
         GLib.idle_add(self.set_lifted, True)
