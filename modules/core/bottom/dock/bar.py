@@ -301,6 +301,7 @@ class DockBar(Window):
             GLib.idle_add(self._emit_insets_changed)
 
     def _emit_insets_changed(self) -> bool:
+        get_wm().set_dock_width(self.surface.thickness if self.is_shown else 0)
         self.insets_changed()
         return False
 

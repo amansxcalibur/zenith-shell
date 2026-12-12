@@ -69,6 +69,7 @@ class I3WM(WindowManager):
     name = "i3"
     label = "i3"
     can_show_workspace_apps = True
+    dock_width = DOCK_THICKNESS  # until the dock measures itself, 0 when hidden
     exec_flags = "--no-startup-id"
     modifier_names: ClassVar = {
         "Super": "Mod4",
@@ -226,22 +227,37 @@ class I3WM(WindowManager):
         except Exception as e:
             logger.error("Failed to apply keybindings: {}", e)
 
+    def set_dock_width(self, width: int):
+        # a side dock's room is a gap of ours, it has to follow the window
+        if width == self.dock_width:
+            return
+        self.dock_width = width
+        side = config.get("bar.POSITION")
+        if side not in ("left", "right"):
+            return
+        self.write_general()
+        gap = self._side_dock_gap(config.get_node("i3.gaps"))
+        I3.send_command(f"gaps {side} all set {gap}")
+
     def _dock_lines(self, gaps_config: ConfigNode) -> list[str]:
         # sway reserves room through the dock's exclusive zone, i3 only does that
         # for docks at the top or bottom
         bar_position = config.get("bar.POSITION")
         if bar_position not in ("left", "right"):
             return []
-        outer = gaps_config.get("props.outer") if self._is_gaps_on(gaps_config) else 0
         return [
             "# side dock",
-            f"gaps {bar_position} {DOCK_THICKNESS + (outer or 0)}px",
+            f"gaps {bar_position} {self._side_dock_gap(gaps_config)}px",
             (
                 f'for_window [window_role="{namespaces.DOCK}"] '
                 "floating enable, sticky enable, border none"
             ),
             "",
         ]
+
+    def _side_dock_gap(self, gaps_config: ConfigNode) -> int:
+        outer = gaps_config.get("props.outer") if self._is_gaps_on(gaps_config) else 0
+        return self.dock_width + (outer or 0)
 
     def _border_lines(self, border_config: ConfigNode) -> list[str]:
         return []

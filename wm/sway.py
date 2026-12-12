@@ -65,6 +65,9 @@ class SwayWM(I3WM):
         if os.environ.get("SWAYSOCK"):
             I3.send_command(command)
 
+    def set_dock_width(self, width: int):
+        pass  # the exclusive zone takes care of it
+
     def _dock_lines(self, gaps_config) -> list[str]:
         return []
 

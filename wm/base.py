@@ -42,6 +42,10 @@ class WindowManager(ABC):
     @abstractmethod
     def reload(self): ...
 
+    # for WMs that don't make room for a side dock on their own
+    def set_dock_width(self, width: int):
+        pass
+
     def keep_game_mode_applied(self):
         pass
 
