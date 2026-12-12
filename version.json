@@ -1,5 +1,5 @@
 {
-  "version": "0.4.1",
+  "version": "0.5.0",
   "name": "endorsi",
-  "notes": "This version is all about multi-WM support. Hyprland now joins i3wm, Sway & SwayFX."
+  "notes": "Make the shell your size with UI and font scaling. Also new: a dashboard tile editor, redesigned sliders, game mode and app icons on workspaces."
 }
