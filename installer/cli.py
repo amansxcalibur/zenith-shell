@@ -10,7 +10,7 @@ from installer.commands.logs import cmd_logs
 from installer.commands.uninstall import cmd_uninstall
 from installer.commands.update import cmd_update
 from installer.system import InstallError, detect_distro
-from installer.ui import NC, OPTS, RED, YELLOW, choose, panel
+from installer.ui import NC, OPTS, RED, YELLOW, panel
 from installer.wm import WM_FEATURE
 
 
@@ -114,12 +114,8 @@ def main() -> int:
     args = parser.parse_args(normalize_argv(sys.argv[1:], parser))
 
     if args.command is None:  # bare `zenith-shell setup`
-        names = ["sync", "update", "doctor", "install", "uninstall", "logs"]
-        picked = choose("What do you want to do?", names)
-        if picked is None:
-            parser.print_help()
-            return 0
-        args = parser.parse_args([picked])
+        parser.print_help()
+        return 0
 
     OPTS.yes = getattr(args, "yes", False)
     OPTS.dry_run = getattr(args, "dry_run", False)
