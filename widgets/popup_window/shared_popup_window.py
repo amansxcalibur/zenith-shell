@@ -99,6 +99,7 @@ class SharedPopupWindow(Window):
 
         # position along the dock: x for a bottom dock, y for a side dock
         self.target_along = 0
+        self.is_move_pending = False
 
         # last size sent to X; get_allocation() lags until ConfigureNotify
         self._committed_size = None
@@ -243,6 +244,7 @@ class SharedPopupWindow(Window):
             self.stack.set_visible_child(next_visible_child)
 
             def _set_position():
+                self.is_move_pending = False
                 along = self._calculate_popup_position()
                 if along is not None:
                     if self._animations_enabled:
@@ -252,6 +254,7 @@ class SharedPopupWindow(Window):
                 return False
 
             if self.get_visible():
+                self.is_move_pending = True
                 GLib.idle_add(_set_position)
             else:
                 # an idle would run after the window has been shown where
@@ -363,6 +366,9 @@ class SharedPopupWindow(Window):
 
     def _on_widget_size_allocate(self, source_widget):
         if source_widget is not self.pointing_widget or not self.get_visible():
+            return
+        # placing now would skip the queued glide
+        if self.is_move_pending:
             return
 
         along = self._calculate_popup_position()
