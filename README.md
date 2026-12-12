@@ -13,7 +13,7 @@
           <img src="https://amansxcalibur.github.io/zenith-resources/reverse-bar/badges/discord.svg">
      </a>
      <br>
-     <sub>Donations through Ko-Fi are welcome!
+     <sub>Donations through Ko-Fi are welcome!</sub>
 </div>
 
 ---
@@ -28,7 +28,7 @@ I've had a **LOT** of fun working with fabric and building this. I hope you do t
   </tr>
   <tr>
     <td><img src="https://amansxcalibur.github.io/zenith-resources/reverse-bar/screenshots/v3/player.png" alt="Zenith media player" /></td>
-    <td><img src="https://amansxcalibur.github.io/zenith-resources/reverse-bar/screenshots/v3/wallpaper.png" alt="Zenith wallpaper picker" /></td>
+    <td><img src="https://amansxcalibur.github.io/zenith-resources/reverse-bar/screenshots/v4/wallpaper.png" alt="Zenith wallpaper picker" /></td>
   </tr>
 </table>
 
@@ -42,16 +42,10 @@ I've had a **LOT** of fun working with fabric and building this. I hope you do t
 
 Zenith supports **Arch-based** and **Ubuntu/Debian-based** distributions with **i3wm**, **sway** or **Hyprland**. **Python 3.10+** is required.
 
-> [!IMPORTANT]
-> **i3 users:** Rounded corners, true transparency, and other compositor effects require **picom v12 or newer**. Without it, curves are drawn without anti-aliasing.
-
-> [!NOTE]
-> **Hyprland users:** Version 0.55 or newer with a `hyprland.lua` config is required. Zenith won't touch a `hyprland.conf`.
-
 ### Install Zenith
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/amansxcalibur/zenith-shell/main/installer/install.sh)
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/amansxcalibur/zenith-shell/main/installer/install.sh)"
 ```
 
 <details>
@@ -72,9 +66,7 @@ git clone https://github.com/amansxcalibur/zenith-shell ~/.local/share/zenith-sh
 ~/.local/share/zenith-shell/installer/install.sh
 ```
 
-</details>
-
-### Installer options
+The installer takes these options. With the one-line command, add them after `--`, as in `bash -c "$(curl …)" -- --dry-run`:
 
 | Option | Meaning |
 | --- | --- |
@@ -82,6 +74,34 @@ git clone https://github.com/amansxcalibur/zenith-shell ~/.local/share/zenith-sh
 | `--dry-run` | Run the checks and show the plan without making changes. |
 | `-y`, `--yes` | Skip prompts and accept installing missing prerequisites, such as Rust or Go. |
 | `-v`, `--verbose` | Show command output as it runs. |
+
+</details>
+
+> [!IMPORTANT]
+> **i3 users:** Rounded corners, true transparency, and other compositor effects require **picom v12 or newer**. Without it, curves are drawn without anti-aliasing.
+
+> [!NOTE]
+> **Hyprland users:** Version 0.55 or newer with a `hyprland.lua` config is required. Zenith won't touch a `hyprland.conf`.
+
+### What it adds to your window manager config
+
+i3 and sway:
+
+```
+# Zenith Shell
+include zenith.d/*.conf
+```
+
+Hyprland (`hyprland.lua`):
+
+```lua
+-- Zenith Shell
+pcall(require, "zenith")
+```
+
+Autostart, keybindings, gaps, borders and window rules live in Zenith's own files, which these lines load. They're rewritten on every start, so don't edit them. Change things in Settings or override them in your config after that line.
+
+Only `zenith-shell setup install` and `zenith-shell setup sync` add the lines, and you can paste them yourself instead. If you have no config yet, `zenith-shell setup install` creates one from the system default first.
 
 ### Launch Zenith
 
@@ -94,6 +114,12 @@ Or just restart your session. If `zenith-shell` isn't found, add `~/.local/bin` 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
+```
+
+On fish:
+
+```fish
+fish_add_path ~/.local/bin
 ```
 
 > [!TIP]
@@ -111,12 +137,21 @@ source ~/.bashrc
 | `zenith-shell lock` | Lock the screen. Works with `xss-lock` and `swayidle -w`. |
 | `zenith-shell --version` | Show the installed version. |
 | `zenith-shell setup update` | Update Zenith and install any new dependencies. |
-| `zenith-shell setup sync` | Install missing dependencies and set up a window manager. |
+| `zenith-shell setup sync` | Install missing dependencies and set up a window manager. To switch, add `--wm sway` (or `i3`, `hyprland`, `all`). |
 | `zenith-shell setup doctor` | Check that everything is installed and set up. |
 | `zenith-shell setup logs` | Show the end of the installer log. |
 | `zenith-shell setup uninstall [--purge]` | Remove Zenith. See [Uninstalling](#uninstalling). |
 
-Run `zenith-shell setup` for a menu. On zsh, add `fpath=(~/.local/share/zsh/site-functions $fpath)` to `~/.zshrc` before `compinit` for tab completion.
+Run `zenith-shell setup` for the list of setup commands. On zsh, add `fpath=(~/.local/share/zsh/site-functions $fpath)` to `~/.zshrc` before `compinit` for tab completion.
+
+### Uninstalling
+
+```bash
+zenith-shell setup uninstall  # read about --purge below first
+```
+
+> [!IMPORTANT]
+> You're asked whether to also remove tools built from source, which other Fabric shells may use. With `--yes` there's no question and they're kept, so add `--purge` to remove them. **It can't be done after uninstalling.**
 
 ### Configuration
 
@@ -145,41 +180,21 @@ Zenith writes its colors for other apps to `~/.local/share/zenith-shell/data/`, 
 | `gtk/gtk4.css` | `~/.config/gtk-4.0/gtk.css` | `@import url("file:///home/<you>/.local/share/zenith-shell/data/gtk/gtk4.css");` |
 | `foot/foot.ini` | `~/.config/foot/foot.ini` | `include=~/.local/share/zenith-shell/data/foot/foot.ini` |
 
-### Updating
-
-```bash
-zenith-shell setup update
-```
-
-If you've edited a file the update touches, it stops and tells you which.
-
-### Switching between window managers
-
-```bash
-zenith-shell setup sync --wm sway   # or i3, hyprland, all; detected if omitted
-```
-
-Installs what that window manager is missing and adds Zenith's keybindings and autostart to its config.
-
-### Uninstalling
-
-```bash
-zenith-shell setup uninstall           # keep tools built from source
-zenith-shell setup uninstall --purge   # also remove fabric-cli, gray, gtk-session-lock, matugen
-```
-
-Built tools are kept by default since other Fabric shells may use them. Decide on `--purge` up front, it can't be done later. You're asked whether to keep your config. System packages and your window manager config are never touched; what's left is printed for you to remove.
-
-## Troubleshooting
+## Troubleshooting and help
 
 - **Missing dependencies:** Run `zenith-shell setup doctor` to see what's missing.
 - **Installer issues:** Check the full log at `~/.cache/zenith-shell/install.log`.
 - **Duplicate Zenith lines in your window manager config, or the shell starting twice:** Delete every Zenith line from your config (`$XDG_CONFIG_HOME/i3/config`, `sway/config` or `hypr/hyprland.lua`). These are the `Zenith Shell` / `zenith startup` comments, `include zenith.d/*.conf`, `pcall(require, "zenith")` and **ANY** `zenith-shell` startup line. Then run `zenith-shell setup sync --wm <your wm>` to add them back once.
 - **Conflicting keybindings:** Zenith never edits your existing bindings. If one of its keys is taken, the installer and the Keybindings tab in settings point it out. Rebind it with `zenith-shell settings` or remove it from your config, then reload your window manager.
 
+Still stuck? Ask on [Discord](https://discord.gg/j6uwk2f2Zv) or [open an issue](https://github.com/amansxcalibur/zenith-shell/issues).
+
 ## Dependencies and technical reference
 
 The installer handles all of this. It's listed here if you'd rather set things up yourself.
+
+<details>
+<summary>Show dependencies</summary>
 
 ### fabric ecosystem
 
@@ -227,12 +242,14 @@ See `requirements.txt`.
 
 How the remaining tools are obtained depends on the distribution:
 
-- **Arch Linux:** `matugen-bin` and `fabric-cli-git` come from the AUR (via `paru`, `yay`, or a `yay` installation built by the installer if neither is present). Other Arch dependencies come from the official repositories; only `gray` is built from source.
-- **Ubuntu / Debian:** The following tools are built from source. Rust and Go are needed only if the corresponding tool is missing; the installer offers to install them if needed:
+- **Arch Linux:** `matugen-bin` and `fabric-cli-git` come from the AUR (via `paru`, `yay`, or a `yay` installation built by the installer if neither is present). Other Arch dependencies come from the official repositories, and only `gray` is built from source.
+- **Ubuntu / Debian:** The following tools are built from source. Rust and Go are needed only if the corresponding tool is missing, and the installer offers to install them:
   - `matugen` with `cargo` (requires Rust)
   - `fabric-cli` with `meson` (requires Go)
   - `gray` with `meson`
   - `gtk-session-lock` with `meson` (sway and Hyprland only)
+
+</details>
 
 ---
 
