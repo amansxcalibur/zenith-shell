@@ -20,7 +20,7 @@ class HoverOverlay(EventBox):
             events=["enter-notify", "leave-notify"],
             visible_window=False,
         )
-        self._module = module
+        self.module = module
         self._controller = controller
 
         self.add(module)
@@ -37,6 +37,6 @@ class HoverOverlay(EventBox):
 
     def set_raised(self, raised: bool) -> None:
         if raised:
-            self._module.add_style_class("raised")
+            self.module.add_style_class("raised")
         else:
-            self._module.remove_style_class("raised")
+            self.module.remove_style_class("raised")

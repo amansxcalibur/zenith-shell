@@ -151,7 +151,7 @@ class AppearanceTab(BaseWidget):
     def _create_workspaces_section(self) -> Box:
         show_icons = bool(state.get(["bar", "workspace_icons"]))
         self.workspace_preview = WorkspacePreview(
-            bool(state.get(["theme", "glass"])), show_icons
+            can_wm_blur() and bool(state.get(["theme", "glass"])), show_icons
         )
 
         icons_switch = Gtk.Switch(name="matugen-switcher", active=show_icons)

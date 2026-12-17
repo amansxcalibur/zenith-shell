@@ -13,11 +13,12 @@ import icons
 from config.config import PILL_TRANSITION_MS_RANGE
 
 from modules.core.bottom.dock.placement import (
-    COMPACT_MODULE_SIDE_PADDING,
     COMPACT_PADDING,
     MODULE_RADIUS,
     MODULE_SIZE,
     edge_band,
+    get_hole_gap,
+    get_side_gap,
 )
 from modules.core.bottom.dock.surface import (
     BORDER_WIDTH,
@@ -33,6 +34,8 @@ from utils.ui_scale import scaled, scaled_font
 from widgets.wrap_box import WrapBox
 from widgets.clipping_box import ClippingBox
 from widgets.variable_font_label import VariableIconLabel
+
+from .appearance import can_wm_blur
 
 from ..state import state
 from ..base import BaseWidget, SectionBuilderMixin, LayoutBuilder
@@ -79,20 +82,30 @@ class DockPreview(Gtk.DrawingArea):
         gap = scaled(self._padding)
         width, height = self.get_allocated_width(), self.get_allocated_height()
         compact = self._padding == COMPACT_PADDING
-        # like the real dock, the border takes extra room outside the body
-        edge = BORDER_WIDTH if self._border else 0
+        # the border sits outside the body, glass always has one
+        is_glass = can_wm_blur() and state.get(["theme", "glass"])
+        edge = BORDER_WIDTH if self._border or is_glass else 0
         depth = MODULE_SIZE + 2 * gap
         thickness = depth + edge_band(self._padding) + 2 * edge
         body = thickness - edge
         flare = MODULE_RADIUS + gap
-        side = COMPACT_MODULE_SIDE_PADDING if compact else gap
+        side, hole_gap = get_side_gap(self._padding), get_hole_gap(self._padding)
         slot = self.MODULE_WIDTH + 2 * side  # a module with its padding
 
-        resting_start = (width - 2 * slot) / 2  # the pair, centred
-        hovered_start = resting_start + slot
+
+        resting_start = (width - 2 * slot - edge) // 2  # the pair, centred
+        hovered_start = resting_start + slot + edge
         holes = [
             self._widen_for_border(
-                Hole(hovered_start, slot, depth, flare, flare), edge, body
+                Hole(
+                    start=hovered_start + side - hole_gap,
+                    size=self.MODULE_WIDTH + 2 * hole_gap,
+                    depth=depth,
+                    flare=flare + edge,
+                    radius=MODULE_RADIUS + hole_gap,
+                ),
+                edge,
+                body,
             )
         ]
 
@@ -405,7 +418,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                     "Spacing",
                     LayoutBuilder.stepper_control(
                         2,
-                        12,
+                        8,
                         1,
                         self._on_padding_changed,
                         state.get(["bar", "PADDING"]),

@@ -15,6 +15,7 @@ MODULE_RADIUS = scaled(18)  # px, the corners of a fully rounded module
 # their padding in styles/dock_widget.css. Any other padding is equal all around.
 COMPACT_PADDING = 2  # as in the config, before scaling
 COMPACT_MODULE_SIDE_PADDING = scaled(3)  # px, #dock-module's padding along the dock
+COMPACT_HOLE_GAP = scaled(4)  # px around a raised module, as below it
 CONFIG_PADDING: int = config.get("bar.PADDING")
 DOCK_PADDING = scaled(CONFIG_PADDING)  # px around each module
 
@@ -24,7 +25,20 @@ def edge_band(config_padding: int) -> int:
     return 0 if config_padding == COMPACT_PADDING else scaled(4)
 
 
+def get_side_gap(config_padding: int) -> int:
+    if config_padding == COMPACT_PADDING:
+        return COMPACT_MODULE_SIDE_PADDING
+    return scaled(config_padding)
+
+
+def get_hole_gap(config_padding: int) -> int:
+    return COMPACT_HOLE_GAP if config_padding == COMPACT_PADDING else scaled(config_padding)
+
+
 DOCK_EDGE_BAND = edge_band(CONFIG_PADDING)
+HOLE_GAP = get_hole_gap(CONFIG_PADDING)
+# how far a hole reaches into the neighbours' slots
+HOLE_OUTSET = HOLE_GAP - get_side_gap(CONFIG_PADDING)
 DOCK_THICKNESS = MODULE_SIZE + 2 * DOCK_PADDING + DOCK_EDGE_BAND
 PILL_RADIUS = scaled(23)  # px, the pill's corners
 PILL_WINDOW_PADDING = scaled(2)  # px, #pill-container's padding around the visible pill

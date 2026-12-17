@@ -139,6 +139,7 @@ def render_gtk3_file_chooser(
         "button-bright": palette.get(bright, ""),
         "on-button-bright": palette.get(on_bright, ""),
         "pane": palette.get(frame, ""),
+        "caret": palette.get("cursor") or palette.get("on-surface", ""),
     }
     if is_glass:
         palette.update(get_gtk3_glass_colors(palette))

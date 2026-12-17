@@ -215,8 +215,8 @@ highlight {
 #control-scales-container {
   padding: 12px;
   background-color: var(--shadow);
-  /* the scales' 10px corners plus the padding, so they stay concentric */
-  border-radius: 22px;
+  /* 20 to match the popup frame's inner edge */
+  border-radius: 20px;
 }
 
 /* widgets/scales/track_decor.py paints the icon, bubble and dots in these */

@@ -22,15 +22,34 @@
 }
 
 .dock-bottom #dock-module.raised {
-  padding: 0px 3px 3px 3px;
+  padding: 0px 3px 4px 3px;
 }
 
 .dock-left #dock-module.raised {
-  padding: 3px 0px 3px 3px;
+  padding: 3px 0px 3px 4px;
 }
 
 .dock-right #dock-module.raised {
-  padding: 3px 3px 3px 0px;
+  padding: 3px 4px 3px 0px;
+}
+
+/* at the screen's corners there's no neighbour's slot to reach into */
+.dock-bottom #hover-overlay:first-child #dock-module {
+  padding-left: 4px;
+}
+
+.dock-bottom #hover-overlay:last-child #dock-module {
+  padding-right: 4px;
+}
+
+.dock-left #hover-overlay:first-child #dock-module,
+.dock-right #hover-overlay:first-child #dock-module {
+  padding-top: 4px;
+}
+
+.dock-left #hover-overlay:last-child #dock-module,
+.dock-right #hover-overlay:last-child #dock-module {
+  padding-bottom: 4px;
 }
 
 /*

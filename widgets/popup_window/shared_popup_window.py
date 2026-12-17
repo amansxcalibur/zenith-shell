@@ -186,7 +186,7 @@ class SharedPopupWindow(Window):
         self.frame = Box(
             name="popup-frame",
             children=ClippingBox(
-                style=scale_css("border-radius:15px"), children=self.event_box
+                style=scale_css("border-radius:20px"), children=self.event_box
             ),
         )
 
@@ -276,6 +276,7 @@ class SharedPopupWindow(Window):
         self._committed_size = (width, height)
 
         if IS_WAYLAND:
+            GtkLayerShell.set_monitor(self, self._get_dock_monitor())
             self._set_along_margin(along, width, height)
         else:
             self.move(*self._x11_position(along, width, height))
@@ -437,14 +438,21 @@ class SharedPopupWindow(Window):
         # a side dock spans the screen, so its window starts at the top
         _, popup_height = self.child_pointing_widget_dict[widget].get_preferred_height()
         popup_height += 2 * self.WINDOW_PADDING
-        return coords[1] + widget.get_allocated_height() / 2 - popup_height / 2
+        top = self._get_dock_monitor().get_geometry().y
+        return top + coords[1] + widget.get_allocated_height() / 2 - popup_height / 2
 
     def _side_dock_x(self, width: int) -> int:
         """X11 only: the fixed x next to a side dock; Wayland anchors instead."""
         thickness = self.pointing_widget.get_toplevel().get_allocated_width()
+        geo = self._get_dock_monitor().get_geometry()
         if self._placement.edge is DockEdge.LEFT:
-            return thickness + self.POPUP_OFFSET
-        return self.get_screen().get_width() - thickness - width - self.POPUP_OFFSET
+            return geo.x + thickness + self.POPUP_OFFSET
+        return geo.x + geo.width - thickness - width - self.POPUP_OFFSET
+
+    def _get_dock_monitor(self) -> Gdk.Monitor:
+        display = Gdk.Display.get_default()
+        dock = self.pointing_widget.get_toplevel().get_window() if self.pointing_widget else None
+        return (dock and display.get_monitor_at_window(dock)) or display.get_monitor(0)
 
     @staticmethod
     def _get_anchor_widget(widget):
@@ -466,12 +474,11 @@ class SharedPopupWindow(Window):
         return anchor_root_y + anchor.get_allocation().y - self.POPUP_OFFSET
 
     def _clamp_x(self, x: int, width: int | None = None) -> int:
-        screen = self.get_screen()
-        if screen is None:
-            return x
+        geo = self._get_dock_monitor().get_geometry()
         w = width if width is not None else self._current_size()[0]
         return max(
-            self.POPUP_OFFSET, min(x, screen.get_width() - w - self.POPUP_OFFSET)
+            geo.x + self.POPUP_OFFSET,
+            min(x, geo.x + geo.width - w - self.POPUP_OFFSET),
         )
 
     def _clamp_along(self, along: float, width: int, height: int) -> int:
@@ -486,22 +493,21 @@ class SharedPopupWindow(Window):
         return along, int(self._get_target_baseline() - height)
 
     def _set_along_margin(self, along: float, width: int, height: int) -> None:
-        edge = (
-            GtkLayerShell.Edge.TOP
-            if self._placement.vertical
-            else GtkLayerShell.Edge.LEFT
-        )
+        geo = self._get_dock_monitor().get_geometry()
+        if self._placement.vertical:
+            edge, origin = GtkLayerShell.Edge.TOP, geo.y
+        else:
+            edge, origin = GtkLayerShell.Edge.LEFT, geo.x
         GtkLayerShell.set_margin(
-            self, edge, int(self._clamp_along(along, width, height))
+            self, edge, int(self._clamp_along(along, width, height)) - origin
         )
 
     def _clamp_y(self, y: int, height: int | None = None) -> int:
-        screen = self.get_screen()
-        if screen is None:
-            return y
+        geo = self._get_dock_monitor().get_geometry()
         h = height if height is not None else self._current_size()[1]
         return max(
-            self.POPUP_OFFSET, min(y, screen.get_height() - h - self.POPUP_OFFSET)
+            geo.y + self.POPUP_OFFSET,
+            min(y, geo.y + geo.height - h - self.POPUP_OFFSET),
         )
 
     def _handle_window_visibility(self):

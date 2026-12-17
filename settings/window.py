@@ -225,8 +225,7 @@ class SettingsWindow(Window):
         )
         available = workarea.height - chrome - 2 * SCREEN_MARGIN
         page_height = max(1, min(PAGE_HEIGHT, available))
-        # a cap, not a floor; gtk refuses a max under the min
-        self.scrollable_window.set_min_content_height(-1)
+        self.scrollable_window.set_min_content_height(page_height)
         self.scrollable_window.set_max_content_height(page_height)
         self.set_default_size(width, chrome + page_height)
 

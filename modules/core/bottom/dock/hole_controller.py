@@ -3,9 +3,9 @@ from typing import Literal
 from fabric.widgets.box import Box
 from fabric.widgets.eventbox import EventBox
 
-from .placement import DockPlacement
+from .placement import HOLE_OUTSET, DockPlacement
 from .module_overlay import HoverOverlay
-from .surface import HOLE_FLARE, DockSurface
+from .surface import EDGE, HOLE_FLARE, DockSurface
 
 import gi
 
@@ -31,6 +31,12 @@ class HoleController:
         self._clip: Gtk.Widget | None = None
 
         self.hole = surface.add_hole()
+        # room for the border of a neighbour's hole
+        for module in modules[1:]:
+            if placement.vertical:
+                module.set_margin_top(EDGE)
+            else:
+                module.set_margin_start(EDGE)
         self.overlays = [HoverOverlay(module, self) for module in modules]
 
         # hovering past the last module collapses the hole, even though the
@@ -81,7 +87,7 @@ class HoleController:
             start=start,
             size=size,
             depth=self._surface.hole_depth,
-            flare=HOLE_FLARE,
+            flare=HOLE_FLARE + EDGE,
         )
 
     def collapse(self) -> None:
@@ -114,12 +120,13 @@ class HoleController:
             self.hole.jump_to(start=start, size=size, depth=depth)
 
     def _hole_along(self, overlay: HoverOverlay) -> tuple[float, float] | None:
-        along = self._surface.rect_along(overlay)
+        along = self._surface.rect_along(overlay.module)
         if along is None:
             return None
 
         start, size = along
-        end = start + size
+        end = start + size + HOLE_OUTSET
+        start -= HOLE_OUTSET
         if self._clip is not None and (clip := self._surface.rect_along(self._clip)):
             start = max(start, clip[0])
             end = min(end, clip[0] + clip[1])

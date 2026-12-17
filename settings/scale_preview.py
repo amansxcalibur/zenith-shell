@@ -10,12 +10,12 @@ from svg.weather import dark as weather_dark
 from svg.weather import light as weather_light
 
 from modules.core.bottom.dock.placement import (
-    COMPACT_MODULE_SIDE_PADDING,
-    COMPACT_PADDING,
     MODULE_RADIUS,
     MODULE_SIZE,
     PILL_RADIUS,
     edge_band,
+    get_hole_gap,
+    get_side_gap,
 )
 from modules.core.bottom.dock.surface import Hole, trace_inner_edge, trace_silhouette
 
@@ -153,7 +153,7 @@ class ScalePreview(Gtk.DrawingArea):
         zoom = self._get_zoom()
         padding = state.get(["bar", "PADDING"])
         gap = scaled(padding)
-        side_gap = COMPACT_MODULE_SIDE_PADDING if padding == COMPACT_PADDING else gap
+        side_gap = 2 * get_side_gap(padding) - get_hole_gap(padding)
         band = edge_band(padding)
         depth = MODULE_SIZE + 2 * gap
         thickness = depth + band

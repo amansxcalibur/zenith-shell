@@ -5,7 +5,7 @@ dialog:not(.file-chooser-dialog) headerbar {
   color: var(--on-surface);
   border: none;
   box-shadow: none;
-  padding: 6px 8px 0 8px;
+  padding: 10px 10px 0 10px;
 }
 
 dialog:not(.file-chooser-dialog) headerbar .title {
@@ -13,7 +13,8 @@ dialog:not(.file-chooser-dialog) headerbar .title {
 }
 
 dialog:not(.file-chooser-dialog) headerbar button,
-dialog:not(.file-chooser-dialog) filechooser button {
+dialog:not(.file-chooser-dialog) filechooser button,
+dialog:not(.file-chooser-dialog) filechooser~.dialog-action-box button {
   background-color: var(--button);
   background-image: none;
   color: var(--on-surface);
@@ -23,30 +24,41 @@ dialog:not(.file-chooser-dialog) filechooser button {
   -gtk-icon-shadow: none;
 }
 
-dialog:not(.file-chooser-dialog) headerbar button {
+dialog:not(.file-chooser-dialog) headerbar button,
+dialog:not(.file-chooser-dialog) filechooser~.dialog-action-box button {
   border-radius: 15px;
-  padding: 6px 14px;
+  padding: 15px;
+  min-width: 50px;
+  min-height: 0;
 }
 
-dialog:not(.file-chooser-dialog) headerbar button.suggested-action {
+dialog:not(.file-chooser-dialog) headerbar button {
+  margin: 0;
+}
+
+dialog:not(.file-chooser-dialog) headerbar button.suggested-action,
+dialog:not(.file-chooser-dialog) filechooser~.dialog-action-box button.default {
   background-color: var(--button-bright);
   color: var(--on-button-bright);
 }
 
 dialog:not(.file-chooser-dialog) headerbar button:hover,
 dialog:not(.file-chooser-dialog) filechooser button:hover,
-dialog:not(.file-chooser-dialog) filechooser button:checked {
+dialog:not(.file-chooser-dialog) filechooser button:checked,
+dialog:not(.file-chooser-dialog) filechooser~.dialog-action-box button:hover {
   background-color: var(--primary);
   color: var(--on-primary);
 }
 
-dialog:not(.file-chooser-dialog) headerbar button:disabled {
+dialog:not(.file-chooser-dialog) headerbar button:disabled,
+dialog:not(.file-chooser-dialog) filechooser~.dialog-action-box button:disabled {
   background-color: var(--button);
   color: alpha(var(--on-surface), 0.4);
 }
 
 dialog:not(.file-chooser-dialog) headerbar button label,
-dialog:not(.file-chooser-dialog) headerbar button image {
+dialog:not(.file-chooser-dialog) headerbar button image,
+dialog:not(.file-chooser-dialog) filechooser~.dialog-action-box button label {
   color: inherit;
 }
 
@@ -54,6 +66,14 @@ dialog:not(.file-chooser-dialog) filechooser {
   background-color: var(--surface);
   color: var(--on-surface);
   padding: 10px;
+}
+
+/* X11 has no headerbar buttons, they sit in a row under the chooser */
+dialog:not(.file-chooser-dialog) filechooser~.dialog-action-box {
+  background-color: var(--surface);
+  border: none;
+  margin-top: -6px;
+  padding: 0 4px 4px 0;
 }
 
 dialog:not(.file-chooser-dialog) filechooser>box {
@@ -148,7 +168,8 @@ dialog:not(.file-chooser-dialog) filechooser entry {
   background-color: var(--pane);
   background-image: none;
   color: var(--on-surface);
-  caret-color: var(--on-surface);
+  caret-color: var(--caret);
+  -gtk-secondary-caret-color: var(--caret);
   border: none;
   box-shadow: none;
   outline: none;
@@ -201,14 +222,96 @@ dialog:not(.file-chooser-dialog) filechooser label {
   color: var(--on-surface);
 }
 
-dialog:not(.file-chooser-dialog) filechooser check {
+/* same as the agenda checkbox */
+dialog:not(.file-chooser-dialog) filechooser check,
+dialog:not(.file-chooser-dialog)>popover modelbutton check {
+  background-color: var(--well);
+  background-image: none;
+  border: 2px solid var(--button);
+  border-radius: 15px;
+  box-shadow: none;
+  min-width: 16px;
+  min-height: 16px;
+  color: var(--on-button-bright);
+  -gtk-icon-shadow: none;
+}
+
+dialog:not(.file-chooser-dialog) filechooser check:checked,
+dialog:not(.file-chooser-dialog)>popover modelbutton check:checked {
+  background-color: var(--button-bright);
+  border-color: var(--button-bright);
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+/* new folder and rename popups hang off the dialog, not the chooser */
+dialog:not(.file-chooser-dialog)>popover {
+  background-color: var(--well);
+  background-image: none;
+  color: var(--on-surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 20px;
+  box-shadow: none;
+  padding: 6px;
+}
+
+dialog:not(.file-chooser-dialog)>popover label {
+  color: var(--on-surface);
+}
+
+dialog:not(.file-chooser-dialog)>popover entry,
+dialog:not(.file-chooser-dialog)>popover button {
   background-color: var(--button);
   background-image: none;
-  border: 1px solid var(--outline-variant);
-  border-radius: 4px;
+  color: var(--on-surface);
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+  outline: none;
+  border-radius: 15px;
+  min-height: 0;
+  padding: 8px 12px;
+}
+
+dialog:not(.file-chooser-dialog)>popover entry {
+  caret-color: var(--caret);
+  -gtk-secondary-caret-color: var(--caret);
+}
+
+dialog:not(.file-chooser-dialog)>popover button.suggested-action {
+  background-color: var(--button-bright);
+  color: var(--on-button-bright);
+}
+
+dialog:not(.file-chooser-dialog)>popover button:hover {
+  background-color: var(--primary);
   color: var(--on-primary);
 }
 
-dialog:not(.file-chooser-dialog) filechooser check:checked {
+dialog:not(.file-chooser-dialog)>popover button:disabled {
+  background-color: var(--button);
+  color: alpha(var(--on-surface), 0.4);
+}
+
+dialog:not(.file-chooser-dialog)>popover button label {
+  color: inherit;
+}
+
+/* right click menu */
+dialog:not(.file-chooser-dialog)>popover modelbutton {
+  border-radius: 10px;
+  padding: 6px 10px;
+  color: var(--on-surface);
+}
+
+dialog:not(.file-chooser-dialog)>popover modelbutton:hover {
   background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+dialog:not(.file-chooser-dialog)>popover modelbutton:hover label {
+  color: var(--on-primary);
+}
+
+dialog:not(.file-chooser-dialog)>popover separator {
+  background-color: var(--outline-variant);
+  margin: 6px 0;
 }

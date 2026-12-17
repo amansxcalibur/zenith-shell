@@ -375,6 +375,86 @@ filechooser treeview.view:selected {
   margin: -6px 4px 4px 0;
 }
 
+/* new folder and rename popups */
+.file-chooser-dialog popover {
+  background-color: var(--shadow);
+  border: 1px solid var(--surface-bright);
+  border-radius: 20px;
+  padding: 6px;
+}
+
+.file-chooser-dialog.light popover {
+  background-color: var(--true-surface-bright);
+}
+
+.file-chooser-dialog popover modelbutton {
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.file-chooser-dialog popover modelbutton:hover,
+.file-chooser-dialog popover modelbutton:hover label {
+  background-color: var(--primary);
+  color: var(--shadow);
+}
+
+/* same as the agenda checkbox */
+.file-chooser-dialog check {
+  border: 2px solid var(--surface-bright);
+  background-color: var(--shadow);
+  border-radius: 15px;
+  min-width: 16px;
+  min-height: 16px;
+}
+
+.file-chooser-dialog popover check {
+  margin-left: 10px;
+}
+
+.file-chooser-dialog check:checked {
+  background-color: var(--surface-bright);
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+  color: var(--foreground);
+}
+
+.file-chooser-dialog.light check:checked {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--shadow);
+}
+
+.file-chooser-dialog popover separator {
+  background-color: var(--surface-bright);
+  min-height: 1px;
+  margin: 6px 0;
+}
+
+.file-chooser-dialog popover entry,
+.file-chooser-dialog popover button {
+  background-color: var(--surface-semi-bright);
+  border-radius: 15px;
+  padding: 8px 12px;
+}
+
+.file-chooser-dialog popover button.suggested-action {
+  background-color: var(--surface-bright);
+}
+
+.file-chooser-dialog.light popover button.suggested-action {
+  background-color: var(--primary);
+  color: var(--shadow);
+}
+
+.file-chooser-dialog popover button:hover {
+  background-color: var(--primary);
+  color: var(--shadow);
+}
+
+.file-chooser-dialog popover button:disabled {
+  background-color: var(--surface-semi-bright);
+  color: alpha(var(--foreground), 0.4);
+}
+
 filechooser combobox {
   border: 2px var(--surface-bright) solid;
   padding: 4px 8px;

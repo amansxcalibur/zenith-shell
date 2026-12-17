@@ -28,6 +28,7 @@
 }
 
 .glass #popup-frame {
+  background-color: rgba(0, 0, 0, 0.1);
   box-shadow: inset 0 0 0 1px var(--glass-edge);
   transition: background-color 250ms;
 }
@@ -46,7 +47,7 @@
   background-color: var(--glass-top-bar);
 }
 
-/* the frame keeps its light tint, panels take --glass */
+/* the frame keeps its light tint, panels take the dock's */
 .glass #calendar-popup,
 .glass #metrics-card,
 .glass #power-profiles-container,
@@ -55,7 +56,7 @@
 .glass #action-btn,
 .glass #metrics-cpu-dial,
 .glass #metrics-disk-dial {
-  background-color: var(--glass);
+  background-color: var(--glass-dock);
 }
 
 .glass #left-edge,
@@ -297,7 +298,7 @@
 
 .light.glass #profile-label,
 .light .glass #profile-label {
-  background-color: var(--glass);
+  background-color: var(--glass-dock);
 }
 
 /* dock modules: white at the dark mode's 0.8 of the shine stood out more than
@@ -808,6 +809,11 @@ menu.glass {
 .glass filechooser treeview.view:hover,
 .glass filechooser treeview.view:selected {
   background-color: var(--primary);
+}
+
+.file-chooser-dialog.glass popover {
+  background-color: mix(var(--glass-tint), var(--shadow), 0.3);
+  border-color: var(--glass-edge);
 }
 
 /* the well cuts out the page background */

@@ -15,6 +15,7 @@ from .placement import (
     DOCK_EDGE_BAND,
     DOCK_PADDING,
     DOCK_THICKNESS,
+    HOLE_GAP,
     MODULE_RADIUS,
     DockPlacement,
 )
@@ -40,7 +41,7 @@ HOLE_CURVE = (0.5, 0.25, 0, 1)
 # concentric with the modules' corners across the padding around them, so the
 # gap holds around the hovered module (radius) and its neighbours (flare)
 HOLE_FLARE = MODULE_RADIUS + DOCK_PADDING  # px, curve where a hole meets the edge
-HOLE_RADIUS = MODULE_RADIUS + DOCK_PADDING  # px, rounding of a hole's inner corners
+HOLE_RADIUS = MODULE_RADIUS + HOLE_GAP  # px, rounding of a hole's inner corners
 
 
 @dataclass
