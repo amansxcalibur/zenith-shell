@@ -38,6 +38,13 @@ def release_focus(pill) -> None:
         get_wm().unfocus_shell_window()
 
 
+def restore_focus() -> None:
+    if _open:
+        _apply()
+    else:
+        get_wm().unfocus_shell_window()
+
+
 def _apply() -> None:
     latest = _open[-1]
     if not IS_WAYLAND:

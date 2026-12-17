@@ -6,6 +6,8 @@ from fabric.widgets.image import Image
 from fabric.widgets.overlay import Overlay
 from fabric.utils.helpers import exec_shell_command_async
 
+from config.info import IS_WAYLAND
+
 from modules.notifications.notification import NotificationNotifier
 from widgets.icon_slot import IconSlot
 from widgets.clipping_box import ClippingBox
@@ -15,6 +17,7 @@ from widgets.variable_font_label import VariableIconLabel
 from utils.ui_scale import scaled, scaled_font
 from utils.cursor import add_hover_cursor
 from utils.colors import bind_theme
+from utils.pill_focus import restore_focus
 import icons
 
 from wm import glass_mode
@@ -22,7 +25,12 @@ from wm import glass_mode
 import gi
 
 gi.require_version("Gray", "0.1")
-from gi.repository import Gray, Gtk, Gdk, GdkPixbuf, GLib  # type: ignore
+from gi.repository import Gray, Gtk, Gdk, GdkPixbuf, GLib, GObject  # type: ignore
+
+if IS_WAYLAND:
+    from gi.repository import GtkLayerShell  # type: ignore
+
+GIVE_BACK_DELAY_MS = 50  # hyprland keeps the keyboard on the bar if it's sooner
 
 
 class NotificationIndicator(Box):
@@ -88,7 +96,6 @@ class SystemTray(Box):
         )
         self.pixel_size = pixel_size
         self._path_themes: dict[str, Gtk.IconTheme] = {}
-        self._menu_accels = Gtk.AccelGroup()
         self.watcher = Gray.Watcher()
         self.watcher.connect("item-added", self.on_item_added)
 
@@ -120,10 +127,14 @@ class SystemTray(Box):
     def on_item_added(self, _, identifier: str):
         item = self.watcher.get_item_for_identifier(identifier)
         if menu := item.get_menu():
-            # dbusmenu adds a menu entry's keyboard shortcut to the client's accel
-            # group, and GTK criticals when there is none. The group isn't attached
-            # to any window, so the shortcuts only show as labels and never fire.
-            menu.get_client().set_accel_group(self._menu_accels)
+            # per app so shortcuts can't clash, on the menu so they fire while it's open
+            accels = Gtk.AccelGroup()
+            menu.get_client().set_accel_group(accels)
+            menu.get_toplevel().add_accel_group(accels)
+            # AccelGroup.connect() is something else entirely, thanks GTK
+            GObject.Object.connect(
+                accels, "accel-activate", lambda *_: menu.popdown()
+            )
         item_button = self.do_bake_item_button(item)
         item.connect("removed", lambda *args: self.on_item_removed(item_button))
         self.clipper.add(item_button)
@@ -197,6 +208,8 @@ class SystemTray(Box):
             if menu:
                 menu.set_name("system-tray-menu")
                 bind_theme(menu)
+                if IS_WAYLAND:
+                    self._lend_keyboard(menu, button.get_toplevel())
                 menu.popup_at_widget(
                     button,
                     Gdk.Gravity.SOUTH,
@@ -205,3 +218,31 @@ class SystemTray(Box):
                 )
             else:
                 item.context_menu(event.x, event.y)
+
+    def _lend_keyboard(self, menu: Gtk.Menu, window: Gtk.Window):
+        # popups only get keys if the bar under them can
+        self._set_keyboard_mode(window, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+
+        def give_back():
+            self._set_keyboard_mode(window, GtkLayerShell.KeyboardMode.NONE)
+            restore_focus()
+
+        def on_key_release(*_):
+            window.disconnect_by_func(on_key_release)
+            GLib.timeout_add(GIVE_BACK_DELAY_MS, give_back)
+
+        def on_unmap(*_):
+            menu.disconnect_by_func(on_unmap)
+            event = Gtk.get_current_event()
+            if event is not None and event.type == Gdk.EventType.KEY_PRESS:
+                # any sooner and niri leaves the key repeating forever
+                window.connect("key-release-event", on_key_release)
+            else:
+                GLib.timeout_add(GIVE_BACK_DELAY_MS, give_back)
+
+        menu.connect("unmap", on_unmap)
+
+    def _set_keyboard_mode(self, window: Gtk.Window, mode):
+        GtkLayerShell.set_keyboard_mode(window, mode)
+        # sway ignores focus changes once the menu has its grab
+        GtkLayerShell.try_force_commit(window)

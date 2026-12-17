@@ -68,6 +68,10 @@ class SwayWM(I3WM):
     def set_dock_width(self, width: int):
         pass  # the exclusive zone takes care of it
 
+    def unfocus_shell_window(self):
+        # clicking a menu makes sway focus the workspace instead of the window
+        I3.send_command("focus child")
+
     def _dock_lines(self, gaps_config) -> list[str]:
         return []
 
