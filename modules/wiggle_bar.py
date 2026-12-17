@@ -384,11 +384,11 @@ class WigglyArrow(Gtk.DrawingArea, Service):
         center_y = height / 2
 
         frequency = self.FREQUENCY
-        slider_diameter = self.HEAD_WIDTH
+        head_diameter = self.HEAD_WIDTH
         stroke_width = self.STROKE_WIDTH
-        arc_radius = slider_diameter / 2
+        arc_radius = head_diameter / 2
 
-        width = int(alloc_width * self.value) - slider_diameter + 1
+        width = int(alloc_width * self.value) - head_diameter + 1
         width = max(width, stroke_width + 1)
 
         cr.set_line_cap(cairo.LINE_CAP_ROUND)

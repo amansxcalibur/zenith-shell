@@ -248,8 +248,8 @@ class Metrics(Box):
             children=Overlay(h_expand=True, child=backdrop, overlays=[content]),
         )
 
-    def _make_history_slider(self) -> Box:
-        slider = MaterialScale(
+    def _make_history_scale(self) -> Box:
+        scale = MaterialScale(
             HISTORY_MIN,
             HISTORY_MAX,
             HISTORY_DEF,
@@ -265,12 +265,12 @@ class Metrics(Box):
                 graph.set_history(seconds)
             value_label.set_label(f"{seconds}s")
 
-        slider.connect("value-changed", _on_history_changed)
+        scale.connect("value-changed", _on_history_changed)
         return Box(
             spacing=scaled(8),
             children=[
                 self._make_tile_icon(icons.material.history),
-                slider,
+                scale,
                 value_label,
             ],
         )
@@ -466,11 +466,11 @@ class Metrics(Box):
         )
         self.swap_stat.set_no_show_all(True)
 
-        # the history slider has nothing to act on while Details is showing
+        # the history scale has nothing to act on while Details is showing
         self.footer_stack = Stack(
             transition_type="crossfade", transition_duration=PAGE_TRANSITION_MS
         )
-        self.footer_stack.add_named(self._make_history_slider(), "graphs")
+        self.footer_stack.add_named(self._make_history_scale(), "graphs")
         self.footer_stack.add_named(
             Box(
                 style_classes="metrics-tile",

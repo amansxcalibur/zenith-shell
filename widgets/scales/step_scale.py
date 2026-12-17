@@ -25,28 +25,28 @@ class StepScale(Box):
 
         name_label = Label(label=title, h_align="start", h_expand=True)
         self._value_label = Label(
-            label=format_value(value), style_classes="slider-value-label"
+            label=format_value(value), style_classes="scale-value-label"
         )
         self._value_label.set_xalign(1)
         # over the steps' indexes, they may be unevenly spaced
-        slider = MaterialScale(
+        scale = MaterialScale(
             min_value=0,
             max_value=len(steps) - 1,
             value=steps.index(value),
             stops=range(len(steps)),
             default=None if default is None else steps.index(default),
         )
-        slider.connect("value-changed", self._on_value_changed)
+        scale.connect("value-changed", self._on_value_changed)
 
         super().__init__(
             orientation="v",
             spacing=scaled(4),
             h_expand=True,
-            children=[Box(children=[name_label, self._value_label]), slider],
+            children=[Box(children=[name_label, self._value_label]), scale],
         )
 
-    def _on_value_changed(self, slider: MaterialScale):
-        value = self._steps[round(slider.get_value())]
+    def _on_value_changed(self, scale: MaterialScale):
+        value = self._steps[round(scale.get_value())]
         if value == self._value:
             return
         self._value = value

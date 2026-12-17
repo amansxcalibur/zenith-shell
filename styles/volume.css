@@ -27,6 +27,20 @@
   background-color: var(--outline);
   border: 3px solid;
 }
+
+/* like the light modules */
+.light #button-volume trough,
+.light.glass #button-volume trough,
+.light .glass #button-volume trough,
+.light #button-brightness trough,
+.light.glass #button-brightness trough,
+.light .glass #button-brightness trough,
+.light #button-mic trough,
+.light.glass #button-mic trough,
+.light .glass #button-mic trough {
+  background-color: alpha(var(--true-surface-bright), 0.55);
+}
+
 .light #button-volume.muted highlight,
 .light #button-volume.muted trough,
 .light #button-volume.muted slider,
@@ -67,6 +81,7 @@
   font-size: 24px;
   color: white;
 }
+
 .light #vol-label,
 .light #mic-label,
 .light #brightness-label {
@@ -86,6 +101,7 @@
 #mic-label.muted {
   color: var(--outline);
 }
+
 .light #vol-label.muted,
 .light #mic-label.muted {
   color: var(--on-surface-variant);
@@ -100,10 +116,12 @@
   min-height: 36px;
   border-radius: 45%;
 }
+
 #vol-button,
 #brightness-button {
   border: none;
 }
+
 #vol-button {
   padding: 9px;
 }
@@ -113,106 +131,117 @@
   color: var(--foreground);
 } */
 
-#control-slider-mui,
-#control-slider-mui slider,
+#material-scale.large,
+#material-scale.large slider,
 trough,
 highlight {
   all: unset;
 }
 
 /* material 3 medium but slimmer, widgets/scales/gapped_scale.py cuts the gap */
-#control-slider-mui trough {
+#material-scale.large trough {
   background-color: var(--surface-bright);
   min-height: 32px;
   border-radius: 10px;
-  padding-right: 12px; /* counter slider negative margins */
+  /* counter handle negative margins */
+  padding-right: 4px;
 }
 
 /* not in settings, its rows are near white too */
-.light #control-slider-mui:not(.variation-scale) trough {
+.light #material-scale.large:not(.variation-scale) trough {
   background-color: var(--true-surface-bright);
 }
 
-#control-slider-mui highlight {
+#material-scale.large highlight {
   background-color: var(--primary);
-  border-radius: 10px 0 0 10px; /* the gap rounds the other end */
+  border-radius: 10px 0 0 10px;
+  /* the gap rounds the other end */
 }
 
-#control-slider-mui slider {
-  margin: -20px 0 -20px 12px;
+#material-scale.large slider {
+  margin: -20px 0 -20px 4px;
   background-color: var(--primary);
   min-width: 4px;
   min-height: 40px;
   border-radius: 2px;
 }
-#control-slider-mui slider:active {
+
+#material-scale.large slider:active {
   min-width: 2px;
-  margin-left: 13px;
+  margin-left: 5px;
   margin-right: 1px;
 }
 
-#control-slider-mui.vertical trough {
+#material-scale.large.vertical trough {
   min-width: 32px;
   min-height: 300px;
   padding-right: 0;
-  padding-top: 12px; /* counter slider negative margins */
+  padding-top: 4px;
+  /* counter handle negative margins */
 }
 
-#control-slider-mui.vertical highlight {
+#material-scale.large.vertical highlight {
   border-radius: 0 0 10px 10px;
 }
 
-#control-slider-mui.vertical slider {
-  margin: 0 -20px 12px -20px;
+#material-scale.large.vertical slider {
+  margin: 0 -20px 4px -20px;
   min-width: 40px;
   min-height: 4px;
 }
-#control-slider-mui.vertical slider:active {
+
+#material-scale.large.vertical slider:active {
   margin-top: 1px;
-  margin-bottom: 13px;
+  margin-bottom: 5px;
   min-height: 2px;
 }
 
-#control-slider-mui.vertical.mute highlight,
-#control-slider-mui.vertical.mute slider {
+#material-scale.large.vertical.muted highlight,
+#material-scale.large.vertical.muted slider {
   background-color: var(--outline);
 }
-.light #control-slider-mui.vertical.mute highlight,
-.light #control-slider-mui.vertical.mute trough,
-.light #control-slider-mui.vertical.mute slider {
+
+.light #material-scale.large.vertical.muted highlight,
+.light #material-scale.large.vertical.muted trough,
+.light #material-scale.large.vertical.muted slider {
   background-color: var(--on-surface-variant);
 }
 
-#control-slider-mui.vertical.vol-overflow-slider highlight,
-#control-slider-mui.vertical.vol-overflow-slider slider {
+#material-scale.large.vertical.overflow highlight,
+#material-scale.large.vertical.overflow slider {
   background-color: rgb(228, 83, 83);
 }
 
-#control-slider-mui-container {
+#control-scales-container {
   padding: 12px;
   background-color: var(--shadow);
-  /* the sliders' 10px corners plus the padding, so they stay concentric */
+  /* the scales' 10px corners plus the padding, so they stay concentric */
   border-radius: 22px;
 }
 
 /* widgets/scales/track_decor.py paints the icon, bubble and dots in these */
-#control-slider-mui {
+#material-scale.large {
   color: var(--on-surface-variant);
 }
-#control-slider-mui.on-fill {
+
+#material-scale.large.on-fill {
   color: var(--on-primary);
 }
+
 /* like the tiles below it */
-#control-slider-mui.dashboard.on-fill {
+#material-scale.large.dashboard.on-fill {
   color: var(--background);
 }
-#control-slider-mui.vertical.mute.on-fill {
+
+#material-scale.large.vertical.muted.on-fill {
   color: var(--surface);
 }
-#control-slider-mui.vertical.vol-overflow-slider.on-fill {
+
+#material-scale.large.vertical.overflow.on-fill {
   color: var(--shadow);
 }
-#control-slider-mui.vertical.bubble {
+
+#material-scale.large.vertical.bubble {
   background-color: var(--inverse-surface);
   color: var(--inverse-on-surface);
 }
@@ -224,36 +253,42 @@ highlight {
 .light #user-row {
   background-color: var(--true-surface-bright);
 }
+
 .light #device-card:not(.static) #card-header:hover,
 .light #device-option:hover {
   background-color: var(--surface-container);
 }
+
 .light #app-icon-shape {
   background-color: var(--primary-fixed);
 }
+
 /* soft like the mic's pink one; light primary-container is a loud blue,
    and primary-fixed is the popup's own base */
 .light #status-row.active #status-more {
   background-color: var(--true-surface-bright);
 }
+
 .light #status-row.active #status-more:hover {
   background-color: var(--surface-container);
 }
+
 .light #status-row.active #status-more-icon {
   color: var(--on-primary-fixed);
 }
-.light #app-volume-slider trough {
+
+.light #material-scale.small trough {
   background-color: var(--primary-fixed);
 }
 
-/* between the sliders and the panel */
+/* between the scales and the panel */
 #control-divider {
   min-width: 1px;
   margin: 6px 0;
   background-color: var(--outline-variant);
 }
 
-/* the panel beside the sliders, modules/audio_panel.py */
+/* the panel beside the scales, modules/audio_panel.py */
 #audio-panel {
   padding: 4px 4px 4px 0;
 }
@@ -261,10 +296,12 @@ highlight {
 #panel-heading {
   margin: 2px 0 0 4px;
 }
+
 #heading-icon {
   color: var(--on-surface);
   font-size: 18px;
 }
+
 #heading-title {
   color: var(--on-surface);
   font-size: 15px;
@@ -283,18 +320,22 @@ highlight {
   background-color: var(--surface-container-high);
   transition: border-radius 250ms cubic-bezier(0.2, 0, 0, 1);
 }
+
 #device-card.open {
   border-radius: 24px;
 }
+
 #card-header {
   padding: 6px 12px 6px 6px;
   border-radius: 20px;
   background-color: transparent;
   transition: background-color 150ms ease-out;
 }
+
 #device-card:not(.static) #card-header:hover {
   background-color: var(--surface-container-highest);
 }
+
 #card-icon-shape {
   min-width: 34px;
   min-height: 34px;
@@ -302,22 +343,27 @@ highlight {
   background-color: var(--secondary-container);
   transition: border-radius 250ms cubic-bezier(0.2, 0, 0, 1);
 }
+
 #device-card:not(.static) #card-header:hover #card-icon-shape {
   border-radius: 17px;
 }
+
 #card-icon {
   color: var(--on-secondary-container);
   font-size: 20px;
 }
+
 #card-device {
   color: var(--on-surface);
   font-size: 14px;
   font-weight: 600;
 }
+
 #card-level {
   color: var(--on-surface-variant);
   font-size: 13px;
 }
+
 #card-arrow {
   color: var(--on-surface-variant);
   font-size: 20px;
@@ -326,28 +372,34 @@ highlight {
 #card-options {
   padding: 2px 6px 6px 6px;
 }
+
 #device-option {
   padding: 8px 10px;
   border-radius: 14px;
   background-color: transparent;
   transition: background-color 150ms ease-out;
 }
+
 #device-option:hover {
   background-color: var(--surface-container-highest);
 }
+
 #device-option.active {
   background-color: var(--secondary-container);
 }
+
 #option-icon,
 #option-check {
   color: var(--primary);
   font-size: 18px;
 }
+
 #device-option.active #option-icon,
 #device-option.active #option-check,
 #device-option.active label {
   color: var(--on-secondary-container);
 }
+
 #option-name {
   color: var(--on-surface);
   font-size: 13px;
@@ -357,19 +409,23 @@ highlight {
 #status-row {
   padding-left: 14px;
 }
+
 #status-icon {
   color: var(--outline);
   font-size: 22px;
 }
+
 #status-title {
   color: var(--on-surface-variant);
   font-size: 14px;
   font-weight: 600;
 }
+
 #status-detail {
   color: var(--outline);
   font-size: 12px;
 }
+
 #status-row.alert #status-icon,
 #status-row.alert #status-title {
   color: var(--error);
@@ -381,6 +437,7 @@ highlight {
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
 }
+
 #user-row:last-child,
 #app-card:last-child {
   border-bottom-left-radius: 20px;
@@ -392,12 +449,15 @@ highlight {
 #status-row.active #status-title {
   color: var(--primary);
 }
+
 #status-row.active #status-more {
   background-color: var(--primary-container);
 }
+
 #status-row.active #status-more:hover {
   background-color: shade(var(--primary-container), 1.25);
 }
+
 #status-row.active #status-more-icon {
   color: var(--on-primary-container);
 }
@@ -412,9 +472,11 @@ highlight {
   background-color: var(--error-container);
   transition: background-color 150ms ease-out;
 }
+
 #status-more:hover {
   background-color: shade(var(--error-container), 1.25);
 }
+
 #status-more-icon {
   color: var(--on-error-container);
   font-size: 20px;
@@ -429,18 +491,22 @@ highlight {
   background-color: transparent;
   transition: background-color 150ms ease-out;
 }
+
 #page-back:hover {
   background-color: var(--surface-container-highest);
 }
+
 #page-back-icon {
   color: var(--on-surface);
   font-size: 20px;
 }
+
 #user-row {
   padding: 8px 12px 8px 8px;
   border-radius: 6px;
   background-color: var(--surface-container-high);
 }
+
 #user-detail {
   color: var(--on-surface-variant);
   font-size: 13px;
@@ -465,79 +531,102 @@ highlight {
   border-radius: 6px;
   background-color: var(--surface-container-high);
 }
+
 #app-icon-shape {
   min-width: 34px;
   min-height: 34px;
   border-radius: 12px;
   background-color: var(--surface-container-highest);
 }
+
 #app-icon-fallback {
   color: var(--primary);
   font-size: 20px;
 }
+
 #app-name {
   color: var(--on-surface);
   font-size: 14px;
   font-weight: 600;
 }
+
 #app-level {
   color: var(--on-surface-variant);
   font-size: 13px;
   min-width: 34px;
 }
 
-#app-volume-slider,
-#app-volume-slider trough,
-#app-volume-slider highlight,
-#app-volume-slider slider {
+#material-scale.small,
+#material-scale.small trough,
+#material-scale.small highlight,
+#material-scale.small slider {
   all: unset;
 }
+
 /* M3 expressive, the thin size: a line for a handle, cut out of the track,
    and a stop dot at the track's end */
-#app-volume-slider {
+#material-scale.small {
   padding: 6px 0;
+  color: var(--primary);
+  /* the dot */
 }
-#app-volume-slider trough {
+
+#material-scale.small trough {
   min-height: 8px;
   border-radius: 4px;
   background-color: var(--secondary-container);
-  background-image: radial-gradient(
-    circle closest-side,
-    var(--primary) 60%,
-    transparent 75%
-  );
-  background-size: 4px 4px;
-  background-repeat: no-repeat;
-  background-position: 97% 50%;
 }
-#app-volume-slider highlight {
+
+#material-scale.small highlight {
   border-radius: 4px 2px 2px 4px;
   background-color: var(--primary);
 }
-#app-volume-slider slider {
-  min-width: 4px;
+
+#material-scale.small slider {
+  min-width: 3px;
   min-height: 22px;
   margin: -7px 0;
   border-radius: 2px;
   background-color: var(--primary);
 }
+
 /* thins at once while held, its gap staying */
-#app-volume-slider slider:active {
+#material-scale.small slider:active {
   min-width: 2px;
 }
-#app-card.muted #app-volume-slider highlight,
-#app-card.muted #app-volume-slider slider {
-  background-color: var(--outline);
-}
-#app-card.muted #app-volume-slider trough {
-  background-image: radial-gradient(
-    circle closest-side,
-    var(--outline) 60%,
-    transparent 75%
-  );
+
+#material-scale.small.vertical {
+  padding: 0 6px;
 }
 
-#control-slider-label {
+#material-scale.small.vertical trough {
+  min-width: 8px;
+}
+
+#material-scale.small.vertical highlight {
+  border-radius: 2px 2px 4px 4px;
+}
+
+#material-scale.small.vertical slider {
+  min-width: 22px;
+  min-height: 3px;
+  margin: 0 -7px;
+}
+
+#material-scale.small.vertical slider:active {
+  min-height: 2px;
+}
+
+#app-card.muted #material-scale.small {
+  color: var(--outline);
+}
+
+#app-card.muted #material-scale.small highlight,
+#app-card.muted #material-scale.small slider {
+  background-color: var(--outline);
+}
+
+#control-scale-label {
   margin-top: 4px;
 }
 

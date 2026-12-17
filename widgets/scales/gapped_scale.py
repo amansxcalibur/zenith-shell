@@ -1,21 +1,18 @@
-import math
 import cairo
-from collections.abc import Iterable
 
 from utils.ui_scale import scaled
 
-from widgets.graphs import rounded_rect, theme_color
+from widgets.graphs import rounded_rect
 
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GObject, Gtk  # type: ignore
+from gi.repository import GObject, Gtk  # type: ignore
 
 
 HANDLE_WIDTH = scaled(4)  # as in the stylesheets
 HANDLE_GAP = scaled(6)
 INSIDE_RADIUS = scaled(2)
-STOP_RADIUS = scaled(2)
 
 
 def cut_scale_gap(scale: Gtk.Scale, gap: float = HANDLE_GAP) -> None:
@@ -47,14 +44,14 @@ def _begin(_scale, cr) -> bool:
 
 
 def _measure(scale: Gtk.Scale, vertical: bool, held: Gtk.StateFlags):
-    slider = _node(scale, "contents", "trough", "slider", state=held)
+    handle = _node(scale, "contents", "trough", "slider", state=held)
     trough = _node(scale, "contents", "trough")
-    m = slider.get_margin(held)
+    m = handle.get_margin(held)
     # trough stretches to fit the handle
     size = "min-width" if vertical else "min-height"
     side = (m.left + m.right) if vertical else (m.top + m.bottom)
     thickness = max(
-        trough.get_property(size, 0), slider.get_property(size, held) + side
+        trough.get_property(size, 0), handle.get_property(size, held) + side
     )
     margins = (m.top, m.bottom) if vertical else (m.left, m.right)
     return *margins, thickness
@@ -110,29 +107,6 @@ def _cut(scale: Gtk.Scale, cr, gap: float, metrics: dict) -> bool:
     cr.restore()
     cr.pop_group_to_source()
     cr.paint()
-    return False
-
-
-def add_scale_stops(
-    scale: Gtk.Scale, stops: Iterable[float], default: float | None = None
-) -> None:
-    scale.connect_after("draw", _draw_stops, tuple(stops), default)
-
-
-def _draw_stops(scale: Gtk.Scale, cr, stops, default: float | None) -> bool:
-    track = scale.get_range_rect()
-    handle = get_handle_position(scale, scale.get_value())
-    for stop in stops:
-        x = get_handle_position(scale, stop)
-        if abs(x - handle) < HANDLE_WIDTH / 2 + HANDLE_GAP + STOP_RADIUS:
-            continue  # in the gap
-        color = theme_color(scale, "on-primary" if x < handle else "on-surface-variant")
-        # a marked default stands out from the other stops
-        if default is not None and stop != default:
-            color.alpha = 0.5
-        Gdk.cairo_set_source_rgba(cr, color)
-        cr.arc(x, track.y + track.height / 2, STOP_RADIUS, 0, math.tau)
-        cr.fill()
     return False
 
 

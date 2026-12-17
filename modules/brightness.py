@@ -1,23 +1,25 @@
 import subprocess
-import gi
-
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk  # type: ignore
 
 from fabric.widgets.box import Box
 from fabric.widgets.button import Button
 from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
-from utils.ui_scale import scaled
-
-from widgets.scales.track_decor import TrackDecor
-from widgets.scales.gapped_scale import cut_scale_gap
-from widgets.variable_font_label import VariableIconLabel
-from widgets.scales.animated_scale import AnimatedScale, AnimatedCircularScale
-from services.brightness_service import BrightnessService
 import icons
 from icons.icon import Icon
+
+from services.brightness_service import BrightnessService
+
+from utils.ui_scale import scaled
+
+from widgets.variable_font_label import VariableIconLabel
+from widgets.scales.animated_scale import AnimatedCircularScale
+from widgets.scales.material_scale import MaterialScale, ScaleSize
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk  # type: ignore
 
 
 def supports_backlight():
@@ -41,7 +43,7 @@ def get_brightness_icon(level: float) -> Icon:
     return icons.material.brightness_high
 
 
-class BrightnessMaterial3(AnimatedScale):
+class BrightnessMaterial3(MaterialScale):
     def __init__(
         self,
         device: str,
@@ -50,20 +52,20 @@ class BrightnessMaterial3(AnimatedScale):
         **kwargs,
     ):
         super().__init__(
-            name="control-slider-mui",
+            0,
+            1,
+            0,
+            size=ScaleSize.LARGE,
             orientation=orientation,
-            h_expand=True,
-            has_origin=True,
-            inverted=orientation != "h",
+            icon=get_brightness_icon(0),
+            icon_position="start" if orientation == "h" else "end",
+            is_icon_solid=False,
             increments=(0.01, 0.05),  # same scroll step as volume
             **kwargs,
         )
-        cut_scale_gap(self)
-        TrackDecor(
-            self,
-            icon=lambda: get_brightness_icon(self.get_value()),
-            is_icon_filled=False,
-            is_icon_on_fill=orientation == "h",
+        self.connect(
+            "value-changed",
+            lambda *_: self.set_icon(get_brightness_icon(self.get_value())),
         )
 
         self.service_instance = service_instance
@@ -71,7 +73,7 @@ class BrightnessMaterial3(AnimatedScale):
         self.exist = BACKLIGHT_SUPPORTED
         self.dragging = False
 
-        self.service_instance.connect("value-changed", self.update_brightness_slider)
+        self.service_instance.connect("value-changed", self.update_brightness_scale)
         self.connect("change-value", self.set_brightness)
         self.connect("button-press-event", self._on_press, True)
         self.connect("button-release-event", self._on_press, False)
@@ -86,10 +88,10 @@ class BrightnessMaterial3(AnimatedScale):
         if self.exist:
             current = self.service_instance.get_brightness()
             max_val = self.service_instance.get_max_brightness()
-            self.update_brightness_slider(None, current, max_val)
+            self.update_brightness_scale(None, current, max_val)
 
-    def update_brightness_slider(self, source, new_value, max_value):
-        # mid-write values are stale, the slider knows better
+    def update_brightness_scale(self, source, new_value, max_value):
+        # mid-write values are stale, the scale knows better
         if max_value <= 0 or self.dragging or self.service_instance.busy:
             return
         brightness = new_value / max_value

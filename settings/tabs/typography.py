@@ -9,11 +9,10 @@ from fabric.widgets.button import Button
 
 import icons
 
-from utils.ui_scale import scaled, scaled_font
 from utils.helpers import set_enabled
+from utils.ui_scale import scaled, scaled_font
 
-from widgets.scales.gapped_scale import cut_scale_gap
-from widgets.scales.animated_scale import AnimatedScale
+from widgets.scales.material_scale import MaterialScale, ScaleSize
 from widgets.variable_font_label import Font, VariableIconLabel, VariableFontLabel
 
 from ..base import BaseWidget, LayoutBuilder
@@ -22,6 +21,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib  # type: ignore
+
 
 FONT_SAMPLE_SIZE = scaled_font(78)
 PREVIEW_SPACING = scaled(8)
@@ -35,7 +35,7 @@ class Axis:
     max_val: float
     default: float
     step: float = 1
-    # the linked slider runs these the other way
+    # the linked scale runs these the other way
     is_reversed: bool = False
 
 
@@ -229,18 +229,15 @@ class FontAxisControls:
         )
 
     def _create_link_row(self, labels: Gtk.SizeGroup, axis_rows: list) -> Box:
-        self.master = AnimatedScale(
-            name="control-slider-mui",
+        self.master = MaterialScale(
+            0,
+            100,
+            50,
+            size=ScaleSize.LARGE,
             style_classes=["variation-scale"],
-            orientation="h",
-            h_expand=True,
             increments=(1, 1),
-            min_value=0,
-            max_value=100,
-            value=50,
         )
         self.master.set_round_digits(0)
-        cut_scale_gap(self.master)
         self.master.connect("value-changed", lambda *_: self._apply_master())
 
         switch = Gtk.Switch(name="matugen-switcher", valign=Gtk.Align.CENTER)
@@ -312,27 +309,24 @@ def create_preview(
 
 def create_axis_row(
     axis: Axis, on_changed: Callable, labels: Gtk.SizeGroup
-) -> tuple[Box, AnimatedScale]:
+) -> tuple[Box, MaterialScale]:
     is_fractional = axis.step < 1
     title = Label(label=axis.name, h_align="start")
     title.set_xalign(0)
     labels.add_widget(title)
-    value_label = Label(style_classes="slider-value-label")
+    value_label = Label(style_classes="scale-value-label")
     value_label.set_xalign(1)
     value_label.set_width_chars(4)
 
-    scale = AnimatedScale(
-        name="control-slider-mui",
+    scale = MaterialScale(
+        axis.min_val,
+        axis.max_val,
+        axis.default,
+        size=ScaleSize.LARGE,
         style_classes=["variation-scale"],
-        orientation="h",
-        h_expand=True,
         increments=(axis.step, axis.step),
-        min_value=axis.min_val,
-        max_value=axis.max_val,
-        value=axis.default,
     )
     scale.set_round_digits(1 if is_fractional else 0)
-    cut_scale_gap(scale)
 
     def show_value(*_):
         value = scale.get_value()

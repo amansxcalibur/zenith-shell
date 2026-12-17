@@ -115,15 +115,15 @@ class AppearanceTab(BaseWidget):
 
     def _create_scale_section(self) -> Box:
         preview = self.scale_preview
-        sliders = [
-            self._create_scale_slider(
+        rows = [
+            self._create_step_scale(
                 "Interface",
                 "scale",
                 UI_SCALE,
                 get_fitting_scales(),
                 preview.set_ui_scale,
             ),
-            self._create_scale_slider(
+            self._create_step_scale(
                 "Text and icons",
                 "font_scale",
                 FONT_SCALE,
@@ -132,9 +132,9 @@ class AppearanceTab(BaseWidget):
             ),
         ]
         rows = LayoutBuilder.settings_list(
-            sliders,
-            lambda slider: Box(
-                style_classes=["settings-item", "settings-row"], children=slider
+            rows,
+            lambda row: Box(
+                style_classes=["settings-item", "settings-row"], children=row
             ),
         )
         controls = LayoutBuilder.section(
@@ -175,7 +175,7 @@ class AppearanceTab(BaseWidget):
         self.workspace_preview.set_show_icons(active)
         state.update(["bar", "workspace_icons"], active)
 
-    def _create_scale_slider(
+    def _create_step_scale(
         self,
         title: str,
         key: str,

@@ -46,7 +46,7 @@ class Dashboard(Box):
         )
 
         self.controls = controls
-        self.brightness_revealer_mui = self.controls.get_brightness_slider_mui()
+        self.brightness_revealer_mui = self.controls.get_brightness_scale_mui()
         self.brightness_revealer_mui.add_style_class("dashboard")
 
         self.wavy_clock = Box(

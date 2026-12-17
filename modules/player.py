@@ -3,11 +3,12 @@ from loguru import logger
 from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 from fabric.widgets.stack import Stack
-from fabric.widgets.overlay import Overlay
 from fabric.widgets.button import Button
+from fabric.widgets.overlay import Overlay
 from fabric.widgets.centerbox import CenterBox
 
 import svg
+
 import icons
 
 from config.info import ROOT_DIR
@@ -21,17 +22,15 @@ from services.volume_service import VolumeService
 from services.theme import ThemeMode, ThemeService
 from services.player_service import PlayerManager, PlayerService, get_track_labels
 
+from utils.helpers import format_accel_to_keybind
 from utils.ui_scale import scaled, fit_chars, scale_css
 from utils.colors import get_css_variable, hex_to_rgb01
-from utils.helpers import format_accel_to_keybind
 
 from widgets.overrides import Svg
-from widgets.scales.track_decor import TrackDecor
-from widgets.scales.gapped_scale import cut_scale_gap
 from widgets.ellipsizing_label import EllipsizingLabel
-from widgets.scales.animated_scale import AnimatedScale
 from widgets.popup_window import PopSlot, FlyingOverlay
 from widgets.variable_font_label import VariableIconLabel
+from widgets.scales.material_scale import MaterialScale, ScaleSize
 
 from wm import glass_mode
 
@@ -64,23 +63,18 @@ def card_background(image_path: str | None, scrim_hex: str) -> str:
     return f"background-image: {scrim}{image};"
 
 
-class PlayerAudioScaleMaterial3(AnimatedScale):
+class PlayerAudioScaleMaterial3(MaterialScale):
     def __init__(self, service_instance, orientation="h", **kwargs):
         super().__init__(
-            name="control-slider-mui",
+            0.0,
+            1.0,
+            service_instance._player.props.volume,
+            size=ScaleSize.LARGE,
             orientation=orientation,
-            h_expand=True,
-            has_origin=True,
-            inverted=orientation != "h",
-            style_classes="" if orientation == "h" else "vertical",
+            icon=icons.material.music_note,
             increments=(0.01, 0.01),
-            max_value=1.0,
-            min_value=0.0,
-            value=service_instance._player.props.volume,
             **kwargs,
         )
-        cut_scale_gap(self)
-        TrackDecor(self, icon=lambda: icons.material.music_note)
         self.service_instance = service_instance
         self.current = self.service_instance._player.props.volume
         self.max = 1.0
@@ -88,7 +82,7 @@ class PlayerAudioScaleMaterial3(AnimatedScale):
         self.update_from_user = False
         self.ui_updating = False
         self._volume_handler = self.service_instance._player.connect(
-            "volume", self.update_slider
+            "volume", self.update_scale
         )
         self.connect("change-value", self.set_audio)
         self.connect("destroy", self._on_destroy)
@@ -96,7 +90,7 @@ class PlayerAudioScaleMaterial3(AnimatedScale):
     def _on_destroy(self, *_):
         self.service_instance._player.disconnect(self._volume_handler)
 
-    def update_slider(self, source, new_value):
+    def update_scale(self, source, new_value):
         if self.ui_updating:
             return
 
@@ -263,7 +257,7 @@ class PlayerSource(Button):
         self.quick_settings_slot.pop_out()
 
     def on_popped(self):
-        # gtk puts a button's click area above its children, the slider too
+        # gtk puts a button's click area above its children, the scale too
         self.get_event_window().lower()
 
     def on_audio_device_changed(self, *_args):
@@ -338,17 +332,17 @@ class PlayerSource(Button):
         self.player_icon.set_style(f"color: {primary_color}")
         self.volume_scale.set_style(
             scale_css(f"""
-                #control-slider-mui {{
+                #material-scale.large {{
                     color: {primary_color};
                 }}
-                #control-slider-mui.on-fill {{
+                #material-scale.large.on-fill {{
                     color: {surface_color};
                 }}
-                #control-slider-mui trough {{
+                #material-scale.large trough {{
                     background-color: {trough_color};
                 }}
-                #control-slider-mui slider,
-                #control-slider-mui highlight {{
+                #material-scale.large slider,
+                #material-scale.large highlight {{
                     background-color: {primary_color};
                 }}
             """),

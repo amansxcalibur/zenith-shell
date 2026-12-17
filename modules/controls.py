@@ -3,11 +3,11 @@ from fabric.widgets.revealer import Revealer
 from fabric.widgets.eventbox import EventBox
 
 from icons.icon import Icon
-from modules.audio_panel import AudioPanel
-from widgets.scales.track_decor import TrackDecor
 
+from config.config import config
+
+from modules.audio_panel import AudioPanel
 from modules.volume import (
-    FULL_VOLUME,
     VolumeSmall,
     VolumeMaterial3,
     MicSmall,
@@ -21,18 +21,19 @@ from modules.brightness import (
     BrightnessMaterial3,
     get_brightness_icon,
 )
-from widgets.popup_window import SharedPopupWindow
-from widgets.scales.level_indicator import LevelIndicator
+
+from services.brightness_service import BrightnessService
 from services.volume_service import (
     MAX_MIC_VOLUME,
     MAX_VOLUME,
     MAX_VOLUME_REASON,
     VolumeService,
 )
-from services.brightness_service import BrightnessService
-from config.config import config
 
 from utils.ui_scale import scaled
+
+from widgets.popup_window import SharedPopupWindow
+from widgets.scales.level_indicator import LevelIndicator
 
 import gi
 
@@ -101,13 +102,13 @@ class ControlsManager:
         self._init_controls_box()
 
     def _init_controls_box(self):
-        self.popup_slider_vol = self.volume_manager.mui_slider
-        self.popup_slider_brightness = BrightnessMaterial3(
+        self.popup_scale_vol = self.volume_manager.mui_scale
+        self.popup_scale_brightness = BrightnessMaterial3(
             device="intel_backlight",
             service_instance=self.brightness_manager.service,
             orientation="v",
         )
-        self.popup_slider_mic = self.volume_manager.mui_mic_slider
+        self.popup_scale_mic = self.volume_manager.mui_mic_scale
         self.vol_brightness_container = Box(
             name="vol-brightness-container",
             orientation="h",
@@ -128,47 +129,31 @@ class ControlsManager:
     def _build_popup(self) -> Box:
         volume_service = self.volume_manager.service
 
-        mic_decor = TrackDecor(
-            self.popup_slider_mic,
-            icon=lambda: get_mic_icon(volume_service.get_mic_status()[1]),
-        )
-        volume_decor = TrackDecor(
-            self.popup_slider_vol,
-            icon=lambda: get_volume_icon(*volume_service.get_current_volume()),
-            stops=[FULL_VOLUME],
-        )
-
-        # muting changes no value, so nothing else repaints the icon
-        volume_service.connect(
-            "speaker-volume-changed", lambda *_: volume_decor.refresh()
-        )
-        volume_service.connect("mic-volume-changed", lambda *_: mic_decor.refresh())
-
         def set_shown(widget, shown):
             widget.set_no_show_all(not shown)
             widget.set_visible(shown)
 
         volume_service.connect(
             "mic-available-changed",
-            lambda _s, ok: set_shown(self.popup_slider_mic, ok),
+            lambda _s, ok: set_shown(self.popup_scale_mic, ok),
         )
-        set_shown(self.popup_slider_mic, volume_service.is_mic_available())
-        set_shown(self.popup_slider_brightness, BACKLIGHT_SUPPORTED)
+        set_shown(self.popup_scale_mic, volume_service.is_mic_available())
+        set_shown(self.popup_scale_brightness, BACKLIGHT_SUPPORTED)
 
         return Box(
-            name="control-slider-mui-container",
+            name="control-scales-container",
             spacing=scaled(12),
             children=[
                 Box(
-                    name="control-sliders",
+                    name="control-scales",
                     spacing=scaled(10),  # room for the handles
-                    # a device list opening grows the panel; not the sliders
+                    # an open device list shouldn't stretch the scales
                     v_align="start",
                     homogeneous=True,
                     children=[
-                        self.popup_slider_mic,
-                        self.popup_slider_vol,
-                        self.popup_slider_brightness,
+                        self.popup_scale_mic,
+                        self.popup_scale_vol,
+                        self.popup_scale_brightness,
                     ],
                 ),
                 Box(name="control-divider"),
@@ -195,8 +180,8 @@ class ControlsManager:
     def get_brightness_small(self):
         return self.brightness_manager.brightness_small
 
-    def get_brightness_slider_mui(self):
-        return self.brightness_manager.brightness_slider_mui
+    def get_brightness_scale_mui(self):
+        return self.brightness_manager.brightness_scale_mui
 
     def get_brightness_revealer(self):
         return self.brightness_manager.brightness_revealer.revealer
@@ -219,7 +204,7 @@ class BrightnessManager:
     def _init_widgets(self):
         self.brightness_revealer = IndicatorRevealer()
 
-        self.brightness_slider_mui = BrightnessMaterial3(
+        self.brightness_scale_mui = BrightnessMaterial3(
             device="intel_backlight", service_instance=self.service
         )
 
@@ -237,7 +222,7 @@ class BrightnessManager:
 
     def set_brightness(self):
         self.brightness_small.init_brightness()
-        self.brightness_slider_mui.init_brightness()
+        self.brightness_scale_mui.init_brightness()
 
 
 class VolumeManager:
@@ -255,19 +240,15 @@ class VolumeManager:
         self._connect_signals()
 
     def _init_widgets(self):
-        self.mui_slider = VolumeMaterial3(
-            min_value=0, max_value=MAX_VOLUME, orientation="v"
-        )
+        self.mui_scale = VolumeMaterial3(max_value=MAX_VOLUME, orientation="v")
         # says why it stops there, once it does
-        self.mui_slider.connect(
+        self.mui_scale.connect(
             "value-changed",
             lambda s: s.set_tooltip_text(
                 MAX_VOLUME_REASON if s.get_value() >= MAX_VOLUME - 0.005 else None
             ),
         )
-        self.mui_mic_slider = MicMaterial3(
-            min_value=0, max_value=MAX_MIC_VOLUME, orientation="v"
-        )
+        self.mui_mic_scale = MicMaterial3(max_value=MAX_MIC_VOLUME, orientation="v")
 
         self.volume_revealer = IndicatorRevealer(MAX_VOLUME)
         self.mic_revealer = IndicatorRevealer(MAX_MIC_VOLUME)

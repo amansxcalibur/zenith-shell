@@ -25,6 +25,13 @@
   border: 3px solid var(--primary);
 }
 
+/* the tracks, like the light modules */
+.light #metrics-circle,
+.light.glass #metrics-circle,
+.light .glass #metrics-circle {
+  color: alpha(var(--true-surface-bright), 0.55);
+}
+
 #metrics-circle.bat {
   border: 3px solid var(--green);
 }

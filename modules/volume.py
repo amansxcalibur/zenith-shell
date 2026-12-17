@@ -6,18 +6,22 @@ from fabric.widgets.button import Button
 from fabric.widgets.overlay import Overlay
 from fabric.widgets.eventbox import EventBox
 
-from utils.ui_scale import scaled
-
-from widgets.overrides import Svg
-from widgets.scales.gapped_scale import cut_scale_gap
-from widgets.variable_font_label import VariableIconLabel
-from widgets.scales.animated_scale import AnimatedScale, AnimatedCircularScale
-from services.volume_service import MAX_VOLUME, MAX_VOLUME_REASON, VolumeService
 import svg
+
 import icons
 from icons.icon import Icon
 
+from services.volume_service import MAX_VOLUME, MAX_VOLUME_REASON, VolumeService
+
+from utils.ui_scale import scaled
+
+from widgets.overrides import Svg
+from widgets.variable_font_label import VariableIconLabel
+from widgets.scales.animated_scale import AnimatedCircularScale
+from widgets.scales.material_scale import MaterialScale, ScaleSize
+
 from gi.repository import Gdk  # type: ignore
+
 
 FULL_VOLUME = 1.0  # 100%; past it the volume is boosted
 SNAP_DISTANCE = 0.03  # a drag this close to 100% stops on it
@@ -33,20 +37,18 @@ def get_mic_icon(is_muted: bool) -> Icon:
     return icons.material.mic_off if is_muted else icons.material.mic
 
 
-class BaseMaterial3Slider(AnimatedScale):
-    def __init__(self, orientation="h", **kwargs):
+class BaseMaterial3Scale(MaterialScale):
+    def __init__(self, orientation="h", max_value=1.0, **kwargs):
         super().__init__(
-            name="control-slider-mui",
+            0,
+            max_value,
+            0,
+            size=ScaleSize.LARGE,
             orientation=orientation,
-            h_expand=True,
-            has_origin=True,
-            inverted=orientation != "h",
-            style_classes="" if orientation == "h" else "vertical",
             increments=(0.01, 0.05),
             **kwargs,
         )
         self.add_style_class("vol")  # Shared style class
-        cut_scale_gap(self)
         self.is_muted = False
         self.ui_updating = False
         self.is_dragging = False
@@ -70,22 +72,24 @@ class BaseMaterial3Slider(AnimatedScale):
             logger.debug(f"toggling mute {is_muted}")  # Fixed loguru formatting here
             self.is_muted = is_muted
             self.handle_mute_toggle(is_muted)
+        if new_val is not None:
+            self.set_icon(self.get_icon(new_val, is_muted))
         self.update_volume(new_val, is_muted)
 
     def handle_mute_toggle(self, is_muted):
         if is_muted:
             self.remove_style_class("vol")
-            self.add_style_class("mute")
+            self.add_style_class("muted")
         else:
-            self.remove_style_class("mute")
+            self.remove_style_class("muted")
             self.add_style_class("vol")
 
     def update_volume(self, volume, is_muted):
         if volume is not None:
             if volume > 1 and not is_muted:
-                self.add_style_class("vol-overflow-slider")
+                self.add_style_class("overflow")
             else:
-                self.remove_style_class("vol-overflow-slider")
+                self.remove_style_class("overflow")
             if not self.ui_updating:
                 self.ui_updating = True
                 if self.update_from_user or self.is_dragging:
@@ -95,15 +99,26 @@ class BaseMaterial3Slider(AnimatedScale):
                 self.update_from_user = False
                 self.ui_updating = False
 
+    def get_icon(self, level: float, is_muted: bool) -> Icon:
+        raise NotImplementedError
+
     def set_volume_callback(self, source, _, value):
         raise NotImplementedError
 
 
-class VolumeMaterial3(BaseMaterial3Slider):
+class VolumeMaterial3(BaseMaterial3Scale):
     def __init__(self, orientation="h", **kwargs):
-        super().__init__(orientation=orientation, **kwargs)
+        super().__init__(
+            orientation=orientation,
+            stops=[FULL_VOLUME],
+            icon=get_volume_icon(*VolumeService().get_current_volume()),
+            **kwargs,
+        )
         self.volume_service.connect("speaker-volume-changed", self.on_value_changed)
         self.boostable = self.max_value > FULL_VOLUME
+
+    def get_icon(self, level: float, is_muted: bool) -> Icon:
+        return get_volume_icon(level, is_muted)
 
     def set_volume_callback(self, source, _, value):
         self.update_from_user = True
@@ -115,10 +130,14 @@ class VolumeMaterial3(BaseMaterial3Slider):
         return False
 
 
-class MicMaterial3(BaseMaterial3Slider):
+class MicMaterial3(BaseMaterial3Scale):
     def __init__(self, orientation="h", **kwargs):
-        super().__init__(orientation=orientation, **kwargs)
+        _, is_muted = VolumeService().get_mic_status()
+        super().__init__(orientation=orientation, icon=get_mic_icon(is_muted), **kwargs)
         self.volume_service.connect("mic-volume-changed", self.on_value_changed)
+
+    def get_icon(self, level: float, is_muted: bool) -> Icon:
+        return get_mic_icon(is_muted)
 
     def set_volume_callback(self, source, _, value):
         self.update_from_user = True
@@ -143,7 +162,7 @@ class BaseAudioSmall(Box):
         self.volume_service = VolumeService()
         self.hide_timer = None
         self.hover_counter = 0
-        self.vol_popup_label = Label(name="control-slider-label", label="--")
+        self.vol_popup_label = Label(name="control-scale-label", label="--")
 
     def _setup_event_box(self, button_name):
         self.vol_button = Button(

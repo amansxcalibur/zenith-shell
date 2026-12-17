@@ -20,7 +20,7 @@ UNMANAGED_GAP = 4
 
 class I3Tab(BaseWidget):
     def _build_ui(self):
-        # gaps and corners share a column, so their sliders line up
+        # gaps and corners share a column, so their scales line up
         gap_labels = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
 
         right = Box(
@@ -93,7 +93,7 @@ class I3Tab(BaseWidget):
         ]
         if get_wm().can_round_corners:
             rows.append(
-                self._create_slider_row(
+                self._create_scale_row(
                     "Radius", 0, 50, ["i3", "borders", "props", "corner_radius"]
                 )
             )
@@ -113,10 +113,10 @@ class I3Tab(BaseWidget):
 
     def _create_gaps_group(self, labels: Gtk.SizeGroup) -> EventBox:
         rows = [
-            self._create_slider_row(
+            self._create_scale_row(
                 "Inner", 0, 50, ["i3", "gaps", "props", "inner"], labels
             ),
-            self._create_slider_row(
+            self._create_scale_row(
                 "Outer", 0, 50, ["i3", "gaps", "props", "outer"], labels
             ),
         ]
@@ -124,7 +124,7 @@ class I3Tab(BaseWidget):
 
     def _create_screen_corners_group(self, labels: Gtk.SizeGroup) -> EventBox:
         rows = [
-            self._create_slider_row(
+            self._create_scale_row(
                 "Radius", 0, 50, ["screen_corners", "props", "radius"], labels
             )
         ]
@@ -147,7 +147,7 @@ class I3Tab(BaseWidget):
         switch.set_valign(Gtk.Align.CENTER)
         return LayoutBuilder.row(title, switch, hint)
 
-    def _create_slider_row(
+    def _create_scale_row(
         self,
         title: str,
         min_val: int,
@@ -155,30 +155,30 @@ class I3Tab(BaseWidget):
         state_path: list,
         labels: Gtk.SizeGroup | None = None,
     ) -> Box:
-        slider = self._create_slider(
+        scale = self._create_scale(
             title, min_val, max_val, state_path, label_group=labels
         )
-        slider.set_valign(Gtk.Align.CENTER)
-        return Box(style_classes=["settings-item", "settings-row"], children=slider)
+        scale.set_valign(Gtk.Align.CENTER)
+        return Box(style_classes=["settings-item", "settings-row"], children=scale)
 
-    def _create_slider(
+    def _create_scale(
         self,
         label: str,
         min_val: int,
         max_val: int,
         state_path: list,
-        **slider_kwargs,
+        **scale_kwargs,
     ):
         def on_changed(scale):
             self._update(state_path, int(scale.get_value()))
 
-        return LayoutBuilder.value_slider(
+        return LayoutBuilder.value_scale(
             label,
             min_val,
             max_val,
             on_changed,
             state.get(state_path),
-            **slider_kwargs,
+            **scale_kwargs,
         )
 
     def _update(self, state_path: list, value: int):

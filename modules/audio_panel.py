@@ -2,22 +2,23 @@ from fabric.widgets.box import Box
 from fabric.widgets.label import Label
 from fabric.widgets.button import Button
 from fabric.widgets.revealer import Revealer
-from fabric.widgets.scale import Scale
 from fabric.widgets.scrolledwindow import ScrolledWindow
 
 import icons
+
 from services.volume_service import AppStream, SoundDevice, VolumeService
 
 from utils.ui_scale import scaled
 
-from widgets.scales.gapped_scale import cut_scale_gap
 from widgets.ellipsizing_label import EllipsizingLabel
 from widgets.variable_font_label import VariableIconLabel
+from widgets.scales.material_scale import MaterialScale, ScaleSize
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
+
 
 PANEL_WIDTH = scaled(250)  # px
 APP_ICON_SIZE = scaled(24)  # px
@@ -255,21 +256,21 @@ class AppCard(Box):
 
         self.name = EllipsizingLabel(name="app-name")
         self.level = Label(name="app-level")
-        self.slider = Scale(
-            name="app-volume-slider",
-            min_value=0,
-            max_value=1,
+        self.scale = MaterialScale(
+            0,
+            1,
+            0,
+            size=ScaleSize.SMALL,
             increments=(0.01, 0.1),
             digits=2,  # fabric's default of 1 would round drags to 10% steps
-            h_expand=True,
+            can_animate=False,
         )
-        cut_scale_gap(self.slider, gap=scaled(3))
-        self.slider.connect("change-value", self._on_change, service)
+        self.scale.connect("change-value", self._on_change, service)
         for signal, pressed in (
             ("button-press-event", True),
             ("button-release-event", False),
         ):
-            self.slider.connect(signal, self._on_press, pressed)
+            self.scale.connect(signal, self._on_press, pressed)
 
         self.children = [
             Box(name="app-icon-shape", v_align="center", children=_app_icon(stream)),
@@ -280,7 +281,7 @@ class AppCard(Box):
                 spacing=scaled(2),
                 children=[
                     self.name,
-                    Box(spacing=scaled(10), children=[self.slider, self.level]),
+                    Box(spacing=scaled(10), children=[self.scale, self.level]),
                 ],
             ),
         ]
@@ -300,7 +301,7 @@ class AppCard(Box):
         self.name.set_label(stream.app)
         self.set_tooltip_text(stream.title or None)  # what it's playing
         if not self.dragging:  # not from under the pointer
-            self.slider.set_value(stream.volume)
+            self.scale.set_value(stream.volume)
             self.level.set_label(
                 "Muted" if stream.muted else f"{round(stream.volume * 100)}%"
             )
@@ -389,7 +390,7 @@ class AudioPanel(Box):
                         Label(name="heading-title", label=title),
                     ],
                 ),
-                # never makes the popup (and the sliders) taller
+                # never grows the popup
                 ScrolledWindow(
                     h_scrollbar_policy="never",
                     v_scrollbar_policy="automatic",
@@ -433,7 +434,7 @@ class AudioPanel(Box):
 
     def _update_apps(self) -> None:
         apps = self.service.get_apps()
-        # keep cards that stay, so a slider being dragged isn't rebuilt
+        # reuse cards, a scale mid-drag must survive
         current = {stream.index for stream in apps}
         for index in list(self._cards):
             if index not in current:

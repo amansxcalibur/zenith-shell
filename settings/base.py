@@ -167,7 +167,7 @@ class LayoutBuilder:
         )
 
     @staticmethod
-    def value_slider(
+    def value_scale(
         label: str,
         min_val: float,
         max_val: float,
@@ -177,7 +177,7 @@ class LayoutBuilder:
         label_group: Gtk.SizeGroup | None = None,
     ) -> Box:
         value_label = Label(
-            label=f"{int(initial_val)}{unit}", style_classes="slider-value-label"
+            label=f"{int(initial_val)}{unit}", style_classes="scale-value-label"
         )
         value_label.set_xalign(1)
         name_label = Label(label=label, h_align="start")

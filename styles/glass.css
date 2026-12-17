@@ -51,7 +51,7 @@
 .glass #metrics-card,
 .glass #power-profiles-container,
 .glass #profile-label,
-.glass #control-slider-mui-container,
+.glass #control-scales-container,
 .glass #action-btn,
 .glass #metrics-cpu-dial,
 .glass #metrics-disk-dial {
@@ -142,7 +142,7 @@
 .glass #device-card,
 .glass #user-row,
 .glass #app-card,
-.glass #control-slider-mui:not(.variation-scale) trough,
+.glass #material-scale trough,
 .glass #button-volume trough,
 .glass #button-brightness trough,
 .glass #button-mic trough {
@@ -279,8 +279,10 @@
 .light .glass #user-row,
 .light.glass #weather-tile,
 .light .glass #weather-tile,
-.light.glass #control-slider-mui:not(.variation-scale) trough,
-.light .glass #control-slider-mui:not(.variation-scale) trough {
+.light.glass #material-scale trough,
+.light .glass #material-scale trough,
+.light.glass #material-scale.large trough,
+.light .glass #material-scale.large trough {
   background-color: var(--glass-pane-raised);
   box-shadow: inset 0 1px 0 0 var(--glass-highlight);
 }
@@ -456,6 +458,17 @@
   border-color: var(--glass-edge);
 }
 
+/* ring tracks match the dock modules */
+.glass #button-volume trough,
+.glass #button-brightness trough,
+.glass #button-mic trough {
+  background-color: var(--glass-dock-module);
+}
+
+.glass #metrics-circle {
+  color: var(--glass-dock-module);
+}
+
 /* dock modules when raised take the dock body's tint  */
 .glass #workspaces-container,
 .glass #orientation-btn,
@@ -499,7 +512,7 @@
   border-color: var(--glass-edge);
 }
 
-.glass #location-panel > box > #panel-row,
+.glass #location-panel>box>#panel-row,
 .glass #location-panel #panel-row.landing {
   background-color: var(--glass-pane);
 }

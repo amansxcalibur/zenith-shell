@@ -1,29 +1,56 @@
-/* material 3 sizes, widgets/scales/gapped_scale.py draws the gaps and stops */
-#material-scale {
+/* material 3 sizes, gapped_scale.py cuts the gaps, track_decor.py draws the dots */
+#material-scale.medium {
   min-height: 44px;
+  color: var(--on-surface-variant); /* the dots */
+}
+#material-scale.medium.on-fill {
+  color: var(--on-primary);
 }
 
-#material-scale trough {
+#material-scale.medium trough {
   background-color: var(--surface-bright);
   min-height: 16px;
   border-radius: 8px;
-  padding-right: 12px; /* counter slider negative margins */
+  padding-right: 4px; /* counter handle negative margins */
 }
 
-#material-scale highlight {
+#material-scale.medium highlight {
   background-color: var(--primary);
   border-radius: 8px 0 0 8px; /* the gap rounds the other end */
 }
 
-#material-scale slider {
-  margin: -22px 0 -22px 12px;
+#material-scale.medium slider {
+  margin: -22px 0 -22px 4px;
   background-color: var(--primary);
   min-width: 4px;
   min-height: 44px;
   border-radius: 2px;
 }
-#material-scale slider:active {
+#material-scale.medium slider:active {
   min-width: 2px;
-  margin-left: 13px;
+  margin-left: 5px;
   margin-right: 1px;
+}
+
+#material-scale.medium.vertical {
+  min-height: 0;
+  min-width: 44px;
+}
+#material-scale.medium.vertical trough {
+  min-width: 16px;
+  padding-right: 0;
+  padding-top: 4px; /* counter handle negative margins */
+}
+#material-scale.medium.vertical highlight {
+  border-radius: 0 0 8px 8px;
+}
+#material-scale.medium.vertical slider {
+  margin: 0 -22px 4px -22px;
+  min-width: 44px;
+  min-height: 4px;
+}
+#material-scale.medium.vertical slider:active {
+  margin-top: 1px;
+  margin-bottom: 5px;
+  min-height: 2px;
 }

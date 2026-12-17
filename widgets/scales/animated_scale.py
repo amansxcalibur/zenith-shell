@@ -5,9 +5,9 @@ from typing import Literal
 from collections.abc import Iterable
 
 from fabric.widgets.scale import Scale
+from fabric.utils.helpers import clamp
 from fabric.widgets.circularprogressbar import CircularProgressBar
 from fabric.widgets.circularscale import CircularScale as FabricCircularScale
-from fabric.utils.helpers import clamp
 
 from services.animator import Animator
 
@@ -18,7 +18,7 @@ from gi.repository import Gdk, Gtk, GObject  # type: ignore
 
 
 class AnimatedScale(Scale):
-    def __init__(self, **kwargs):
+    def __init__(self, can_animate: bool = True, **kwargs):
         super().__init__(**kwargs)
         self.animator = (
             Animator(
@@ -30,9 +30,12 @@ class AnimatedScale(Scale):
                 notify_value=lambda p, *_: self.set_value(p.value),
             )
             .build()
-            .play()
             .unwrap()
         )
+        if can_animate:
+            self.animator.play()
+        else:
+            self.set_value(self.animator.max_value)  # building it reset us to min
 
     def animate_value(self, value: float):
         self.animator.pause()
@@ -483,6 +486,19 @@ class AnimatedCircularScale(FabricCircularScale):
             .play()
             .unwrap()
         )
+        self.connect("style-updated", lambda *_: self.refresh_gadget_paths())
+
+    def refresh_gadget_paths(self):
+        # fabric builds these before we have a parent, so .light/.glass never match
+        for node, context in (
+            ("highlight", self._highlight_ctx),
+            ("trough", self._trough_ctx),
+            ("slider", self._slider_ctx),
+        ):
+            self._gadget_classes[context] = None
+            self.do_update_gadget_path(context, node)
+        self._cached_style = None
+        self.queue_draw()
 
     def animate_value(self, value: float):
         self.animator.pause()
