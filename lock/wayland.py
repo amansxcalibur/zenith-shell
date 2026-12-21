@@ -32,17 +32,24 @@ class LockSurface(Window):
     def __init__(self, manager: "LockManager", monitor: Gdk.Monitor):
         super().__init__(visible=False, all_visible=False)
 
-        geo = monitor.get_geometry()
-        self.set_default_size(geo.width, geo.height)
-        self.set_size_request(geo.width, geo.height)
+        self.set_decorated(False)
 
         self.content = LockContent(h_expand=True, v_expand=True)
-        self.content.fit_to_monitor(geo.width, geo.height)
         self.entry = PasswordEntry(
             self.content, manager.authenticator, on_success=manager.unlock
         )
         self.children = self.content
         self.connect("key-press-event", self._on_key_press)
+
+        self.fit_to(monitor)
+        handler = monitor.connect("notify::geometry", lambda m, _: self.fit_to(m))
+        self.connect("destroy", lambda *_: monitor.disconnect(handler))
+
+    def fit_to(self, monitor: Gdk.Monitor):
+        geo = monitor.get_geometry()
+        self.set_default_size(geo.width, geo.height)
+        self.set_size_request(geo.width, geo.height)
+        self.content.fit_to_monitor(geo.width, geo.height)
 
     def _on_key_press(self, _widget, event) -> bool:
         cp = Gdk.keyval_to_unicode(event.keyval)

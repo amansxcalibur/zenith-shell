@@ -545,7 +545,7 @@ class WeatherPill(Gtk.DrawingArea):
         self.theme_service = ThemeService()
 
         self.service = WeatherService()
-        self._current_data = self.service.current_data
+        self.on_weather_update(self.service, self.service.current_data)
 
         self.service.connect("value-changed", self.on_weather_update)
         self.theme_service.connect(
