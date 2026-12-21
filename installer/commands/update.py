@@ -1,6 +1,7 @@
 import os
 import sys
 
+from installer.commands.steps import is_legacy_install
 from installer.commands.install import cmd_install_or_sync
 from installer.paths import INSTALL_DIR, LOG_FILE
 from installer.state import load_state, update_state
@@ -11,13 +12,13 @@ from installer.ui import DIM, NC, RED, SYM, YELLOW, confirm, info, ok, panel, wa
 def cmd_update(args, backend) -> int:
     """Pulls, then re-execs the freshly pulled installer (--after-pull) to do the rest
     with the new package lists."""
+    # an old clone moves first, the next update pulls
+    if args.after_pull or is_legacy_install():
+        return cmd_install_or_sync(args, backend, "update")
     if not (INSTALL_DIR / ".git").is_dir():
         raise InstallError(
             f"{INSTALL_DIR} is not a git checkout, so there is nothing to update. Run install.sh instead."
         )
-    if args.after_pull:
-        return cmd_install_or_sync(args, backend, "update")
-
     dot = SYM["dot"]
     upstream = git_out("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
     if not upstream:

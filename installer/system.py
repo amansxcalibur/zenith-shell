@@ -38,8 +38,8 @@ def capture(cmd, **kwargs) -> tuple[int, str]:
         return 127, ""
 
 
-def git_out(*args: str, strip: bool = True) -> str:
-    rc, out = capture(["git", "-C", str(INSTALL_DIR), *args])
+def git_out(*args: str, strip: bool = True, repo: Path = INSTALL_DIR) -> str:
+    rc, out = capture(["git", "-C", str(repo), *args])
     if rc != 0:
         return ""
     return out.strip() if strip else out.rstrip("\n")
@@ -51,6 +51,27 @@ def shell_running() -> bool:
 
 def stop_shell() -> bool:
     return capture(["pkill", "-f", SHELL_PROCESS])[0] == 0
+
+
+def restart_shell(launcher: Path, timeout: int = 15) -> bool:
+    old_pids = get_shell_pids()
+    # through the shell itself, our terminal may not know its display
+    command = (
+        f"__import__('subprocess').Popen([{str(launcher)!r}, 'restart'], "
+        "cwd='/', start_new_session=True)"
+    )
+    capture(["fabric-cli", "exec", "zenith", command])
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        pids = get_shell_pids()
+        if pids and not pids & old_pids:
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def get_shell_pids() -> set[str]:
+    return set(capture(["pgrep", "-f", SHELL_PROCESS])[1].split())
 
 
 def venv_ok() -> bool:

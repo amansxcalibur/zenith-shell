@@ -1,11 +1,12 @@
-import glob
 import os
 import sys
+import glob
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from installer.paths import VENDOR_DIR
+from installer.paths import VENDOR_DIR, LEGACY_INSTALL_DIR
 from installer.system import have, run, unreachable
 from installer.wm import WM_FEATURE
 
@@ -203,8 +204,11 @@ class Backend:
     ) -> None:
         """Clone, configure, compile as the user, install as root."""
         path = self.vendor(name, url)
+        build = path / "build"
+        if build.exists() and get_meson_source(build) != path.resolve():
+            run(["rm", "-rf", "--", build], sudo=True, label=f"Clearing the old {name} build")
         cmd = ["meson", "setup", "build", "--prefix=/usr", *setup_args]
-        if (path / "build").exists():
+        if build.exists():
             cmd.append("--reconfigure")
         run(cmd, cwd=path, label=f"Configuring {name}")
         run(["ninja", "-C", "build"], cwd=path, label=f"Building {name}")
@@ -218,11 +222,20 @@ class Backend:
             post_install()
 
     def uninstall_meson(self, name: str) -> None:
-        build = VENDOR_DIR / name / "build"
-        if build.is_dir():
-            run(
-                ["ninja", "-C", build, "uninstall"],
-                sudo=True,
-                check=False,
-                label=f"Removing {name}",
-            )
+        for vendors in (VENDOR_DIR, LEGACY_INSTALL_DIR / "vendors"):
+            build = vendors / name / "build"
+            if build.is_dir():
+                run(
+                    ["ninja", "-C", build, "uninstall"],
+                    sudo=True,
+                    check=False,
+                    label=f"Removing {name}",
+                )
+
+
+def get_meson_source(build: Path) -> Path | None:
+    try:
+        info = json.loads((build / "meson-info" / "meson-info.json").read_text())
+        return Path(info["directories"]["source"]).resolve()
+    except (OSError, ValueError, KeyError, TypeError):
+        return None

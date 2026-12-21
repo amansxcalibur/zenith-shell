@@ -3,7 +3,6 @@ import re
 import colorsys
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 
 CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)

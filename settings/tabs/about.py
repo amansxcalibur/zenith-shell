@@ -29,7 +29,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # type: ignore
 
 REPOSITORY_URL = "https://github.com/amansxcalibur/zenith-shell"
-TAGLINE = "A SOSS shell for i3wm, Sway and Hyprland, crafted using Fabric"
+TAGLINE = "A SOSS shell for i3wm, Sway, Hyprland and niri, crafted using Fabric"
 UNRELEASED_VERSION = "v0.0.0"
 
 

@@ -114,6 +114,10 @@
   background-color: alpha(var(--on-surface), 0.35);
 }
 
+#workspaces-container.no-wm {
+  opacity: 0.4;
+}
+
 #workspace-morph-shape.urgent {
   background-color: var(--error);
 }

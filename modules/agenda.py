@@ -19,7 +19,7 @@ from fabric.utils.helpers import exec_shell_command_async
 
 import icons
 
-from config.info import DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
+from config.info import INTERNAL_DATA_DIR, CACHE_DIR, USER_CONFIG_DIR, IS_WAYLAND
 
 from services.animator import CubicBezierCurves
 
@@ -48,7 +48,7 @@ DND_TARGET = "agenda-row"
 ANIMATION_MS = 180  # rows and drop gaps opening and closing
 
 DATA_FILE = os.path.join(USER_CONFIG_DIR, "data", "agenda.json")
-LEGACY_DATA_FILE = os.path.join(DATA_DIR, "agenda.json")
+LEGACY_DATA_FILE = os.path.join(INTERNAL_DATA_DIR, "agenda.json")
 AGENDA_CACHE_DIR = os.path.join(CACHE_DIR, "agenda")
 BACKGROUND_PREFIX = "bg_crop_"
 THUMB_W, THUMB_H = 500, 100

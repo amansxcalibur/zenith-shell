@@ -42,7 +42,7 @@ from .tabs import (
     LauncherTab,
     PillDockTab,
     ShapesTab,
-    I3Tab,
+    WMTab,
     AppearanceTab,
     SystemTab,
     AboutTab,
@@ -132,10 +132,10 @@ class SettingsWindow(Window):
                     "Appearance",
                 ),
                 TabConfig(
-                    "i3wm",
+                    "wm",
                     get_wm().label,
                     icons.material.bento.symbol(),
-                    lambda: I3Tab().get_widget(),
+                    lambda: WMTab().get_widget(),
                     "Appearance",
                 ),
                 TabConfig(
@@ -571,7 +571,7 @@ class SettingsWindow(Window):
             state.print_all()
             state.save_to_disk()
             state.reset()
-            get_wm().write_keybinds()
+            get_wm().write_keybinds(reload=True)
             if self.key_bindings_tab.check_wm_conflicts():
                 self._show_first_conflict()
                 exec_shell_command_async(

@@ -3,7 +3,12 @@
 set -euo pipefail
 
 REPO_URL="${ZENITH_REPO:-https://github.com/amansxcalibur/zenith-shell.git}"
-INSTALL_DIR="${ZENITH_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/zenith-shell}"
+INSTALL_DIR="${ZENITH_DIR:-$HOME/.local/src/zenith-shell}"
+LEGACY_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/zenith-shell"
+# a pre-v0.6 clone: update it where it is, the installer then moves it
+if [[ -z "${ZENITH_DIR:-}" && ! -e "$INSTALL_DIR" && -d "$LEGACY_DIR/.git" ]]; then
+    INSTALL_DIR="$LEGACY_DIR"
+fi
 export ZENITH_DIR="$INSTALL_DIR"
 export ZENITH_PROG="install.sh"
 
@@ -34,7 +39,7 @@ Commands:
   logs       Show the end of the installer log
 
 Options:
-  --wm {auto,i3,sway,hyprland,all}
+  --wm {auto,i3,sway,hyprland,niri,all}
                              Window manager(s) to set up (default: auto)
   --dry-run                  Run pre-flight checks and show the plan; change nothing
   --purge                    uninstall: also remove tools that were built from source

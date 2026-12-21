@@ -1,0 +1,199 @@
+{
+    "wm": {
+        "gaps": {
+            "enabled": true,
+            "props": {
+                "outer": 3,
+                "inner": 0
+            }
+        },
+        "borders": {
+            "enabled": true,
+            "props": {
+                "border_width": 2,
+                "corner_radius": 16,
+                "smart_borders": true
+            },
+            "theme_colors": true
+        }
+    },
+    "system": {
+        "SILENT": false,
+        "NOTIFICATION_SECONDS": 5,
+        "UPDATE_CHECK": true,
+        "VERTICAL": false,
+        "LOCKSCREEN": "zenith",
+        "BRIGHTNESS_DEV": "auto",
+        "IGNORED_PLAYERS": [
+            "playerctld",
+            "kdeconnect",
+            "plasma-browser-integration"
+        ]
+    },
+    "theme": {
+        "mode": "dark",
+        "scheme": "fidelity",
+        "glass": false,
+        "source": "matugen",
+        "flavor": "mocha",
+        "accent": "mauve",
+        "custom_theme": ""
+    },
+    "paths": {
+        "WALLPAPERS_DIR": "~/Pictures/Wallpapers/"
+    },
+    "screen_corners": {
+        "enabled": false,
+        "props": {
+            "radius": 20
+        }
+    },
+    "bar": {
+        "POSITION": "bottom",
+        "PADDING": 2,
+        "BORDER": false,
+        "workspace_icons": false,
+        "ACTION": "restart",
+        "modules": {
+            "left": [
+                "actions",
+                "workspaces",
+                "vol_brightness_box",
+                "weather_mini"
+            ],
+            "right": [
+                "date_time",
+                "battery",
+                "systray",
+                "power_profiles",
+                "metrics"
+            ]
+        }
+    },
+    "pill": {
+        "POSITION": {
+            "x": "center",
+            "y": "bottom"
+        },
+        "TRANSITION_MS": 150
+    },
+    "dashboard": {
+        "tiles": [
+            {
+                "id": "silent",
+                "view": "maxi"
+            },
+            {
+                "id": "dark_theme",
+                "view": "maxi"
+            },
+            {
+                "id": "airplane",
+                "view": "mini"
+            },
+            {
+                "id": "caffeine",
+                "view": "mini"
+            },
+            {
+                "id": "game_mode",
+                "view": "mini"
+            }
+        ]
+    },
+    "network": {
+        "wifi": {
+            "enabled": true
+        }
+    },
+    "bluetooth": {
+        "enabled": false
+    },
+    "weather": {
+        "location": {
+            "name": "",
+            "latitude": 0.0,
+            "longitude": 0.0
+        },
+        "unit": "celsius"
+    },
+    "battery": {
+        "warning": true,
+        "low": {
+            "percent": 15,
+            "message": "Low Battery fam"
+        },
+        "critical": {
+            "percent": 5,
+            "message": "Battery critical fam, plug in now"
+        }
+    },
+    "clipboard": {
+        "save_history": true,
+        "auto_clear": false,
+        "clear_after_minutes": 60
+    },
+    "ui": {
+        "scale": 1.0,
+        "font_scale": 1.0
+    },
+    "top_pill": {
+        "POSITION": {
+            "x": "center",
+            "y": "top"
+        }
+    },
+    "bindings": {
+        "mod": "Super",
+        "wm": {
+            "pill.open": "Mod+d",
+            "pill.toggle_power_menu": "Mod+p",
+            "pill.cycle_modes": "Mod+Shift+m",
+            "notifications.toggle": "Mod+n",
+            "top_bar.toggle_detach": "Mod+Shift+n",
+            "dock.toggle": "Mod+Escape",
+            "pill.toggle_player": "Mod+u"
+        },
+        "modules": {
+            "player": {
+                "player.play_pause": "p",
+                "player.prev": "j",
+                "player.skip_backward": "k",
+                "player.skip_forward": "l",
+                "player.next": "semicolon",
+                "player.switch_next": "Tab",
+                "player.switch_prev": "<Shift>ISO_Left_Tab"
+            },
+            "wifi": {
+                "wifi.rescan": "r"
+            },
+            "wallpaper": {
+                "wallpaper.scheme_prev": "<Shift>Up",
+                "wallpaper.scheme_next": "<Shift>Down",
+                "wallpaper.scheme_open": "<Shift>Right",
+                "wallpaper.move_up": "Up",
+                "wallpaper.move_down": "Down",
+                "wallpaper.move_left": "Left",
+                "wallpaper.move_right": "Right",
+                "wallpaper.activate": "Return"
+            },
+            "launcher": {
+                "launcher.mode_prev": "<Shift>Left",
+                "launcher.mode_next": "<Shift>Right",
+                "launcher.move_up": "Up",
+                "launcher.move_down": "Down",
+                "launcher.activate": "Return"
+            },
+            "clipboard": {
+                "clipboard.move_up": "Up",
+                "clipboard.move_down": "Down",
+                "clipboard.activate": "Return",
+                "clipboard.expand": "<Shift>Return",
+                "clipboard.delete": "<Shift>Delete"
+            },
+            "notifications": {
+                "notifications.clear_all": "<Shift>d"
+            }
+        }
+    }
+}

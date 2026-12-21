@@ -16,6 +16,7 @@ class Workspaces(Box):
         self,
         workspaces_class: type[FabricWorkspaces],
         vertical: bool = False,
+        count: int = 10,
         **kwargs,
     ):
         super().__init__(
@@ -34,10 +35,10 @@ class Workspaces(Box):
                 WorkspaceButton(
                     id=ws_id,
                 )
-                for ws_id in range(1, 11)
+                for ws_id in range(1, count + 1)
             ],
-            # for special workspaces (multi monitor, etc)
-            buttons_factory=lambda ws_id: WorkspaceButton(id=ws_id),
+            # named workspaces are -1 on i3, no button for now
+            buttons_factory=lambda ws_id: WorkspaceButton(id=ws_id) if ws_id > 0 else None,
         )
         self.backdrop = OccupiedBackdrop(self.workspaces, self.get_buttons, vertical)
         self.children = (self.backdrop,)

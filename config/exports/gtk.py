@@ -1,7 +1,7 @@
 from pathlib import Path
 
+from config.info import EXPORTS_DIR
 from config.exports.palette import (
-    DATA_DIR,
     TEMPLATE_DIR,
     VAR_REFERENCE,
     get_rgba,
@@ -10,7 +10,7 @@ from config.exports.palette import (
     write_if_changed,
 )
 
-GTK_DIR = DATA_DIR / "gtk"
+GTK_DIR = EXPORTS_DIR / "gtk"
 
 # same as the shell's --glass-window
 GLASS_ALPHA = 0.8

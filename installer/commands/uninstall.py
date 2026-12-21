@@ -6,15 +6,17 @@ from installer.paths import (
     BIN_DIR,
     COMPLETIONS,
     CONFIG_DIR,
+    DATA_DIR,
     FONT_DIR,
     HOME,
     INSTALL_DIR,
+    LEGACY_INSTALL_DIR,
     LOG_FILE,
     SHELL_NAME,
     STATE_FILE,
 )
 from installer.state import load_state
-from installer.system import InstallError, ensure_sudo, git_out, have, run, stop_shell
+from installer.system import InstallError, capture, ensure_sudo, have, run, stop_shell
 from installer.ui import (
     BLUE,
     DIM,
@@ -29,8 +31,11 @@ from installer.ui import (
     panel,
     set_total,
     step,
+    warn,
 )
-from wm.detect import CONFIG_FILES
+from installer.commands.steps import has_old_clone
+from wm.detect import has_autostart, remove_autostart
+from wm.user_config import CONFIG_FILES, get_config_path
 
 
 def scan_wm_configs() -> list[Path]:
@@ -38,8 +43,8 @@ def scan_wm_configs() -> list[Path]:
     These belong to the user: we list them for manual cleanup and never delete them."""
     found: list[Path] = []
     install = Path(os.path.realpath(INSTALL_DIR))
-    for config_file in CONFIG_FILES.values():
-        config_dir = (HOME / ".config" / config_file).parent
+    for wm in CONFIG_FILES:
+        config_dir = get_config_path(wm).parent
         for dirpath, dirnames, filenames in os.walk(config_dir):
             for name in [*dirnames, *filenames]:
                 path = Path(dirpath) / name
@@ -60,13 +65,19 @@ def scan_wm_configs() -> list[Path]:
     return found
 
 
-def has_local_work() -> bool:
-    """Would deleting the install dir lose commits or edits that exist nowhere else?"""
-    if INSTALL_DIR.is_symlink() or not (INSTALL_DIR / ".git").is_dir():
+def has_local_work(clone: Path) -> bool:
+    if clone.is_symlink() or not (clone / ".git").is_dir():
         return False
-    edited = git_out("status", "--porcelain", "--untracked-files=no")
-    unpushed = git_out("rev-list", "--count", "@{u}..HEAD")
-    return bool(edited) or unpushed not in ("", "0")
+    generated = [".venv", "exports", *(f"wm/{wm}" for wm in CONFIG_FILES)]
+    checks = (
+        ["status", "--porcelain", "--", ".", *(f":!{path}" for path in generated)],
+        ["stash", "list"],
+        # branches without an upstream too
+        ["rev-list", "-n1", "HEAD", "--branches", "--not", "--remotes"],
+    )
+    results = [capture(["git", "-C", clone, *check]) for check in checks]
+    # when git can't tell, there may be
+    return any(rc != 0 or out.strip() for rc, out in results)
 
 
 def remove_tree(path: Path) -> None:
@@ -99,6 +110,9 @@ def remove_tree(path: Path) -> None:
 
 def cmd_uninstall(args, backend) -> int:
     state = load_state()
+    clones = [INSTALL_DIR] if INSTALL_DIR.exists() else []
+    if has_old_clone():
+        clones.append(LEGACY_INSTALL_DIR)
     config = CONFIG_DIR / "config.json"
     launchers = [
         p
@@ -106,16 +120,16 @@ def cmd_uninstall(args, backend) -> int:
         if p.exists() or p.is_symlink()
     ]
     completions = [target for _, target in COMPLETIONS.values() if target.exists()]
-    if not (INSTALL_DIR.exists() or launchers or FONT_DIR.exists() or state):
+    if not (clones or launchers or FONT_DIR.exists() or state):
         info("Nothing to uninstall.")
         return 0
 
     built = list(state.get("tools", []))
-    mentions = scan_wm_configs()
-    local_work = has_local_work()
-    if local_work and OPTS.yes:
+    hooked_wms = [wm for wm in CONFIG_FILES if has_autostart(wm)]
+    unsaved_clones = [clone for clone in clones if has_local_work(clone)]
+    if unsaved_clones and OPTS.yes:
         raise InstallError(
-            f"{INSTALL_DIR} has local edits or unpushed commits. "
+            f"There may be local files, edits or unpushed commits in {' and '.join(map(str, unsaved_clones))}. "
             "Re-run without --yes to confirm deleting them."
         )
     dot = SYM["dot"]
@@ -131,14 +145,19 @@ def cmd_uninstall(args, backend) -> int:
         )
 
     lines = [f"{dot} stop running Zenith Shell processes"]
-    if INSTALL_DIR.is_symlink():
-        lines.append(f"{dot} delete the {INSTALL_DIR} symlink (its target is kept)")
-    else:
-        lines.append(
-            f"{dot} delete {INSTALL_DIR} (code, virtualenv, vendored sources)"
-        )
-    if local_work:
-        lines.append(f"{RED}{SYM['warn']} it has local edits or unpushed commits!{NC}")
+    for clone in clones:
+        if clone.is_symlink():
+            lines.append(f"{dot} delete the {clone} symlink (its target is kept)")
+        else:
+            lines.append(f"{dot} delete {clone} (code, virtualenv, vendored sources)")
+        if clone in unsaved_clones:
+            lines.append(
+                f"{RED}{SYM['warn']} it may have local files, edits or unpushed commits!{NC}"
+            )
+    if DATA_DIR.exists() and DATA_DIR not in clones:
+        lines.append(f"{dot} delete generated files in {DATA_DIR}")
+    for wm in hooked_wms:
+        lines.append(f"{dot} take the Zenith include out of your {wm} config")
     if launchers:
         lines.append(f"{dot} delete launchers: {', '.join(p.name for p in launchers)}")
     if completions:
@@ -182,12 +201,26 @@ def cmd_uninstall(args, backend) -> int:
             path.unlink(missing_ok=True)
         ok("Removed launchers and tab completion")
 
+    def remove_wm_includes() -> None:
+        for wm in hooked_wms:
+            try:
+                if remove_autostart(wm):
+                    ok(f"Took the Zenith include out of your {wm} config")
+            except OSError as exc:
+                warn(
+                    f"Couldn't edit your {wm} config, remove the Zenith include yourself "
+                    f"before you log in again: {exc}"
+                )
+
     def remove_fonts() -> None:
         remove_tree(FONT_DIR)
         if have("fc-cache"):
             run(["fc-cache", "-f"], check=False, label="Updating font cache")
 
     steps = [("Stopping Zenith Shell", stop_processes)]
+    # before the files it loads go, or their config breaks
+    if hooked_wms:
+        steps.append(("Updating your window manager config", remove_wm_includes))
     # needs vendors/, so before the install dir goes
     if purge and built:
         steps.append(("Removing source-built tools", remove_built_tools))
@@ -195,6 +228,7 @@ def cmd_uninstall(args, backend) -> int:
         ("Removing launchers", remove_launchers),
         ("Removing fonts", remove_fonts),
         ("Removing Zenith Shell", lambda: remove_tree(INSTALL_DIR)),
+        ("Removing generated files", lambda: remove_tree(DATA_DIR)),
     ]
     if not keep_config:
         steps.append(
@@ -216,6 +250,8 @@ def cmd_uninstall(args, backend) -> int:
     ok("Zenith Shell has been removed.")
     if keep_config and config.exists():
         info(f"Your settings and agenda are kept in {config}.")
+    # whatever mentions us now is theirs
+    mentions = scan_wm_configs()
     if mentions:
         panel(
             "Leftover references: edit these by hand",

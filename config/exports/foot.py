@@ -1,7 +1,7 @@
 from pathlib import Path
 
+from config.info import EXPORTS_DIR
 from config.exports.palette import (
-    DATA_DIR,
     TEMPLATE_DIR,
     VAR_REFERENCE,
     get_rgba,
@@ -9,7 +9,7 @@ from config.exports.palette import (
     write_if_changed,
 )
 
-FOOT_DIR = DATA_DIR / "foot"
+FOOT_DIR = EXPORTS_DIR / "foot"
 
 
 def get_export_path() -> Path:

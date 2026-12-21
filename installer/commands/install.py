@@ -2,15 +2,33 @@ import os
 import time
 
 from installer.commands.steps import (
-    step_bootstrap,
-    step_completions,
     step_fonts,
+    step_bootstrap,
     step_launchers,
     step_python_env,
+    step_completions,
+    is_legacy_install,
+    move_legacy_install,
+    is_launcher_outdated,
 )
-from installer.paths import BIN_DIR, INSTALL_DIR, LOG_FILE, ORIGINAL_PATH, ZSH_COMPLETION_DIR
+from installer.paths import (
+    BIN_DIR,
+    LOG_FILE,
+    SHELL_NAME,
+    INSTALL_DIR,
+    ORIGINAL_PATH,
+    LEGACY_INSTALL_DIR,
+    ZSH_COMPLETION_DIR,
+)
 from installer.state import load_state, save_state, update_state
-from installer.system import InstallError, ensure_sudo, have, shell_running, venv_ok
+from installer.system import (
+    have,
+    venv_ok,
+    ensure_sudo,
+    InstallError,
+    restart_shell,
+    shell_running,
+)
 from installer.ui import (
     BLUE,
     BOLD,
@@ -90,7 +108,7 @@ def preflight_stage(backend, plan, command):
     return plan
 
 
-def show_plan(plan, backend, configure: list[str]) -> None:
+def show_plan(plan, backend, configure: list[str], is_moving: bool) -> None:
     present = len(plan.pkgs) - len(plan.missing_pkgs)
     lines = [
         f"Distro     : {backend.pretty}",
@@ -106,6 +124,8 @@ def show_plan(plan, backend, configure: list[str]) -> None:
         lines.append(f"Build      : {', '.join(t.name for t in plan.tools)}")
     if configure:
         lines.append(f"Configure  : {', '.join(configure)}")
+    if is_moving:
+        lines.append(f"Move       : {LEGACY_INSTALL_DIR} -> {INSTALL_DIR}")
     lines += backend.plan_notes(plan)
     panel("Plan", lines)
 
@@ -113,7 +133,8 @@ def show_plan(plan, backend, configure: list[str]) -> None:
 def notices(plan) -> None:
     if "x11" in plan.features:
         lines = [
-            f"Config shipped in: {INSTALL_DIR}/config/picom",
+            # copy it, the checkout can move
+            f"Example config to copy: {INSTALL_DIR}/config/picom",
             (
                 "Needs upstream picom v12+; older or distro-patched builds using legacy syntax "
                 "may warn or lose effects: https://github.com/yshui/picom"
@@ -157,7 +178,8 @@ def notices(plan) -> None:
 def cmd_install_or_sync(args, backend, command: str) -> int:
     """install, sync and the second half of update share one flow: plan -> pre-flight -> steps."""
     started = time.time()
-    if command in ("sync", "update") and not INSTALL_DIR.exists():
+    is_moving = is_legacy_install()
+    if not is_moving and command in ("sync", "update") and not INSTALL_DIR.exists():
         raise InstallError(
             "Zenith Shell is not installed yet. Run `install.sh` first."
         )
@@ -165,8 +187,8 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
     wms = resolve_wms(args.wm)
     if not wms:
         raise InstallError(
-            "Could not detect i3, sway or Hyprland. "
-            "Re-run with --wm i3|sway|hyprland|all."
+            "Could not detect i3, sway, Hyprland or niri. "
+            "Re-run with --wm i3|sway|hyprland|niri|all."
         )
 
     if command == "install":
@@ -208,8 +230,11 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
             ("Launcher", lambda _: step_launchers()),
             ("Tab completion", lambda _: step_completions()),
         ]
-    elif configure and not venv_ok():  # bootstrap runs inside the virtualenv
-        steps.append(("Python environment", lambda _: step_python_env(backend)))
+    else:
+        if configure and not venv_ok():  # bootstrap runs inside the virtualenv
+            steps.append(("Python environment", lambda _: step_python_env(backend)))
+        if is_launcher_outdated():
+            steps.append(("Launcher", lambda _: step_launchers()))
     editable = get_editable_wms(command, configure)
     if configure:
         steps.append(
@@ -221,7 +246,7 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
 
     set_total(len(steps) + 1)
     plan = preflight_stage(backend, plan, command)
-    show_plan(plan, backend, configure)
+    show_plan(plan, backend, configure, is_moving)
     for wm in not_installed:
         warn(
             f"{wm} is not installed, so its config was skipped. Install it, then run: zenith-shell setup sync --wm {wm}"
@@ -232,7 +257,7 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
                 f"Your {wm} config doesn't load Zenith's config. To fix it, run: zenith-shell setup sync --wm {wm}"
             )
 
-    if command == "sync" and not plan.needs_work and not configure:
+    if command == "sync" and not (plan.needs_work or configure or is_moving):
         save_state(wms, backend.name)
         ok(f"Everything for {'+'.join(wms)} is already installed.")
         return report_keybinding_conflicts(wms)
@@ -248,6 +273,9 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
     if command != "update" and not confirm("Continue?"):
         info("Aborted.")
         return 1
+    if is_moving:
+        # re-runs from the new place, they already said yes
+        move_legacy_install("--after-pull" if command == "update" else "--yes")
 
     for title, fn in steps:
         step(title)
@@ -263,11 +291,22 @@ def cmd_install_or_sync(args, backend, command: str) -> int:
     ok(f"Done in {fmt_time(time.time() - started)}")
     if command == "update":
         state = load_state()
-        ok(f"Updated {state.get('update_from', '?')} -> {state.get('update_to', '?')}")
+        if state.get("pending_update"):
+            ok(f"Updated {state.get('update_from', '?')} -> {state.get('update_to', '?')}")
         update_state(pending_update=None)
     if command == "install":
         print(f"To start, run: {BOLD}zenith-shell{NC}, or restart your session.")
-    if shell_running():
+    if load_state().get("moved"):
+        # the running shell lost its files, can't even lock the screen
+        if shell_running() and restart_shell(BIN_DIR / SHELL_NAME):
+            ok("Restarted Zenith Shell from its new place.")
+        elif shell_running():
+            warn(
+                "The running Zenith Shell lost its files, locking the screen may not work "
+                f"until you restart it: {BOLD}zenith-shell restart{NC}"
+            )
+        update_state(moved=None)
+    elif shell_running():
         info(
             f"Zenith Shell is still running the old components. Apply the changes with: {BOLD}zenith-shell restart{NC}"
         )

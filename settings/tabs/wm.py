@@ -18,8 +18,15 @@ PREVIEW_SIZE = (scaled(432), scaled(270))  # 16:10, like a screen
 UNMANAGED_GAP = 4
 
 
-class I3Tab(BaseWidget):
+class WMTab(BaseWidget):
     def _build_ui(self):
+        if not get_wm().is_detected:
+            self.container = Box(
+                orientation="v",
+                children=LayoutBuilder.hint("No supported window manager detected"),
+            )
+            return
+
         # gaps and corners share a column, so their scales line up
         gap_labels = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
 
@@ -77,7 +84,7 @@ class I3Tab(BaseWidget):
         return event_box
 
     def _create_borders_group(self) -> EventBox:
-        width_path = ["i3", "borders", "props", "border_width"]
+        width_path = ["wm", "borders", "props", "border_width"]
         rows = [
             LayoutBuilder.row(
                 "Width",
@@ -94,33 +101,36 @@ class I3Tab(BaseWidget):
         if get_wm().can_round_corners:
             rows.append(
                 self._create_scale_row(
-                    "Radius", 0, 50, ["i3", "borders", "props", "corner_radius"]
+                    "Radius", 0, 50, ["wm", "borders", "props", "corner_radius"]
                 )
             )
-        rows += [
+        rows.append(
             self._create_switch_row(
                 "Theme colors",
-                ["i3", "borders", "theme_colors"],
+                ["wm", "borders", "theme_colors"],
                 "Focused border uses your theme",
-            ),
-            self._create_switch_row(
-                "Smart borders",
-                ["i3", "borders", "props", "smart_borders"],
-                "Hidden for a lone window",
-            ),
-        ]
-        return self._create_group("Borders", ["i3", "borders", "enabled"], rows)
+            )
+        )
+        if get_wm().can_use_smart_borders:
+            rows.append(
+                self._create_switch_row(
+                    "Smart borders",
+                    ["wm", "borders", "props", "smart_borders"],
+                    "Hidden for a lone window",
+                )
+            )
+        return self._create_group("Borders", ["wm", "borders", "enabled"], rows)
 
     def _create_gaps_group(self, labels: Gtk.SizeGroup) -> EventBox:
         rows = [
             self._create_scale_row(
-                "Inner", 0, 50, ["i3", "gaps", "props", "inner"], labels
+                "Inner", 0, 50, ["wm", "gaps", "props", "inner"], labels
             ),
             self._create_scale_row(
-                "Outer", 0, 50, ["i3", "gaps", "props", "outer"], labels
+                "Outer", 0, 50, ["wm", "gaps", "props", "outer"], labels
             ),
         ]
-        return self._create_group("Gaps", ["i3", "gaps", "enabled"], rows)
+        return self._create_group("Gaps", ["wm", "gaps", "enabled"], rows)
 
     def _create_screen_corners_group(self, labels: Gtk.SizeGroup) -> EventBox:
         rows = [
@@ -196,9 +206,9 @@ class I3Tab(BaseWidget):
         self._style_preview_window(window)
 
     def _refresh_preview(self):
-        if state.get(["i3", "gaps", "enabled"]):
-            inner = state.get(["i3", "gaps", "props", "inner"])
-            outer = state.get(["i3", "gaps", "props", "outer"])
+        if state.get(["wm", "gaps", "enabled"]):
+            inner = state.get(["wm", "gaps", "props", "inner"])
+            outer = state.get(["wm", "gaps", "props", "outer"])
         else:
             inner = outer = UNMANAGED_GAP
         has_corners = bool(state.get(["screen_corners", "enabled"]))
@@ -216,19 +226,19 @@ class I3Tab(BaseWidget):
             self._style_preview_window(event_box.get_child())
 
     def _style_preview_window(self, window):
-        if not state.get(["i3", "borders", "enabled"]):
+        if not state.get(["wm", "borders", "enabled"]):
             # the user's own config decides, so draw a placeholder
             window.set_style("border: 1px dashed var(--outline); border-radius: 0;")
             return
 
-        width = state.get(["i3", "borders", "props", "border_width"])
-        radius = state.get(["i3", "borders", "props", "corner_radius"])
+        width = state.get(["wm", "borders", "props", "border_width"])
+        radius = state.get(["wm", "borders", "props", "corner_radius"])
         if not get_wm().can_round_corners:
             radius = 0
 
         if "active" not in window.get_style_context().list_classes():
             color = "var(--glass-edge)" if glass_mode() else "var(--surface-bright)"
-        elif state.get(["i3", "borders", "theme_colors"]):
+        elif state.get(["wm", "borders", "theme_colors"]):
             color = "var(--primary)"
         else:
             color = "var(--outline)"

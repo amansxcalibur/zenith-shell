@@ -20,7 +20,7 @@ from gi.repository import GLib  # type: ignore
 
 
 DEFAULTS = {
-    "i3": {
+    "wm": {
         "gaps": {"enabled": True, "props": {"outer": 3, "inner": 0}},
         "borders": {
             "enabled": True,
@@ -102,6 +102,7 @@ _DIRECTORY_PATH_KEYS = {}
 # Keys renamed in DEFAULTS; old values move to the new name on load.
 _RENAMED_KEYS = [
     (("i3", "borders", "matugen"), ("i3", "borders", "theme_colors")),
+    (("i3",), ("wm",)),  # after the i3 renames above
     (("system", "LOW_BATTERY_WARNING"), ("battery", "warning")),
     (("system", "LOW_BATTERY_PERCENT"), ("battery", "low", "percent")),
 ]
@@ -206,7 +207,7 @@ class ConfigNode:
                 logger.error(f"Error in config node listener for {self._key_path}: {e}")
 
     def _resolve_path(self, path) -> list[str]:
-        # supports "system.i3.gaps" and ["system", "i3", "gaps"].
+        # supports "system.wm.gaps" and ["system", "wm", "gaps"].
         if isinstance(path, str):
             return path.split(".")
         return list(path)
@@ -266,7 +267,7 @@ class ConfigManager(Service):
         self._ensure_directories()
 
     def _resolve_path(self, path: str | list[str]) -> list[str]:
-        # supports "system.i3.gaps" and ["system", "i3", "gaps"].
+        # supports "system.wm.gaps" and ["system", "wm", "gaps"].
         if isinstance(path, str):
             return path.split(".")
         return list(path)

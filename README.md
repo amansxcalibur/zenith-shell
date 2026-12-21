@@ -3,7 +3,7 @@
 </h3>
 
 <div align="center">
-  <p>A SOSS shell for <b>i3wm</b>, <b>sway</b> (including <b>swayFX</b>) and <b>Hyprland</b>, crafted using <a href="https://github.com/Fabric-Development/fabric">fabric</a>.</p>
+  <p>A SOSS shell for <b>i3wm</b>, <b>Sway</b> (including <b>SwayFX</b>), <b>Hyprland</b> and <b>niri</b>, crafted using <a href="https://github.com/Fabric-Development/fabric">fabric</a>.</p>
 </div>
 <div align="center">
      <a href="https://ko-fi.com/amansxcalibur">
@@ -40,7 +40,7 @@ I've had a **LOT** of fun working with fabric and building this. I hope you do t
 
 ### Requirements
 
-Zenith supports **Arch-based** and **Ubuntu/Debian-based** distributions with **i3wm**, **sway** or **Hyprland**. **Python 3.10+** is required.
+Zenith supports **Arch-based** and **Ubuntu/Debian-based** distributions with **i3wm**, **Sway**, **Hyprland** or **niri**. **Python 3.10+** is required.
 
 ### Install Zenith
 
@@ -48,60 +48,56 @@ Zenith supports **Arch-based** and **Ubuntu/Debian-based** distributions with **
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/amansxcalibur/zenith-shell/main/installer/install.sh)"
 ```
 
-<details>
-<summary>Want to inspect the installer before running it?</summary>
-
-Download the script and read it first:
+Or clone the repository to inspect it first, and run the installer from there:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/amansxcalibur/zenith-shell/main/installer/install.sh
-less install.sh
-bash install.sh
-```
-
-Or clone the repository and run the installer from there:
-
-```bash
-git clone https://github.com/amansxcalibur/zenith-shell ~/.local/share/zenith-shell
-~/.local/share/zenith-shell/installer/install.sh
+git clone https://github.com/amansxcalibur/zenith-shell ~/.local/src/zenith-shell
+~/.local/src/zenith-shell/installer/install.sh
 ```
 
 The installer takes these options. With the one-line command, add them after `--`, as in `bash -c "$(curl …)" -- --dry-run`:
 
 | Option | Meaning |
 | --- | --- |
-| `--wm i3\|sway\|hyprland\|all` | Set up a specific window manager. By default, the installer detects it. |
+| `--wm i3\|sway\|hyprland\|niri\|all` | Set up a specific window manager. By default, the installer detects it. |
 | `--dry-run` | Run the checks and show the plan without making changes. |
 | `-y`, `--yes` | Skip prompts and accept installing missing prerequisites, such as Rust or Go. |
 | `-v`, `--verbose` | Show command output as it runs. |
 
-</details>
+### Window manager setup
 
-> [!IMPORTANT]
-> **i3 users:** Rounded corners, true transparency, and other compositor effects require **picom v12 or newer**. Without it, curves are drawn without anti-aliasing.
+The installer adds the line below to your window manager config, or you can paste it yourself. To override Zenith's keybindings, gaps, borders or rules, put your changes after it. Don't edit the files it loads, they're rewritten on every start.
 
-> [!NOTE]
-> **Hyprland users:** Version 0.55 or newer with a `hyprland.lua` config is required. Zenith won't touch a `hyprland.conf`.
+#### i3 and Sway
 
-### What it adds to your window manager config
-
-i3 and sway:
+On i3, rounded corners, true transparency and other compositor effects require **picom v12 or newer**. Without it, curves are drawn without anti-aliasing. For the best visuals, start with the sample [`picom` configurations and GLSL shaders](config/picom).
 
 ```
 # Zenith Shell
-include zenith.d/*.conf
+include ~/.local/share/zenith-shell/wm/i3/entry.conf
 ```
 
-Hyprland (`hyprland.lua`):
+For Sway, use `sway` in the path instead of `i3`.
+
+#### Hyprland
+
+Requires **version 0.55 or newer** with a `hyprland.lua` config. Zenith won't touch a `hyprland.conf`.
 
 ```lua
 -- Zenith Shell
-pcall(require, "zenith")
+pcall(dofile, os.getenv("HOME") .. "/.local/share/zenith-shell/wm/hyprland/entry.lua")
 ```
 
-Autostart, keybindings, gaps, borders and window rules live in Zenith's own files, which these lines load. They're rewritten on every start, so don't edit them. Change things in Settings or override them in your config after that line.
+#### niri
 
-Only `zenith-shell setup install` and `zenith-shell setup sync` add the lines, and you can paste them yourself instead. If you have no config yet, `zenith-shell setup install` creates one from the system default first.
+Requires **version 25.11 or newer** for Zenith's keybindings and rules. Glass mode isn't available on niri.
+
+```kdl
+// Zenith Shell
+include optional=true "~/.local/share/zenith-shell/wm/niri/entry.kdl"
+```
+
+Before 26.04, leave out `optional=true` and write the full path instead of `~`.
 
 ### Launch Zenith
 
@@ -122,9 +118,6 @@ On fish:
 fish_add_path ~/.local/bin
 ```
 
-> [!TIP]
-> **For best visual results on i3wm**: Start with the sample [`picom` configurations and GLSL shaders](https://github.com/amansxcalibur/zenith-shell/tree/main/config/picom).
-
 ## Usage
 
 ### Commands
@@ -137,7 +130,7 @@ fish_add_path ~/.local/bin
 | `zenith-shell lock` | Lock the screen. Works with `xss-lock` and `swayidle -w`. |
 | `zenith-shell --version` | Show the installed version. |
 | `zenith-shell setup update` | Update Zenith and install any new dependencies. |
-| `zenith-shell setup sync` | Install missing dependencies and set up a window manager. To switch, add `--wm sway` (or `i3`, `hyprland`, `all`). |
+| `zenith-shell setup sync` | Install missing dependencies and set up a window manager. To switch, add `--wm sway` (or `i3`, `hyprland`, `niri`, `all`). |
 | `zenith-shell setup doctor` | Check that everything is installed and set up. |
 | `zenith-shell setup logs` | Show the end of the installer log. |
 | `zenith-shell setup uninstall [--purge]` | Remove Zenith. See [Uninstalling](#uninstalling). |
@@ -150,12 +143,16 @@ Run `zenith-shell setup` for the list of setup commands. On zsh, add `fpath=(~/.
 zenith-shell setup uninstall  # read about --purge below first
 ```
 
+It also takes the Zenith line back out of your window manager config.
+
 > [!IMPORTANT]
 > You're asked whether to also remove tools built from source, which other Fabric shells may use. With `--yes` there's no question and they're kept, so add `--purge` to remove them. **It can't be done after uninstalling.**
 
-### Configuration
+## Configuration
 
-Use `zenith-shell settings`, or edit `~/.config/zenith-shell/config.json` and restart the shell.
+- **Settings:** Run `zenith-shell settings`. This is the easiest way and covers most things.
+- **Config file:** Edit `~/.config/zenith-shell/config.json` and restart the shell. The defaults are in [`examples/config.json`](examples/config.json).
+- **Window manager:** Override Zenith's keybindings, gaps, borders and rules in your own config. See [Window manager setup](#window-manager-setup).
 
 ### Custom themes
 
@@ -172,19 +169,21 @@ Start from the [example theme](examples/theme). Once it's done, restart the shel
 
 ### Theming other apps
 
-Zenith writes its colors for other apps to `~/.local/share/zenith-shell/data/`, one folder per app. Pick the ones you want and import them yourself, replacing `<you>` with your username:
+Zenith writes its colors for other apps to `~/.local/share/zenith-shell/exports/`, one folder per app. Pick the ones you want and import them yourself, replacing `<you>` with your username:
 
 | File | Add to the top of | Line |
 | --- | --- | --- |
-| `gtk/gtk3.css` | `~/.config/gtk-3.0/gtk.css` | `@import url("file:///home/<you>/.local/share/zenith-shell/data/gtk/gtk3.css");` |
-| `gtk/gtk4.css` | `~/.config/gtk-4.0/gtk.css` | `@import url("file:///home/<you>/.local/share/zenith-shell/data/gtk/gtk4.css");` |
-| `foot/foot.ini` | `~/.config/foot/foot.ini` | `include=~/.local/share/zenith-shell/data/foot/foot.ini` |
+| `gtk/gtk3.css` | `~/.config/gtk-3.0/gtk.css` | `@import url("file:///home/<you>/.local/share/zenith-shell/exports/gtk/gtk3.css");` |
+| `gtk/gtk4.css` | `~/.config/gtk-4.0/gtk.css` | `@import url("file:///home/<you>/.local/share/zenith-shell/exports/gtk/gtk4.css");` |
+| `foot/foot.ini` | `~/.config/foot/foot.ini` | `include=~/.local/share/zenith-shell/exports/foot/foot.ini` |
+
+Imported these before v0.6? They used to be in `~/.local/share/zenith-shell/data/`, so change `data/` to `exports/` in your imports.
 
 ## Troubleshooting and help
 
 - **Missing dependencies:** Run `zenith-shell setup doctor` to see what's missing.
 - **Installer issues:** Check the full log at `~/.cache/zenith-shell/install.log`.
-- **Duplicate Zenith lines in your window manager config, or the shell starting twice:** Delete every Zenith line from your config (`$XDG_CONFIG_HOME/i3/config`, `sway/config` or `hypr/hyprland.lua`). These are the `Zenith Shell` / `zenith startup` comments, `include zenith.d/*.conf`, `pcall(require, "zenith")` and **ANY** `zenith-shell` startup line. Then run `zenith-shell setup sync --wm <your wm>` to add them back once.
+- **Duplicate Zenith lines in your window manager config, or the shell starting twice:** Delete every Zenith line from your config (`$XDG_CONFIG_HOME/i3/config`, `sway/config`, `hypr/hyprland.lua` or `niri/config.kdl`). These are the `Zenith Shell` / `zenith startup` comments, the line that loads `zenith-shell/wm/<your wm>/entry`, older ones like `include zenith.d/*.conf` and `pcall(require, "zenith")`, and **ANY** `zenith-shell` startup line. Then run `zenith-shell setup sync --wm <your wm>` to add them back once.
 - **Conflicting keybindings:** Zenith never edits your existing bindings. If one of its keys is taken, the installer and the Keybindings tab in settings point it out. Rebind it with `zenith-shell settings` or remove it from your config, then reload your window manager.
 
 Still stuck? Ask on [Discord](https://discord.gg/j6uwk2f2Zv) or [open an issue](https://github.com/amansxcalibur/zenith-shell/issues).
@@ -213,7 +212,7 @@ The installer handles all of this. It's listed here if you'd rather set things u
 - `feh` - wallpaper setter
 - `picom` - compositor (v12+)
 
-### sway, Hyprland / Wayland
+### Sway, Hyprland, niri / Wayland
 
 - `swaybg` - wallpaper setter
 - `wl-clipboard` - clipboard access
@@ -235,10 +234,10 @@ See `requirements.txt`.
 
 - **Arch Linux:** `base-devel`, `git`, `curl`, `python`, `python-gobject`, `python-cairo`, `gtk3`, `libdbusmenu-gtk3`, `gobject-introspection`, `gnome-bluetooth-3.0`, `brightnessctl`, `playerctl`, `libnotify`, `libnm`, `librsvg`, `libpulse`, `bash-completion`, `meson`, `ninja`, `vala`
   - i3: `feh`, `picom`
-  - sway, Hyprland: `swaybg`, `wl-clipboard`, `gtk-layer-shell`, `gtk-session-lock`
+  - Sway, Hyprland, niri: `swaybg`, `wl-clipboard`, `gtk-layer-shell`, `gtk-session-lock`
 - **Ubuntu / Debian:** `build-essential`, `pkg-config`, `git`, `curl`, `meson`, `ninja-build`, `valac`, `python3-dev`, `python3-venv`, `python3-pip`, `libcairo2-dev`, `libgirepository1.0-dev`, `libgtk-3-dev`, `libdbusmenu-gtk3-dev`, `gir1.2-playerctl-2.0`, `gir1.2-gnomebluetooth-3.0`, `gir1.2-nm-1.0`, `gir1.2-rsvg-2.0`, `pulseaudio-utils`, `bash-completion`, `brightnessctl`, `libnotify-bin`
   - i3: `feh`, `picom`
-  - sway, Hyprland: `swaybg`, `wl-clipboard`, `gir1.2-gtklayershell-0.1`, `libgtk-layer-shell0`, plus `libwayland-dev`, `gobject-introspection` and `gtk-doc-tools` to build `gtk-session-lock`
+  - Sway, Hyprland, niri: `swaybg`, `wl-clipboard`, `gir1.2-gtklayershell-0.1`, `libgtk-layer-shell0`, plus `libwayland-dev`, `gobject-introspection` and `gtk-doc-tools` to build `gtk-session-lock`
 
 How the remaining tools are obtained depends on the distribution:
 
@@ -247,7 +246,7 @@ How the remaining tools are obtained depends on the distribution:
   - `matugen` with `cargo` (requires Rust)
   - `fabric-cli` with `meson` (requires Go)
   - `gray` with `meson`
-  - `gtk-session-lock` with `meson` (sway and Hyprland only)
+  - `gtk-session-lock` with `meson` (Sway, Hyprland and niri only)
 
 </details>
 

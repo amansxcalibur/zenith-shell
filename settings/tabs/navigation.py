@@ -61,20 +61,9 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         self.container.add(
             LayoutBuilder.section(
                 f"{wm.label} Bindings",
-                [
-                    self.build_section(None, [None], self._create_mod_row),
-                    Label(
-                        markup=self._get_note_markup(),
-                        line_wrap="word",
-                        h_align="start",
-                        style=scale_css("margin-top: 6px;"),
-                    ),
-                    self.build_section(
-                        None,
-                        config.get_all_scoped_bindings("wm"),
-                        self._create_entry_binding_row,
-                    ),
-                ],
+                self._build_wm_rows()
+                if wm.is_detected
+                else [LayoutBuilder.hint("No supported window manager detected")],
             )
         )
 
@@ -117,6 +106,22 @@ class KeyBindingsTab(BaseWidget, SectionBuilderMixin):
         )
 
         self.check_wm_conflicts()
+
+    def _build_wm_rows(self) -> list:
+        return [
+            self.build_section(None, [None], self._create_mod_row),
+            Label(
+                markup=self._get_note_markup(),
+                line_wrap="word",
+                h_align="start",
+                style=scale_css("margin-top: 6px;"),
+            ),
+            self.build_section(
+                None,
+                config.get_all_scoped_bindings("wm"),
+                self._create_entry_binding_row,
+            ),
+        ]
 
     def _create_mod_row(self, _):
         current = get_mod_choice(state.get(["bindings", "mod"]))

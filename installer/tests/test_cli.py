@@ -9,15 +9,18 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from config.wm_conflicts import (
     find_wm_conflicts,
+    get_niri_binds,
     parse_hyprland_binds,
     parse_i3_output,
     parse_sway_output,
 )
+from installer.backends import base
 from installer.backends.base import Backend
 from installer.cli import build_parser, normalize_argv
 from installer.commands.steps import LAUNCHER
@@ -114,7 +117,7 @@ class ArgumentTests(unittest.TestCase):
         self.assertTrue(args.after_pull and args.yes)
 
     def test_wm_all_means_every_wm(self):
-        self.assertEqual(resolve_wms("all"), ["i3", "sway", "hyprland"])
+        self.assertEqual(resolve_wms("all"), ["i3", "sway", "hyprland", "niri"])
 
     def test_purge_only_applies_to_uninstall(self):
         with self.assertRaises(SystemExit):
@@ -292,6 +295,19 @@ class WmConflictTests(unittest.TestCase):
                 self.assertEqual(find_wm_conflicts(wm, main), [])
 
 
+    def test_niri_binds_survive_urls_and_braces_in_strings(self):
+        binds = get_niri_binds(
+            "binds {\n"
+            '    Mod+B { spawn "xdg-open" "https://example.com"; }\n'
+            '    Mod+C { spawn-sh "echo {"; } // { a comment\n'
+            '    // Mod+X { spawn "x"; }\n'
+            '    Mod+D { spawn "fuzzel"; }\n'
+            "}\n"
+            'spawn-at-startup "waybar"\n'
+        )
+        self.assertEqual([key for key, _ in binds.values()], ["Mod+B", "Mod+C", "Mod+D"])
+
+
 class FakeBackend(Backend):
     PACKAGES = {"core": ["git", "power-profiles-daemon"]}  # noqa: RUF012
 
@@ -314,6 +330,41 @@ class RivalTests(unittest.TestCase):
                 plan = FakeBackend({rival}).plan(["i3"])
                 self.assertNotIn("power-profiles-daemon", plan.pkgs)
                 self.assertEqual(plan.skipped, {"power-profiles-daemon": rival})
+
+
+class MesonBuildTests(unittest.TestCase):
+    def build_in(self, source: str) -> list[list]:
+        vendors = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, vendors)
+        info = vendors / "gray" / "build" / "meson-info"
+        info.mkdir(parents=True)
+        info.joinpath("meson-info.json").write_text(
+            json.dumps({"directories": {"source": source.format(vendors=vendors)}})
+        )
+        calls = []
+
+        def run(cmd, **_):
+            calls.append(cmd)
+            if cmd[0] == "rm":
+                shutil.rmtree(cmd[-1])
+
+        with (
+            mock.patch.object(base, "VENDOR_DIR", vendors),
+            mock.patch.object(base, "run", run),
+            mock.patch.object(Backend, "vendor", lambda _, name, url: vendors / name),
+        ):
+            FakeBackend(set()).build_meson("gray", "url")
+        return calls
+
+    def test_build_that_moved_with_the_clone_starts_over(self):
+        calls = self.build_in("/old/clone/vendors/gray")
+        self.assertEqual(calls[0][:2], ["rm", "-rf"])
+        self.assertNotIn("--reconfigure", calls[1])
+
+    def test_build_in_place_is_reconfigured(self):
+        calls = self.build_in("{vendors}/gray")
+        self.assertEqual(calls[0][:2], ["meson", "setup"])
+        self.assertIn("--reconfigure", calls[0])
 
 
 if __name__ == "__main__":

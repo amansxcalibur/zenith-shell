@@ -1,7 +1,14 @@
 import os
 
-from installer.commands.steps import FONTS
-from installer.paths import BIN_DIR, FONT_DIR, INSTALL_DIR, ORIGINAL_PATH, SHELL_NAME
+from installer.commands.steps import FONTS, is_legacy_install
+from installer.paths import (
+    BIN_DIR,
+    FONT_DIR,
+    SHELL_NAME,
+    INSTALL_DIR,
+    ORIGINAL_PATH,
+    LEGACY_INSTALL_DIR,
+)
 from installer.system import InstallError, have, venv_ok
 from installer.ui import DIM, GREEN, NC, YELLOW, info, mark, panel
 from installer.wm import (
@@ -16,11 +23,19 @@ from wm.detect import has_autostart
 
 
 def cmd_doctor(args, backend) -> int:
+    if is_legacy_install():
+        panel(
+            "Doctor",
+            [f"Zenith Shell still has to move from {LEGACY_INSTALL_DIR} to {INSTALL_DIR}."],
+            YELLOW,
+        )
+        info("Fix with:  zenith-shell setup update")
+        return 1
     wms = resolve_wms(args.wm)
     if not wms:
         raise InstallError(
-            "Could not detect i3, sway or Hyprland. "
-            "Re-run with --wm i3|sway|hyprland|all."
+            "Could not detect i3, sway, Hyprland or niri. "
+            "Re-run with --wm i3|sway|hyprland|niri|all."
         )
     plan = backend.plan(wms)
 

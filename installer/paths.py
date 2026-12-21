@@ -6,20 +6,30 @@ SHELL_NAME = "zenith-shell"
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 HOME = Path.home()
-DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local" / "share"))
-CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
-INSTALL_DIR = Path(os.environ.get("ZENITH_DIR", DATA_HOME / SHELL_NAME))
+DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local" / "share")
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+DATA_DIR = DATA_HOME / SHELL_NAME
+# the clone before v0.6
+LEGACY_INSTALL_DIR = DATA_DIR
+DEFAULT_INSTALL_DIR = HOME / ".local" / "src" / SHELL_NAME
+# older launchers export the old default, that one means "the default" too
+_zenith_dir = os.environ.get("ZENITH_DIR")
+INSTALL_DIR = (
+    Path(_zenith_dir)
+    if _zenith_dir and Path(_zenith_dir) != LEGACY_INSTALL_DIR
+    else DEFAULT_INSTALL_DIR
+)
 VENV_DIR = INSTALL_DIR / ".venv"
 VENDOR_DIR = INSTALL_DIR / "vendors"
 BIN_DIR = HOME / ".local" / "bin"
 CARGO_BIN = HOME / ".cargo" / "bin"
 STATE_FILE = (
-    Path(os.environ.get("XDG_STATE_HOME", HOME / ".local" / "state"))
+    Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local" / "state")
     / SHELL_NAME
     / "install.json"
 )
 LOG_FILE = (
-    Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / SHELL_NAME / "install.log"
+    Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / SHELL_NAME / "install.log"
 )
 CONFIG_DIR = CONFIG_HOME / SHELL_NAME
 FONT_DIR = HOME / ".local" / "share" / "fonts" / SHELL_NAME

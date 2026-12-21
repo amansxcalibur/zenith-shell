@@ -15,9 +15,9 @@ if "config.config" not in sys.modules:
     os.environ.pop("XDG_CONFIG_HOME", None)
     atexit.register(shutil.rmtree, os.environ["HOME"], True)
 
-from wm.i3 import I3WM, _adapt_system_config
+from wm.i3 import I3WM
 from wm.keys import Chord, ChordError, get_mod_choice, parse_chord
-from wm.hyprland import HyprlandWM, adapt_system_config
+from wm.hyprland import HyprlandWM
 from config.bindings import find_keybinding_conflicts, hydrate_binding_config
 
 
@@ -108,23 +108,6 @@ class TranslateKeysTest(unittest.TestCase):
     def test_unusable_keys_raise(self):
         with self.assertRaises(ChordError):
             I3WM().translate_keys("--release $mod+x", "Alt")
-
-
-class SystemConfigTest(unittest.TestCase):
-    def test_i3_resolves_both_sides(self):
-        text = "set $mod Mod4\nbindsym $mod+d exec dmenu\nbindsym Mod1+d exec other\n"
-        lines = _adapt_system_config(text, ["Mod4+d"]).splitlines()
-        self.assertTrue(lines[1].startswith("# replaced"))
-        self.assertFalse(lines[2].startswith("# replaced"))
-
-    def test_hyprland_compares_against_main_mod(self):
-        text = 'hl.bind(mainMod .. " + D", x)\n'
-        self.assertTrue(
-            adapt_system_config(text, ["SUPER + d"]).startswith("-- replaced")
-        )
-        self.assertFalse(
-            adapt_system_config(text, ["ALT + d"]).startswith("-- replaced")
-        )
 
 
 class BindingConfigTest(unittest.TestCase):

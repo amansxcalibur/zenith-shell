@@ -2,20 +2,20 @@ import functools
 import importlib
 from typing import TYPE_CHECKING
 
-from wm.detect import BACKENDS, bootstrap_wm, detect_session
+from .detect import BACKENDS, bootstrap_wm, detect_session
 
 # the installer imports this before the venv exists, stdlib only
 if TYPE_CHECKING:
-    from wm.base import WindowManager
+    from .base import WindowManager
 
 
 @functools.cache
 def get_wm() -> "WindowManager":
-    from config.info import IS_WAYLAND
-
     name = bootstrap_wm() or detect_session()
     if name not in BACKENDS:
-        name = "sway" if IS_WAYLAND else "i3"
+        from .unknown import UnknownWM
+
+        return UnknownWM()
     module, cls = BACKENDS[name][1].split(":")
     return getattr(importlib.import_module(module), cls)()
 

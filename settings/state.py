@@ -23,7 +23,7 @@ class SettingsState:
 
     def update(self, path: list, value: any):
         """
-        path: ["i3", "gaps", "inner", "props"]
+        path: ["wm", "gaps", "inner", "props"]
         """
         cursor = self.staged_data
         for key in path[:-1]:
