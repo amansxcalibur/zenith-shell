@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "name": "endorsi",
-  "notes": "Make the shell your size with UI and font scaling. Also new: a dashboard tile editor, redesigned sliders, game mode and app icons on workspaces."
+  "notes": "niri joins i3, Sway and Hyprland, and your WM config now gets a single Zenith line. Theming other apps? Change data/ to exports/ in your imports."
 }
