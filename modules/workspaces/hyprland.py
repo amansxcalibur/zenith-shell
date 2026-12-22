@@ -6,10 +6,9 @@ from fabric.core.widgets import (
     Workspaces as FabricWorkspaces,
     WorkspaceButton as FabricWorkspaceButton,
 )
-from fabric.hyprland.widgets import (
-    HyprlandActiveWindow as FabricActiveWindow,
-    get_hyprland_connection,
-)
+from fabric.hyprland.widgets import HyprlandActiveWindow as FabricActiveWindow
+
+from services.hyprland import get_hyprland_connection
 
 from .window_events import WindowEventsMixin
 
@@ -36,13 +35,21 @@ class HyprlandWorkspaces(WindowEventsMixin, FabricWorkspaces):
                 "event::closewindow": self.notify_windows_changed,
                 "event::movewindowv2": self.notify_windows_changed,
                 "event::activewindowv2": self.notify_windows_changed,
+                "reconnected": self.sync,
             },
         )
         self.connect("scroll-event", self.do_handle_scroll)
 
-        for workspace in query("workspaces"):
-            self.emit_numbered(self.workspace_created, workspace.get("id"))
+        self.sync()
+
+    def sync(self, *_):
+        open_ids = {workspace.get("id") for workspace in query("workspaces")}
+        for ws_id in set(self._buttons) - open_ids:
+            self.workspace_destroyed(ws_id)
+        for ws_id in open_ids:
+            self.emit_numbered(self.workspace_created, ws_id)
         self.emit_numbered(self.workspace_activated, query("activeworkspace").get("id"))
+        self.notify_windows_changed()
 
     @staticmethod
     def emit_numbered(signal, ws_id: int | str | None):
@@ -93,6 +100,10 @@ class HyprlandWorkspaces(WindowEventsMixin, FabricWorkspaces):
 
 
 class HyprlandActiveWindow(FabricActiveWindow):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.connection.connect("reconnected", lambda *_: self.do_initialize())
+
     def do_initialize(self):
         window = query("activewindow")
         self.window_activated(window.get("class", ""), window.get("title", ""))

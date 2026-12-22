@@ -18,10 +18,6 @@ RECONNECT_TIMEOUT_S = 300
 
 
 class I3(FabricI3):
-    """Fabric's I3 service, plus reconnection when i3/sway restarts or reloads.
-    Upstream: https://github.com/Fabric-Development/fabric/pull/164
-    """
-
     def __init__(self, **kwargs):
         super(FabricI3, self).__init__(**kwargs)
         self._ready = False
