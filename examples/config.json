@@ -52,6 +52,7 @@
         "POSITION": "bottom",
         "PADDING": 2,
         "BORDER": false,
+        "AUTO_HIDE": false,
         "workspace_icons": false,
         "ACTION": "restart",
         "modules": {

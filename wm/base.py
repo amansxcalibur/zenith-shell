@@ -221,6 +221,9 @@ class WindowManager:
     def unfocus_shell_window(self):
         pass
 
+    def connect_windows_restacked(self, callback):
+        pass
+
     def get_screen_size(self) -> tuple[int, int]:
         from utils.helpers import get_screen_resolution_gdk
 

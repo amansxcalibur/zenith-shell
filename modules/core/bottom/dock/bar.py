@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import cairo
 from loguru import logger
 from typing import TYPE_CHECKING
 
@@ -20,17 +21,21 @@ from modules.calendar_popup import CalendarPopup
 from modules.power_profiles import PowerProfilesSelector
 from modules.metrics.metrics import MetricsSmall, Battery
 
+from services.animator import Animator
+
 from utils.helpers import keep_window
 from utils.cursor import add_hover_cursor
 from utils.colors import bind_glass, bind_theme
 
+from widgets.window_shape import shape_window
 from widgets.edge_clip_viewport import EdgeClipViewport
 from widgets.popup_window.shared_popup_window import SharedPopupWindow
 
 from wm import get_wm
 
+from .auto_hide import AutoHide
 from .hole_controller import HoleController
-from .surface import EDGE, HOLE_FLARE, DockSurface
+from .surface import EDGE, HOLE_CURVE, HOLE_DURATION, HOLE_FLARE, DockSurface
 from .placement import (
     DOCK_PADDING,
     PILL_HOLE_EXTRA,
@@ -48,6 +53,7 @@ from gi.repository import Gdk, GLib, Gtk  # type: ignore
 if IS_WAYLAND:
     from fabric.widgets.wayland import WaylandWindow as Window
 else:
+    from utils.x11_stacking import stack_below
     from widgets.overrides import PatchedX11Window as Window
 
 if TYPE_CHECKING:
@@ -69,6 +75,8 @@ class DockBar(Window):
 
     def __init__(self, pill: Pill, **kwargs):
         self.placement = current_placement()
+        is_auto_hiding = config.get("bar.AUTO_HIDE")
+        self._is_room_reserved = not is_auto_hiding
 
         if IS_WAYLAND:
             super().__init__(
@@ -76,7 +84,7 @@ class DockBar(Window):
                 layer="top",
                 title=self.WIN_ROLE,
                 anchor=self.placement.layer_anchor,
-                exclusivity="auto",
+                exclusivity="none" if is_auto_hiding else "auto",
                 pass_through=False,
                 visible=True,
                 all_visible=True,
@@ -89,6 +97,8 @@ class DockBar(Window):
                 title=self.WIN_ROLE,
                 geometry=self.placement.edge.value,
                 type_hint="notification" if self.placement.vertical else "dock",
+                # i3 always reserves room for a dock, and focuses a floating one on hover
+                type="popup" if is_auto_hiding else "top-level",
                 visible=True,
                 all_visible=True,
                 h_expand=True,
@@ -106,19 +116,35 @@ class DockBar(Window):
         self.is_open = False
         self.is_shown = True
         self._pill_is_docked = True
+        self._auto_hide: AutoHide | None = None
         self._last_insets: DockInsets | None = None
 
         self.init_modules()
         self.build_bar()
-        if not IS_WAYLAND and self.placement.vertical:
-            self._fill_screen_side()
-            self.connect("configure-event", self._on_side_dock_configured)
+        if not IS_WAYLAND and (self.placement.vertical or is_auto_hiding):
+            self._span_screen_edge()
+            if not is_auto_hiding:
+                self.connect("configure-event", self._on_side_dock_configured)
 
         self._last_insets = self.insets
         self.surface.connect("size-allocate", self._on_surface_allocated)
 
         self.add_keybinding("Escape", lambda *_: self.close())
         self.show_all()
+
+        if is_auto_hiding:
+            get_wm().connect_windows_restacked(self.stack_under_pill)
+            # in step with the pill's lift
+            self._slide_animator = Animator(
+                bezier_curve=HOLE_CURVE,
+                duration=HOLE_DURATION,
+                tick_widget=self,
+                notify_value=lambda p, *_: self._on_slide_tick(p.value),
+                on_finished=self._on_slide_finished,
+            )
+            # fabric resets the input region on every allocation
+            self.connect("size-allocate", self._sync_input_region)
+            self._auto_hide = AutoHide(self, pill)
 
     def init_modules(self):
         self.controls = ControlsManager()
@@ -262,10 +288,13 @@ class DockBar(Window):
         self.stack.set_homogeneous(False)
         return self.stack
 
-    def _fill_screen_side(self):
+    def _span_screen_edge(self):
         # a floating X11 window isn't stretched by the window manager
-        monitor = Gdk.Display.get_default().get_primary_monitor()
-        self.set_size_request(-1, monitor.get_geometry().height)
+        geometry = Gdk.Display.get_default().get_primary_monitor().get_geometry()
+        if self.placement.vertical:
+            self.set_size_request(-1, geometry.height)
+        else:
+            self.set_size_request(geometry.width, -1)
 
     def _on_side_dock_configured(self, _window, event) -> bool:
         # i3 widens a floating window to at least 75px when it starts managing
@@ -301,9 +330,29 @@ class DockBar(Window):
             GLib.idle_add(self._emit_insets_changed)
 
     def _emit_insets_changed(self) -> bool:
-        get_wm().set_dock_width(self.surface.thickness if self.is_shown else 0)
+        self._apply_reserved_room()
         self.insets_changed()
         return False
+
+    def _apply_reserved_room(self):
+        is_taking_room = self.is_shown and self._is_room_reserved
+        get_wm().set_dock_width(self.surface.thickness if is_taking_room else 0)
+
+    def set_room_reserved(self, is_reserved: bool):
+        self._is_room_reserved = is_reserved
+        if IS_WAYLAND:
+            self.exclusivity = "auto" if is_reserved else "none"
+        self._apply_reserved_room()
+
+    def add_pill_slot_to(self, size_group: Gtk.SizeGroup):
+        if self.pill_dock is None:
+            return
+        size_group.add_widget(self.pill_dock)
+        # a hidden dock can still be mapped, so don't let the pill relayout it
+        self.surface.connect("map", lambda *_: size_group.add_widget(self.pill_dock))
+        self.surface.connect(
+            "unmap", lambda *_: size_group.remove_widget(self.pill_dock)
+        )
 
     def _on_surface_allocated(self, *_):
         self.holes_start.sync_geometry()
@@ -385,13 +434,55 @@ class DockBar(Window):
             self.pill_hole.animate_to(depth=0, flare=0)
 
     def toggle_visibility(self):
-        self.is_shown = not self.is_shown
-        if IS_WAYLAND:
+        if self._auto_hide is not None:
+            self._auto_hide.toggle_pin()
+        else:
+            self.set_shown(not self.is_shown)
+
+    def set_shown(self, is_shown: bool):
+        if is_shown == self.is_shown:
+            return
+        self.is_shown = is_shown
+        if self._auto_hide is not None:
+            self._slide()
+        elif IS_WAYLAND:
             # unmapping lets Hyprland draw it over fullscreen, hiding the child freezes it at 0px
             self.surface.set_child_visible(self.is_shown)
             self.exclusivity = "auto" if self.is_shown else "none"
             self.pass_through = not self.is_shown
         else:
             self.set_visible(self.is_shown)
-        self._pill_ref._dock_is_visible = self.is_shown
+        self._pill_ref.set_dock_visible(self.is_shown)
         self._check_insets()
+
+    def _slide(self):
+        self._sync_input_region()
+        if self.is_shown:
+            self.stack_under_pill()
+            self.surface.set_child_visible(True)
+        self._slide_animator.pause()
+        self._slide_animator.min_value = self.surface.slide
+        self._slide_animator.max_value = 0 if self.is_shown else 1
+        self._slide_animator.play()
+
+    def _sync_input_region(self, *_):
+        region = None
+        if not self.is_shown:
+            region = cairo.Region(self.placement.edge_strip(self.surface.thickness))
+        self.input_shape_combine_region(region)
+
+    def stack_under_pill(self):
+        # i3 shuffles its own windows around this one
+        if not IS_WAYLAND:
+            stack_below(self, self._pill_ref)
+
+    def _on_slide_tick(self, slide: float):
+        self.surface.set_slide(slide)
+        if not IS_WAYLAND:
+            shape_window(
+                self, self.placement.visible_region(slide, *self.get_size())
+            )
+
+    def _on_slide_finished(self, *_):
+        if not self.is_shown:
+            self.surface.set_child_visible(False)  # no redraws while hidden

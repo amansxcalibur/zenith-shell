@@ -62,10 +62,7 @@ class ShellWindowManager:
         self.pill.canvas.set_placement_func(self._placement_for_size)
 
     def _setup_size_groups(self):
-        # only a dock that seats the pill has a slot to match its width
-        if self.dockBar.pill_dock is None:
-            return
-        self.pill_size_group.add_widget(self.dockBar.pill_dock)
+        self.dockBar.add_pill_slot_to(self.pill_size_group)
         self.pill_size_group.add_widget(self.pill.pill_container)
 
     def _remove_size_groups(self):
@@ -80,6 +77,8 @@ class ShellWindowManager:
         return bottom + self.DOCK_GAP if bottom else 0
 
     def _on_dock_insets_changed(self, *args):
+        if self.pill.is_seated():
+            return  # sits at the screen edge either way
         self._snap_pill()
 
     def _is_dragging(self) -> bool:

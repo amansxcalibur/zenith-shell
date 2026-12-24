@@ -197,11 +197,16 @@ class DockSurface(Box):
         self.placement = placement
         self.add_style_class(placement.style_class)
         self._holes: list[AnimatedHole] = []
+        self.slide = 0.0  # 1 is fully off the screen
 
     def add_hole(self, radius: float = HOLE_RADIUS) -> AnimatedHole:
         hole = AnimatedHole(self, self.queue_draw, radius)
         self._holes.append(hole)
         return hole
+
+    def set_slide(self, slide: float) -> None:
+        self.slide = slide
+        self.queue_draw()
 
     @property
     def thickness(self) -> int:
@@ -261,6 +266,7 @@ class DockSurface(Box):
         body = self.thickness - EDGE
         holes = [self._outset(hole.current, body) for hole in self._holes]
         context = self.get_style_context()
+        cr.translate(*self.placement.offscreen_shift(self.slide * self.thickness))
 
         cr.save()
         self._trace_body(cr, width, height, holes)

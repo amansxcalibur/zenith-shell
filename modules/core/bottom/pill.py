@@ -259,12 +259,26 @@ class Pill(Window, Service):
     def unfocus_pill(self):
         release_focus(self)
 
-    def _is_over_dock(self) -> bool:
-        return (
-            self._seated_in_dock
-            and self._dock_is_visible
-            and (self._pos["x"], self._pos["y"]) == ("center", "bottom")
+    def is_open(self) -> bool:
+        return self.stack.get_visible_child() is not self.pill_compact
+
+    def is_seated(self) -> bool:
+        return self._seated_in_dock and (
+            (self._pos["x"], self._pos["y"]) == ("center", "bottom")
         )
+
+    def _is_over_dock(self) -> bool:
+        return self._dock_is_visible and self.is_seated()
+
+    def set_dock_visible(self, is_visible: bool):
+        self._dock_is_visible = is_visible
+        if not self.is_seated():
+            return
+        is_dot = self._current_compact_mode is self.dot_placeholder
+        if is_visible and is_dot and not self.is_open():
+            self.lift_pill()
+        else:
+            self.lower_pill()
 
     def _set_lift(self, height: int):
         self.lift_box.set_style(

@@ -18,6 +18,19 @@ from .detect import SHELL_EXEC
 from .base import WindowManager
 from .common import is_gaps_on, escape_spaces, get_home_path, get_border_color
 
+from gi.repository import GLib  # type: ignore
+
+RESTACK_DELAY_MS = 50
+RESTACKING_EVENTS = (
+    "workspace::focus",
+    "window::new",
+    "window::close",
+    "window::focus",
+    "window::move",
+    "window::floating",
+    "window::fullscreen_mode",
+)
+
 
 # temporary workaround until my rounded-corners i3 patch is ready and picom shadows work as expected.
 def ensure_vibrancy(hex_color: str, min_brightness=0.8, min_saturation=0.5) -> str:
@@ -45,7 +58,8 @@ class I3WM(WindowManager):
         "Ctrl": "Ctrl",
         "Shift": "Shift",
     }
-    dock_width = DOCK_THICKNESS  # until the dock measures itself, 0 when hidden
+    # until the dock measures itself, 0 when it reserves no room
+    dock_width = 0 if config.get("bar.AUTO_HIDE") else DOCK_THICKNESS
     exec_flags = "--no-startup-id"
 
     def get_include_line(self) -> str:
@@ -117,12 +131,15 @@ class I3WM(WindowManager):
     def build_dock_lines(self, gaps_config: ConfigNode) -> list[str]:
         # sway reserves room through the dock's exclusive zone, i3 only does that
         # for docks at the top or bottom
-        bar_position = config.get("bar.POSITION")
-        if bar_position not in ("left", "right"):
+        if not self._is_dock_room_a_gap():
             return []
+        bar_position = config.get("bar.POSITION")
+        gap_line = f"gaps {bar_position} {self._get_dock_gap(gaps_config)}px"
+        if config.get("bar.AUTO_HIDE"):
+            return ["# auto-hiding dock", gap_line, ""]
         return [
             "# side dock",
-            f"gaps {bar_position} {self._get_side_dock_gap(gaps_config)}px",
+            gap_line,
             (
                 f'for_window [window_role="{namespaces.DOCK}"] '
                 "floating enable, sticky enable, border none"
@@ -130,7 +147,11 @@ class I3WM(WindowManager):
             "",
         ]
 
-    def _get_side_dock_gap(self, gaps_config: ConfigNode) -> int:
+    def _is_dock_room_a_gap(self) -> bool:
+        is_side = config.get("bar.POSITION") in ("left", "right")
+        return is_side or config.get("bar.AUTO_HIDE")
+
+    def _get_dock_gap(self, gaps_config: ConfigNode) -> int:
         outer = gaps_config.get("props.outer") if is_gaps_on(gaps_config) else 0
         return self.dock_width + (outer or 0)
 
@@ -166,15 +187,14 @@ class I3WM(WindowManager):
             logger.error("Error reloading {} config: {}", self.name, e)
 
     def set_dock_width(self, width: int):
-        # a side dock's room is one of our gaps
         if width == self.dock_width:
             return
         self.dock_width = width
-        side = config.get("bar.POSITION")
-        if side not in ("left", "right"):
+        if not self._is_dock_room_a_gap():
             return
         self.write_general()
-        gap = self._get_side_dock_gap(config.get_node("wm.gaps"))
+        side = config.get("bar.POSITION")
+        gap = self._get_dock_gap(config.get_node("wm.gaps"))
         I3.send_command(f"gaps {side} all set {gap}")
 
     def exit_session(self):
@@ -182,6 +202,14 @@ class I3WM(WindowManager):
 
     def focus_shell_window(self, role: str):
         I3.send_command(f'[window_role="^{role}$"] focus')
+
+    def connect_windows_restacked(self, callback):
+        # i3 sends the event before it restacks
+        def call_later(*_):
+            GLib.timeout_add(RESTACK_DELAY_MS, callback)
+
+        for event in RESTACKING_EVENTS:
+            get_i3_connection().connect(f"event::{event}", call_later)
 
     def unfocus_shell_window(self):
         I3.send_command("focus mode_toggle")

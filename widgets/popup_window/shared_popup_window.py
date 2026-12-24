@@ -277,10 +277,24 @@ class SharedPopupWindow(Window):
 
         if IS_WAYLAND:
             GtkLayerShell.set_monitor(self, self._get_dock_monitor())
+            self._keep_off_dock()
             self._set_along_margin(along, width, height)
         else:
             self.move(*self._x11_position(along, width, height))
             self._hide_until_painted(width, height)
+
+    def _keep_off_dock(self):
+        # an auto-hiding dock reserves no room to push us off it
+        dock = self.pointing_widget.get_toplevel()
+        margin = self.POPUP_OFFSET
+        if GtkLayerShell.get_exclusive_zone(dock) == 0:
+            margin += self._placement.thickness(*dock.get_size())
+        edge = {
+            DockEdge.BOTTOM: GtkLayerShell.Edge.BOTTOM,
+            DockEdge.LEFT: GtkLayerShell.Edge.LEFT,
+            DockEdge.RIGHT: GtkLayerShell.Edge.RIGHT,
+        }[self._placement.edge]
+        GtkLayerShell.set_margin(self, edge, margin)
 
     def _set_contents_hidden(self, hidden: bool) -> bool:
         """X11: hide the window's contents through the compositor."""

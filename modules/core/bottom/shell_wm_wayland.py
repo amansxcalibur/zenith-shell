@@ -66,10 +66,7 @@ class ShellWindowManager:
         self._snap_pill()
 
     def _setup_size_groups(self):
-        # only a dock that seats the pill has a slot to match its width
-        if self.dockBar.pill_dock is None:
-            return
-        self.pill_size_group.add_widget(self.dockBar.pill_dock)
+        self.dockBar.add_pill_slot_to(self.pill_size_group)
         self.pill_size_group.add_widget(self.pill.pill_container)
 
     def _remove_size_groups(self):
@@ -89,20 +86,10 @@ class ShellWindowManager:
         return bottom + self.DOCK_GAP if bottom else 0
 
     def _on_dock_insets_changed(self, *args):
-        self._sync_pill_slot_size_group()
+        if self.pill.is_seated():
+            return  # sits at the screen edge either way
         self.pill.enable_absolute_positioning()
         self._snap_pill()
-
-    def _sync_pill_slot_size_group(self):
-        # a hidden dock is still mapped, so don't let the pill relayout it
-        slot = self.dockBar.pill_dock
-        if slot is None:
-            return
-        is_grouped = slot in self.pill_size_group.get_widgets()
-        if self.dockBar.is_shown and not is_grouped:
-            self.pill_size_group.add_widget(slot)
-        elif not self.dockBar.is_shown and is_grouped:
-            self.pill_size_group.remove_widget(slot)
 
     def _on_pill_resized(self, widget, allocation):
         # currently dragging, don't snap

@@ -35,6 +35,7 @@ def get_hole_gap(config_padding: int) -> int:
     return COMPACT_HOLE_GAP if config_padding == COMPACT_PADDING else scaled(config_padding)
 
 
+HOVER_STRIP = 2  # px along the screen edge that bring a hidden dock back
 DOCK_EDGE_BAND = edge_band(CONFIG_PADDING)
 HOLE_GAP = get_hole_gap(CONFIG_PADDING)
 # how far a hole reaches into the neighbours' slots
@@ -137,6 +138,32 @@ class DockPlacement:
         elif self.edge is DockEdge.RIGHT:
             cr.rotate(math.pi / 2)
             cr.scale(1, -1)
+
+    def offscreen_shift(self, distance: float) -> tuple[float, float]:
+        return {
+            DockEdge.BOTTOM: (0, distance),
+            DockEdge.LEFT: (-distance, 0),
+            DockEdge.RIGHT: (distance, 0),
+        }[self.edge]
+
+    def edge_strip(self, thickness: int) -> cairo.RectangleInt:
+        endless = 1 << 15  # clipped to the window
+        start = thickness - HOVER_STRIP
+        return cairo.RectangleInt(
+            *{
+                DockEdge.BOTTOM: (0, start, endless, HOVER_STRIP),
+                DockEdge.LEFT: (0, 0, HOVER_STRIP, endless),
+                DockEdge.RIGHT: (start, 0, HOVER_STRIP, endless),
+            }[self.edge]
+        )
+
+    def visible_region(self, slide: float, width: int, height: int) -> cairo.Region:
+        thickness = self.thickness(width, height)
+        x, y = self.offscreen_shift(slide * thickness)
+        region = cairo.Region(cairo.RectangleInt(round(x), round(y), width, height))
+        region.union(self.edge_strip(thickness))
+        region.intersect(cairo.RectangleInt(0, 0, width, height))
+        return region
 
     def length(self, width: int, height: int) -> int:
         return height if self.vertical else width

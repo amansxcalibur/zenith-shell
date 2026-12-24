@@ -411,6 +411,9 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                 h_align="start",
             )
         )
+        auto_hide_switch = LayoutBuilder.switch(["bar", "AUTO_HIDE"])
+        auto_hide_switch.set_valign(Gtk.Align.CENTER)
+
         controls = LayoutBuilder.settings_list(
             [
                 LayoutBuilder.row("Border", border_switch),
@@ -425,6 +428,7 @@ class PillDockTab(BaseWidget, SectionBuilderMixin):
                         unit="px",
                     ),
                 ),
+                LayoutBuilder.row("Auto-hide", auto_hide_switch),
             ],
             lambda row: row,
         )
